@@ -1,7 +1,8 @@
-// Forja Áurea Demo 2D — service worker mínimo.
-// Cachea el juego para que funcione offline y para que
-// "Añadir a pantalla principal" instale la PWA en pantalla completa.
-const CACHE = 'forja-aurea-2d-v47';
+// Forja Áurea Demo 2D — service worker.
+// La página (index.html) siempre se pide a la red primero, para que una
+// actualización del juego llegue sin tener que borrar la caché a mano.
+// Los assets (imágenes) se sirven de la caché cuando ya están guardados.
+const CACHE = 'forja-aurea-2d-v48';
 const CORE = [
   './',
   './index.html',
@@ -26,13 +27,28 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        if (response.ok && event.request.method === 'GET') {
+  const req = event.request;
+  // Navegación / página: red primero, caché solo si no hay conexión.
+  if (req.mode === 'navigate' || req.destination === 'document') {
+    event.respondWith(
+      fetch(req).then((response) => {
+        if (response.ok && req.method === 'GET') {
           const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+        }
+        return response;
+      }).catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
+  // Assets: caché primero, red si no está guardado.
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((response) => {
+        if (response.ok && req.method === 'GET') {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
         }
         return response;
       }).catch(() => caches.match('./index.html'));
