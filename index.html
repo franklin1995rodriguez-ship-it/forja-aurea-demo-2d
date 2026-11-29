@@ -879,6 +879,38 @@ document.addEventListener("DOMContentLoaded", function(){
   .start-inner h2, .equip-head .etitle, .bigmap-head .btitle, .bossbar .bname, .dialog .dname{
     font-family:"Cinzel", Georgia, "Times New Roman", serif;
   }
+
+  /* ===== v48 · 29 nov 2026 — correcciones de Franklin (pantalla completa) =====
+     ROJO: se OCULTA la barra inferior (orbes HP/MP, nombre+nivel, F1–F10,
+     orbe de XP y oro) con CSS solamente; el código y las funciones siguen
+     vivos (HIDE-DON'T-DELETE) y el ataque/poción siguen en los botones
+     redondos de la derecha. La fila de funciones (Estado…PK) queda visible.
+     La barrita fina de XP (.xpbar) también se oculta: mostraba el mismo XP
+     del orbe que se quita. AZUL: la columna derecha y los poderes ya no se
+     tapan en horizontal corta — todo se compacta y los poderes pasan a una
+     sola fila. */
+  .bar4294 .bar-row{ display:none !important; }
+  .xpbar{ display:none !important; }
+  @media (orientation: landscape) and (max-height: 860px){
+    /* La barra inferior ahora solo lleva la fila de funciones: los controles
+       flotantes bajan para quedar justo encima, sin hueco grande. */
+    .joystick{ bottom:62px; }
+    .skills{ bottom:56px; right:10px; flex-wrap:nowrap; max-width:250px; gap:6px; }
+    .skills-label{ display:none; }
+    .skill{ width:64px; height:64px; min-height:64px; font-size:10.5px; padding:4px; }
+    .skill small{ font-size:8px; line-height:1.05; }
+    /* Columna derecha compacta para que quepa entera sin tapar los poderes:
+       botón más bajo, minimapa más chico y misión más corta y legible. */
+    .right-col{ gap:5px; top:8px; right:8px; }
+    .hud .fs-btn{ min-height:40px; padding:8px 12px; font-size:13px; gap:6px; }
+    .fs-btn svg{ width:17px; height:17px; }
+    .minimap canvas{ width:56px !important; height:56px !important; }
+    .minimap .mname{ font-size:8px; }
+    .quest{ max-width:190px; padding:5px 8px; }
+    .quest .qtitle{ font-size:10px; }
+    .quest .qname{ font-size:11.5px; line-height:1.2; }
+    .quest .qobj{ font-size:11px; line-height:1.25; }
+  }
 </style>
 </head>
 <body>
@@ -2900,6 +2932,16 @@ var BootScene = {
       gg.closePath(); gg.fillPath();
       gg.setDepth(-100);
     }
+    /* Suelo de respaldo bajo TODO el mapa (siempre, haya o no tilemap):
+       un rectángulo de césped oscuro que cubre los límites ampliados de
+       la cámara, para que al acercarse a los bordes del rombo la zona
+       fuera del mapa se vea como suelo de bosque y no como un vacío
+       verde plano (en el teléfono la derecha se veía verde lisa y una
+       zona entera del bosque "desaparecía"). Va detrás del tilemap. */
+    var bgG = sc.add.graphics();
+    bgG.fillStyle(0x4a6b2f, 1);
+    bgG.fillRect(-5000, -1000, 11500, 5400);
+    bgG.setDepth(-101);
     /* Si casi ninguna hoja del Titán bajó, la conexión falló entera:
        mejor el aviso claro de reintento que un mundo roto. */
     var sheetsOk = 0;
@@ -3027,18 +3069,31 @@ var BootScene = {
     sc.destGfx = sc.add.graphics().setDepth(50000);
 
     /* Cámara: ángulo isométrico FIJO (sin rotación ni zoom del jugador),
-       con lerp suave (0,14) siguiendo al Titán, sin salirse del rombo
-       del mundo. El encuadre se acercó (0,45 → 0,58) para el teléfono:
-       el Titán y los monstruos cercanos se distinguen grandes y claros
-       en horizontal, sin que el mundo pierda su aire amplio. */
+       con lerp suave (0,14) siguiendo al Titán. El encuadre se acercó
+       (0,45 → 0,58 → 0,68) para el teléfono: el Titán y los monstruos
+       cercanos se distinguen grandes y claros en horizontal, sin que el
+       mundo pierda su aire amplio. */
     var cam = sc.cameras.main;
     cam.setBackgroundColor("#5d8a3c");
-    /* Límites EXACTOS del rombo del mundo (esquinas iso: (0,0),
-       (3840,1920), (1280,3200), (-2560,1280)): la cámara ya no puede
-       asomarse a un vacío enorme como antes (-2840…4400 × -260…3520). */
-    cam.setBounds(-2560, 0, 6400, 3200);
+    cam.setZoom(0.68);
+    /* Límites del rombo del mundo AMPLIADOS media vista a cada lado
+       (esquinas iso: (0,0), (3840,1920), (1280,3200), (-2560,1280)):
+       el recorte de Phaser centra los límites en la vista
+       ((displayWidth−width)/2), así que con los límites exactos la
+       cámara no podía bajar lo suficiente a la izquierda y arriba y el
+       Titán se salía de la pantalla en esos bordes (al ir con la
+       montura hacia ese lado, el personaje "desaparecía"). Al ampliar
+       los límites, la cámara puede centrar al Titán en cualquier punto
+       del mapa y nunca se sale de la pantalla. Se recalcula al cambiar
+       el tamaño de la ventana (p. ej. al entrar/salir de pantalla
+       completa), porque la vista depende del tamaño y del zoom. */
+    function fitCamBounds(){
+      var dw = cam.width / cam.zoom, dh = cam.height / cam.zoom;
+      cam.setBounds(-2560 - dw / 2, 0 - dh / 2, 6400 + dw, 3200 + dh);
+    }
+    fitCamBounds();
+    if(sc.scale) sc.scale.on("resize", fitCamBounds);
     cam.startFollow(sc.player, true, 0.14, 0.14);
-    cam.setZoom(0.58);
 
     /* Chispas genéricas (impactos, hojas del Ent, subida de nivel) */
     window.__faSparks = function(wx, wy, colors, n, spread, vyBase, grav){
@@ -4130,23 +4185,36 @@ new Phaser.Game({
     if(!stage || inFS() || fsBusy) return;
     fsBusy = true;
     window.__faFsTries++;
-    /* Primero el escenario (el juego llena la pantalla); si el navegador
-       lo niega, se intenta con el documento entero antes de rendirse. */
-    requestOn(stage).then(function(){
+    /* Seguridad: fsBusy nunca se queda trabado aunque la promesa del
+       navegador nunca se resuelva — a los 2,5 s se libera y el botón
+       vuelve a funcionar. Sin esto, un pedido que no se resuelve dejaba
+       el botón muerto para siempre (el "vuelve a entrar no hace nada"). */
+    setTimeout(function(){ fsBusy = false; }, 2500);
+    function fsDoneOk(){
       fsBusy = false; fsDone = true; window.__faFsError = "";
       lockLandscape(); syncFsBtn();
-    }, function(err1){
+    }
+    function fsFail(err){
+      fsBusy = false;
+      noteFsError(err);
+      /* Negada: el botón dorado (primero en la columna, con latido)
+         queda como el camino visible para entrar con un toque. */
+      syncFsBtn();
+    }
+    /* Primero el escenario (el juego llena la pantalla). Si el navegador
+       lo niega, se reintenta una vez tras una pausa — al salir de
+       pantalla completa el navegador a veces rechaza el pedido inmediato
+       y el segundo intento sí entra — y si no, se intenta con el
+       documento entero antes de rendirse. */
+    requestOn(stage).then(fsDoneOk, function(err1){
       noteFsError(err1);
-      requestOn(document.documentElement).then(function(){
-        fsBusy = false; fsDone = true; window.__faFsError = "";
-        lockLandscape(); syncFsBtn();
-      }, function(err2){
-        fsBusy = false;
-        noteFsError(err2);
-        /* Negada: el botón dorado (primero en la columna, con latido)
-           queda como el camino visible para entrar con un toque. */
-        syncFsBtn();
-      });
+      setTimeout(function(){
+        if(inFS()){ fsDoneOk(); return; }
+        requestOn(stage).then(fsDoneOk, function(err2){
+          noteFsError(err2);
+          requestOn(document.documentElement).then(fsDoneOk, fsFail);
+        });
+      }, 300);
     });
   }
   function exitFS(){
@@ -4164,6 +4232,10 @@ new Phaser.Game({
   if(fsBtn) fsBtn.addEventListener("click", toggleFS);
   document.addEventListener("fullscreenchange", function(){
     if(inFS()) lockLandscape();
+    /* Al salir, se permite volver a entrar tocando el juego (no solo el
+       botón): fsDone se resetea, así el primer toque sobre el escenario
+       vuelve a pedir la pantalla completa. */
+    else fsDone = false;
     syncFsBtn();
   });
   document.addEventListener("webkitfullscreenchange", syncFsBtn);
