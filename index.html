@@ -38,11 +38,11 @@ function __faWatchdog(){
   if(document.hidden){ setTimeout(__faWatchdog, 4000); return; }
   if(window.__faBootOK && window.__faPaintOK) return;
   var idle = Date.now() - window.__faProgressT;
-  if(!window.__faBootOK && idle > 16000){
+  if(!window.__faBootOK && idle > 60000){
     window.__faShowFallback("El juego tardó demasiado en cargar. Revisa tu conexión y toca «Intentar de nuevo».");
     return;
   }
-  if(window.__faBootOK && !window.__faPaintOK && idle > 16000){
+  if(window.__faBootOK && !window.__faPaintOK && idle > 60000){
     window.__faShowFallback("La página cargó pero la pantalla se quedó en negro. Toca «Intentar de nuevo».");
     return;
   }
@@ -56,7 +56,7 @@ document.addEventListener("DOMContentLoaded", function(){
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 <style>
   :root{
     --gold:#e9b949; --gold-deep:#b8860b; --gold-ink:#3a2c00;
