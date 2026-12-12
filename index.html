@@ -4096,17 +4096,44 @@ $("btn-start").addEventListener("click", function(){
 /* El juego en Phaser 3: base 1024×768 en modo EXPAND — el lienzo llena
    todo el hueco y la cámara muestra más mundo hacia los lados cuando la
    pantalla es más ancha que 4:3 (el teléfono acostado), en vez de dejar
-   franjas negras. La cámara sigue al Titán, así que nada se deforma. */
-new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: "game-holder",
-  width: 1024,
-  height: 768,
-  backgroundColor: "#5d8a3c",
-  scale: { mode: Phaser.Scale.EXPAND, autoCenter: Phaser.Scale.CENTER_BOTH },
-  render: { antialias: true, roundPixels: false },
-  scene: BootScene
-});
+   franjas negras. La cámara sigue al Titán, así que nada se deforma.
+   OJO (arreglo 11 dic 2026): si Phaser arranca con el teléfono en
+   VERTICAL y luego se gira a horizontal, la cámara queda con la vista
+   vieja: el mundo solo se dibuja en la mitad izquierda y el Titán queda
+   fuera de la vista (reproducido y verificado). Como el juego es solo
+   horizontal y en vertical ya tapa todo el aviso «GIRA TU TELÉFONO»,
+   el arranque espera a que la pantalla esté acostada. */
+var phaserStarted = false;
+function startPhaser(){
+  if(phaserStarted) return;
+  phaserStarted = true;
+  window.__faGame = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: "game-holder",
+    width: 1024,
+    height: 768,
+    backgroundColor: "#5d8a3c",
+    scale: { mode: Phaser.Scale.EXPAND, autoCenter: Phaser.Scale.CENTER_BOTH },
+    render: { antialias: true, roundPixels: false },
+    scene: BootScene
+  });
+}
+function isLandscape(){ return window.innerWidth >= window.innerHeight; }
+if(isLandscape()){
+  startPhaser();
+} else {
+  var waitLandscape = function(){
+    window.__faProgressT = Date.now(); /* que el vigilante no salte esperando el giro */
+    if(isLandscape()){
+      window.removeEventListener("resize", waitLandscape);
+      window.removeEventListener("orientationchange", waitLandscape);
+      startPhaser();
+    }
+  };
+  window.addEventListener("resize", waitLandscape);
+  window.addEventListener("orientationchange", waitLandscape);
+  setInterval(function(){ if(!phaserStarted) window.__faProgressT = Date.now(); }, 2000);
+}
 })();
 </script>
 <script>
