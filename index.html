@@ -1056,7 +1056,26 @@ document.addEventListener("DOMContentLoaded", function(){
       </div>
     </div>
 
-    <div class="equip-wrap hidden" id="equip-panel">
+    <div id="fn-panel" class="hidden" style="position:fixed;inset:0;z-index:9999;background:rgba(6,10,18,.72);display:flex;align-items:center;justify-content:center;padding:14px;">
+  <div style="background:linear-gradient(180deg,#1d2f4d,#101c30);border:2px solid #c9a227;border-radius:14px;color:#eaf1ff;max-width:560px;width:100%;max-height:94vh;overflow:auto;padding:12px 16px;font-family:Georgia,serif;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <b id="fn-title" style="font-size:20px;color:#ffd94d;"></b>
+      <button id="fn-close" type="button" style="background:#3a5a8c;color:#fff;border:1px solid #c9a227;border-radius:8px;padding:6px 12px;font-size:16px;">✕</button>
+    </div>
+    <div id="fn-body" style="margin-top:10px;font-size:15px;line-height:1.55;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var panel=document.getElementById('fn-panel');
+  function show(title,html){document.getElementById('fn-title').textContent=title;document.getElementById('fn-body').innerHTML=html;panel.classList.remove('hidden');}
+  function hide(){panel.classList.add('hidden');}
+  document.getElementById('fn-close').addEventListener('click',hide);
+  panel.addEventListener('click',function(e){if(e.target===panel)hide();});
+  window.__fnShow=show; window.__fnHide=hide;
+})();
+</script>
+<div class="equip-wrap hidden" id="equip-panel">
       <section class="twin-panel" id="panel-personaje" aria-label="Panel de Personaje">
       <div class="twin-head">
         <span class="etitle">Personaje</span>
@@ -3561,14 +3580,15 @@ function syncVisuals(sc, now, dt){
     var wkey = wg ? ("wing-" + wg.img + "-" + wdir) : "";
     if(wg && !S.dead && sc.textures.exists(wkey)){
       if(sc.curWingKey !== wkey){ sc.curWingKey = wkey; sc.wingImg.setTexture(wkey); }
-      var flapT = REDUCED ? 0 : Math.sin(now / 118);
-      var flap = 1 + flapT * 0.22;
-      var wingOffX = (dir8 === "e" || dir8 === "se" || dir8 === "ne") ? -22 :
-                     (dir8 === "o" || dir8 === "so" || dir8 === "no") ? 22 : 0;
+      var flapT = REDUCED ? 0 : Math.sin(now / 125);
+      var flap = 1 + flapT * 0.15;
+      var wingOffX = (dir8 === "e" || dir8 === "se" || dir8 === "ne") ? -14 :
+                     (dir8 === "o" || dir8 === "so" || dir8 === "no") ? 14 : 0;
       sc.wingImg.setVisible(true);
-      sc.wingImg.setPosition(pp.x + wingOffX, pp.y - 108 - riderLift - jumpOff - flyLift);
-      sc.wingImg.setDisplaySize(470 * flap, 470 * (1 - flapT * 0.16));
-      sc.wingImg.setAngle(flapT * 2.5);
+      /* Raíz entre los omóplatos: nace de la espalda, no sobre la cabeza */
+      sc.wingImg.setPosition(pp.x + wingOffX, pp.y - 72 - riderLift - jumpOff - flyLift);
+      sc.wingImg.setDisplaySize(306 * flap, 306 * (1 - flapT * 0.10));
+      sc.wingImg.setAngle(flapT * 2);
       sc.wingImg.setDepth(depth - 0.35);
     } else {
       sc.wingImg.setVisible(false);
@@ -4189,19 +4209,129 @@ $("btn-jump").addEventListener("click", function(){
 });
 /* Botones de función de la barra: los que la demo tiene, abren lo suyo;
    los que no forman parte de esta demo lo dicen en el registro. */
-$("fn-skill").addEventListener("click", function(){
+
+/* ===== Botones de abajo funcionales (Franklin, 13 dic 2026) ===== */
+function openEquipMode(char, inv){
   if(!started) return;
-  log("Habilidad: en esta demo tu golpe es el combo del Titán (botón «Atacar») y la Poción roja. Los poderes de clase llegan con el Arcano y el Cazador.", "sys");
+  if(equipOpen){ twinChar = char; twinInv = inv; applyTwin(); renderEquip(); return; }
+  equipOpen = true; equipWasPaused = paused; paused = true;
+  reforgeStep = 0; selItemId = 0; stoneArmed = false;
+  twinChar = char; twinInv = inv; applyTwin(); equipMsg("", false); renderEquip();
+  $("equip-panel").classList.remove("hidden");
+}
+$("btn-char").addEventListener("click", function(){
+  if(!started || !S) return;
+  var w = curWorld();
+  var cx = Math.round(S.x / 64), cy = Math.round(S.y / 64);
+  window.__fnShow("Estado del personaje",
+    "<b>Titán · Nivel " + S.level + "</b><br>" +
+    "❤️ Vida: <b>" + Math.ceil(S.hp) + " / " + S.maxHp + "</b><br>" +
+    "🔷 Maná: <b>" + Math.floor(S.mp) + " / " + S.maxMp + "</b><br>" +
+    "⚔️ Ataque total: <b>" + atkTotal() + "</b> · 🛡️ Defensa del equipo: <b>" + equipTotals().def + "</b><br>" +
+    "⭐ Experiencia: <b>" + Math.floor(S.xp) + "</b>" + (S.level >= MAX_LEVEL ? " (nivel máximo de la demo)" : " / " + xpNext()) + "<br>" +
+    "🪙 Oro: <b>" + S.gold + "</b><br>" +
+    "🗺️ Mundo: <b>" + w.name + "</b> (" + w.lv + ") · Coordenadas X " + cx + " · Y " + cy + "<br>" +
+    "🥊 Modo PK: <b>" + (S.pkMode ? "ACTIVADO" : "desactivado") + "</b>");
+});
+$("btn-inv").addEventListener("click", function(){ openEquipMode(true, true); });
+$("fn-skill").addEventListener("click", function(){
+  if(!started || !S) return;
+  window.__fnShow("Habilidades del Titán",
+    "🥊 <b>Combo de puños</b> — ataque básico a puños, sin arma equipada. Botón «Atacar».<br><br>" +
+    "⚔️ <b>Tajo de espada</b> — con espada equipada, el ataque cambia solo al tajo. Botón «Atacar».<br><br>" +
+    "💥 <b>Golpe demoledor</b> — poder del Titán: golpe fuerte que aturde. Se aprende subiendo de nivel.<br><br>" +
+    "🌪️ <b>Torbellino</b> — poder del Titán: gira golpeando a todos los enemigos cercanos. Se aprende subiendo de nivel.<br><br>" +
+    "🦘 <b>Salto alto</b> — botón «Saltar».<br><br>" +
+    "🧪 <b>Poción roja</b> — cura 50 de vida. Botón «Poción roja».");
 });
 $("fn-quest").addEventListener("click", function(){
   if(!started) return;
-  var o = $("quest-obj");
-  log("Misión actual: " + (o ? o.textContent : ""), "gold");
+  var qn = document.querySelector("#quest-panel .qname");
+  var qo = $("quest-obj");
+  window.__fnShow("Misión actual",
+    "<b>" + (qn ? qn.textContent : "Misión") + "</b><br>" + (qo ? qo.textContent : "") +
+    "<br><br>Sigue el objetivo en el panel de misión de arriba a la derecha; al completarlo llega la siguiente misión.");
 });
-$("fn-trade").addEventListener("click", function(){ if(started) log("Comercio no forma parte de esta demo.", "sys"); });
-$("fn-team").addEventListener("click", function(){ if(started) log("Equipo: en esta demo juegas solo; el panel de equipo es «Estado».", "sys"); });
-$("fn-arena").addEventListener("click", function(){ if(started) log("La Arena no forma parte de esta demo.", "sys"); });
-$("fn-pk").addEventListener("click", function(){ if(started) log("El modo PK no forma parte de esta demo.", "sys"); });
+$("fn-trade").addEventListener("click", function(){ openEquipMode(false, true); });
+$("fn-team").addEventListener("click", function(){ openEquipMode(true, false); });
+$("fn-pk").addEventListener("click", function(){
+  if(!started || !S) return;
+  S.pkMode = !S.pkMode;
+  var b = $("fn-pk");
+  b.textContent = S.pkMode ? "PK ●" : "PK";
+  b.style.background = S.pkMode ? "linear-gradient(180deg,#a83232,#6e1d1d)" : "";
+  window.__fnShow("Modo PK", S.pkMode
+    ? "🥊 <b>Modo PK ACTIVADO.</b> Puedes pelear contra otros jugadores. Cuidado: ellos también pueden atacarte a ti."
+    : "🕊️ <b>Modo PK desactivado.</b> Nadie puede atacarte y tú no atacas a otros jugadores.");
+  log(S.pkMode ? "Modo PK activado." : "Modo PK desactivado.", "gold");
+});
+/* Arena: mundo de combate por equipos contra rivales de la máquina */
+var arenaState = null;
+function arenaRender(msg){
+  var a = arenaState;
+  function bar(n,hp,max,color){ var p=Math.max(0,Math.round(100*hp/max));
+    return n+" <span style='display:inline-block;width:130px;height:11px;background:#333;border-radius:6px;vertical-align:middle;'><i style='display:block;height:100%;width:"+p+"%;background:"+color+";border-radius:6px;'></i></span> "+Math.max(0,Math.ceil(hp))+"/"+max+"<br>"; }
+  var html = "<div style='text-align:center;font-size:17px;'>🏟️ <b>ARENA — Combate de clanes</b></div>" +
+    "" +
+    "<b style='color:#7dd3fc;'>Tu equipo</b><br>" +
+    a.allies.map(function(u){return bar(u.name,u.hp,u.max,"#38bdf8");}).join("") +
+    "<br><b style='color:#f87171;'>Equipo rival</b><br>" +
+    a.foes.map(function(u){return bar(u.name,u.hp,u.max,"#ef4444");}).join("") +
+    "<p id='arena-msg'>" + (msg||"") + "</p>";
+  if(a.over){
+    html += "<button id='arena-again' type='button' style='background:#c9a227;border:none;border-radius:9px;padding:11px 18px;font-size:16px;font-weight:800;margin-right:8px;'>Pelear otra vez</button>";
+  } else {
+    html += "<button id='arena-atk' type='button' style='background:#c9a227;border:none;border-radius:9px;padding:11px 18px;font-size:16px;font-weight:800;margin-right:8px;'>⚔️ Atacar</button>" +
+            "<button id='arena-skill' type='button' style='background:#3a5a8c;color:#fff;border:1px solid #c9a227;border-radius:9px;padding:11px 18px;font-size:16px;margin-right:8px;'>💥 Golpe demoledor</button>";
+  }
+  html += "<button id='arena-exit' type='button' style='background:#22385e;color:#fff;border:1px solid #5b7ba6;border-radius:9px;padding:11px 18px;font-size:16px;'>Salir de la Arena</button>";
+  window.__fnShow("Arena", html);
+  var atk=$("arena-atk"), sk=$("arena-skill"), ex=$("arena-exit"), ag=$("arena-again");
+  if(atk) atk.addEventListener("click", function(){ arenaTurn(1); });
+  if(sk) sk.addEventListener("click", function(){ arenaTurn(1.9); });
+  if(ex) ex.addEventListener("click", function(){ window.__fnHide(); log("Saliste de la Arena. De vuelta a " + curWorld().name + ".", "gold"); });
+  if(ag) ag.addEventListener("click", function(){ arenaStart(); });
+}
+function arenaStart(){
+  var base = Math.max(120, S.maxHp);
+  arenaState = { over:false,
+    allies:[{name:"Titán (tú)",hp:base,max:base,atk:atkTotal()},
+            {name:"Compañero Arcano",hp:Math.round(base*.8),max:Math.round(base*.8),atk:Math.round(atkTotal()*.8)},
+            {name:"Compañera Cazadora",hp:Math.round(base*.75),max:Math.round(base*.75),atk:Math.round(atkTotal()*.9)}],
+    foes:[{name:"Rival Titán",hp:Math.round(base*1.05),max:Math.round(base*1.05),atk:Math.round(atkTotal()*.75)},
+          {name:"Rival Arcana",hp:Math.round(base*.8),max:Math.round(base*.8),atk:Math.round(atkTotal()*.7)},
+          {name:"Rival Cazador",hp:Math.round(base*.8),max:Math.round(base*.8),atk:Math.round(atkTotal()*.8)}] };
+  arenaRender("¡Que empiece el combate! Pulsa «Atacar».");
+}
+function arenaTurn(mult){
+  var a=arenaState; if(!a||a.over) return;
+  var msgs=[];
+  a.allies.forEach(function(u,i){
+    if(u.hp<=0) return;
+    var t=a.foes.find(function(f){return f.hp>0;}); if(!t) return;
+    var dmg=Math.round(u.atk*(i===0?mult:1)*rnd(.85,1.15));
+    t.hp-=dmg; msgs.push(u.name+" golpea a "+t.name+" por "+dmg+".");
+  });
+  if(!a.foes.some(function(f){return f.hp>0;})){
+    a.over=true; S.gold+=150; renderHUD();
+    arenaRender(msgs.join(" ")+"<br><b style='color:#ffd94d;'>🏆 ¡VICTORIA! Tu equipo ganó la Arena. +150 de oro.</b>"); return;
+  }
+  a.foes.forEach(function(u){
+    if(u.hp<=0) return;
+    var t=a.allies.find(function(f){return f.hp>0;}); if(!t) return;
+    var dmg=Math.round(u.atk*rnd(.8,1.1));
+    t.hp-=dmg; msgs.push(u.name+" golpea a "+t.name+" por "+dmg+".");
+  });
+  if(!a.allies.some(function(f){return f.hp>0;})){
+    a.over=true;
+    arenaRender(msgs.join(" ")+"<br><b style='color:#f87171;'>Tu equipo cayó. Sube de nivel, equipa mejor y vuelve a la Arena.</b>"); return;
+  }
+  arenaRender(msgs.join(" "));
+}
+$("fn-arena").addEventListener("click", function(){
+  if(!started || !S) return;
+  arenaStart();
+});
 /* Monturas: tocar elige; el botón monta o desmonta */
 $("mount-grid").addEventListener("click", function(ev){
   var el = ev.target;
@@ -4296,8 +4426,6 @@ function reopenTwin(which){
   applyTwin();
   renderEquip();
 }
-$("btn-char").addEventListener("click", openEquip);
-$("btn-inv").addEventListener("click", openEquip);
 $("close-personaje").addEventListener("click", function(){ closeTwin("char"); });
 $("close-inventario").addEventListener("click", function(){ closeTwin("inv"); });
 $("reopen-inv").addEventListener("click", function(){ reopenTwin("inv"); });
