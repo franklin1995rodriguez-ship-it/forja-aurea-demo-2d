@@ -1506,10 +1506,10 @@ var ARMOR_DEFS = [
   { key:"armadura-cazadora", name:"Armadura de la Cazadora",atk:10, def:22, hp:100, req:11, rarity:"elite" }
 ];
 var WING_DEFS = [
-  { key:"alas-demonicas",    name:"Alas Demoníacas",       atk:12, def:8,  hp:60, req:15, rarity:"superior" },
-  { key:"alas-angelicales",  name:"Alas Angelicales",      atk:12, def:8,  hp:60, req:15, rarity:"superior" },
-  { key:"alas-hada-cazadora",name:"Alas de Hada (Cazadora)",atk:9, def:6,  hp:50, req:13, rarity:"elite" },
-  { key:"alas-hada-cazador", name:"Alas de Hada (Cazador)", atk:9, def:6,  hp:50, req:13, rarity:"elite" }
+  { key:"alas-demonicas",    name:"Alas Demoníacas",       atk:12, def:8,  hp:60, req:1, rarity:"superior" },
+  { key:"alas-angelicales",  name:"Alas Angelicales",      atk:12, def:8,  hp:60, req:1, rarity:"superior" },
+  { key:"alas-hada-cazadora",name:"Alas de Hada (Cazadora)",atk:9, def:6,  hp:50, req:1, rarity:"elite" },
+  { key:"alas-hada-cazador", name:"Alas de Hada (Cazador)", atk:9, def:6,  hp:50, req:1, rarity:"elite" }
 ];
 function makeGearItem(def, slotKey){
   var it = starterItem(slotKey, def.name, def.atk, def.def, def.hp, def.req);
@@ -3140,8 +3140,8 @@ var BootScene = {
       var key = "fondo-" + w.id;
       if(!sc.textures.exists(key)) return;
       var ctr = isoPt(w.x1 + ZONE_W / 2, WORLD_H / 2);
-      var bgImg = sc.add.image(ctr.x, ctr.y, key);
-      bgImg.setDisplaySize(9800, 5600);
+      var bgImg = sc.add.tileSprite(ctr.x, ctr.y, 8200, 5000, key);
+      bgImg.setTileScale(0.85, 0.85);
       bgImg.setDepth(-120);
       regW(w.id, bgImg);
     });
@@ -3234,33 +3234,34 @@ var BootScene = {
       /* Extensión del suelo fuera del rombo, semitransparente sobre la
          foto de fondo: el mundo deja de verse como una franja flotando
          y el corte con el fondo casi no se nota. */
-      var ext = sc.add.tileSprite((minX + maxX) / 2, (minY + maxY) / 2,
-        (maxX - minX) + 3400, (maxY - minY) + 2400, texKey);
-      ext.setTileScale(0.78, 0.78);
-      ext.setAlpha(0.30);
-      ext.setDepth(depth - 0.4);
-      regW(world.id, ext);
+      /* Difuminado del borde: el suelo se apaga en capas hacia la foto
+         de fondo, sin línea ni corte marcado en el margen. */
+      var ctrX = (a.x + c.x) / 2, ctrY = (a.y + c.y) / 2;
+      [[1.08, 0.38], [1.18, 0.22], [1.32, 0.10]].forEach(function(layer, li){
+        var ext = sc.add.tileSprite((minX + maxX) / 2, (minY + maxY) / 2,
+          (maxX - minX) + 2600, (maxY - minY) + 1800, texKey);
+        ext.setTileScale(0.78, 0.78);
+        ext.setAlpha(layer[1]);
+        ext.setDepth(depth - 0.4 - li * 0.05);
+        var mg2 = sc.make.graphics({ x:0, y:0 }, false);
+        var f = layer[0];
+        var pa = { x: ctrX + (a.x - ctrX) * f, y: ctrY + (a.y - ctrY) * f };
+        var pb = { x: ctrX + (b.x - ctrX) * f, y: ctrY + (b.y - ctrY) * f };
+        var pc = { x: ctrX + (c.x - ctrX) * f, y: ctrY + (c.y - ctrY) * f };
+        var pd = { x: ctrX + (d.x - ctrX) * f, y: ctrY + (d.y - ctrY) * f };
+        mg2.fillStyle(0xffffff, 1);
+        mg2.beginPath(); mg2.moveTo(pa.x, pa.y); mg2.lineTo(pb.x, pb.y);
+        mg2.lineTo(pc.x, pc.y); mg2.lineTo(pd.x, pd.y);
+        mg2.closePath(); mg2.fillPath();
+        ext.setMask(mg2.createGeometryMask());
+        regW(world.id, ext);
+      });
     }
     groundTexture(WORLDS[0], "suelo-cesped", -99.5);
     groundTexture(WORLDS[1], "suelo-arena", -97.5);
     groundTexture(WORLDS[2], "suelo-roca", -97.5);
-    /* Borde cerrado visible de cada mundo: cerca dorada en el límite.
-       No hay paso caminando: solo el portal teletransporta. */
-    WORLDS.forEach(function(w){
-      var bg2 = sc.add.graphics(); bg2.setDepth(47000);
-      var inset = 72;
-      var pts = [isoPt(w.x1 + inset, inset), isoPt(w.x2 - inset, inset),
-                 isoPt(w.x2 - inset, WORLD_H - inset), isoPt(w.x1 + inset, WORLD_H - inset)];
-      bg2.lineStyle(13, 0x2b1d08, 0.85);
-      bg2.beginPath(); bg2.moveTo(pts[0].x, pts[0].y);
-      for(var bi = 1; bi < 4; bi++) bg2.lineTo(pts[bi].x, pts[bi].y);
-      bg2.closePath(); bg2.strokePath();
-      bg2.lineStyle(4, 0xe9b949, 0.95);
-      bg2.beginPath(); bg2.moveTo(pts[0].x, pts[0].y);
-      for(var bj = 1; bj < 4; bj++) bg2.lineTo(pts[bj].x, pts[bj].y);
-      bg2.closePath(); bg2.strokePath();
-      regW(w.id, bg2);
-    });
+    /* Sin línea de borde: el mundo se funde con su fondo. El límite
+       sigue cerrado al caminar (clamp); solo el portal teletransporta. */
     var R2 = mulberry32(20261213);
     var dg = sc.add.graphics(); dg.setDepth(-97); regW("desierto", dg);
     var dgM = sc.add.graphics(); dgM.setDepth(-97); regW("montana", dgM);
@@ -3512,8 +3513,15 @@ function syncVisuals(sc, now, dt){
   /* Montado el jinete va erguido a horcajadas sobre el lomo; al morir
      colapsa al suelo (la montura se queda de pie a su lado) */
   var riderLift = (mounted && !S.dead) ? Math.max(36, sitPx - 70) : 0;
+  /* VUELO: con alas puestas el Titán NO camina — flota elevado con leve
+     balanceo y se desplaza volando; las alas hacen el movimiento. */
+  var flying = !!equippedWings() && !S.dead && !mounted;
+  var flyTarget = flying ? 66 + (REDUCED ? 0 : Math.sin(now / 430) * 7) : 0;
+  if(sc.flyLift === undefined) sc.flyLift = 0;
+  sc.flyLift += (flyTarget - sc.flyLift) * Math.min(1, dt * 5);
+  var flyLift = sc.flyLift;
   /* --- El Titán --- */
-  sc.player.setPosition(pp.x, pp.y + 6 - riderLift - jumpOff);
+  sc.player.setPosition(pp.x, pp.y + 6 - riderLift - jumpOff - flyLift);
   sc.player.setDepth(depth);
   /* Al morir colapsa y queda como fantasma blanco translúcido */
   if(S.dead){
@@ -3528,7 +3536,7 @@ function syncVisuals(sc, now, dt){
      Con un arma de diseño real, el Titán usa sus hojas de puños y el
      arma va en su capa propia, anclada a la mano. Sin armas: puños. */
   var swordsOn = rayoEquipped() && !anyWkeyEquipped();
-  var animKey = S.dead ? "die" : (S.hurtT > 0 ? "hit" : (S.punchAnimT > 0 ? (swordsOn ? "attack" : "punch") : (S.moving ? "walk" : "idle")));
+  var animKey = S.dead ? "die" : (S.hurtT > 0 ? "hit" : (S.punchAnimT > 0 ? (swordsOn ? "attack" : "punch") : ((S.moving && !flying) ? "walk" : "idle")));
   var dir8 = S.dir8 || "s";
   var fullKey = (swordsOn ? "esp-" : "tit-") + animKey + "-" + dir8;
   if(fullKey !== sc.curAnim){
@@ -3549,13 +3557,16 @@ function syncVisuals(sc, now, dt){
   /* Alas puestas: detrás del Titán, aleteo por escala horizontal */
   if(sc.wingImg){
     var wg = equippedWings();
-    var wkey = wg ? ("wing-" + wg.img + "-" + dir8) : "";
+    var wdir = dir8 === "e" ? "se" : (dir8 === "o" ? "so" : dir8);
+    var wkey = wg ? ("wing-" + wg.img + "-" + wdir) : "";
     if(wg && !S.dead && sc.textures.exists(wkey)){
       if(sc.curWingKey !== wkey){ sc.curWingKey = wkey; sc.wingImg.setTexture(wkey); }
-      var flap = REDUCED ? 1 : (1 + Math.sin(now / 190) * 0.075);
+      var flap = REDUCED ? 1 : (1 + Math.sin(now / 125) * 0.15);
+      var wingOffX = (dir8 === "e" || dir8 === "se" || dir8 === "ne") ? -16 :
+                     (dir8 === "o" || dir8 === "so" || dir8 === "no") ? 16 : 0;
       sc.wingImg.setVisible(true);
-      sc.wingImg.setPosition(pp.x, pp.y - 92 - riderLift - jumpOff);
-      sc.wingImg.setDisplaySize(392 * flap, 392);
+      sc.wingImg.setPosition(pp.x + wingOffX, pp.y - 80 - riderLift - jumpOff - flyLift - flyLift);
+      sc.wingImg.setDisplaySize(306 * flap, 306 * (2 - flap) * 0.94 + 18);
       sc.wingImg.setDepth(depth - 0.35);
     } else {
       sc.wingImg.setVisible(false);
@@ -3563,10 +3574,12 @@ function syncVisuals(sc, now, dt){
     }
   }
   sc.playerShadow.setPosition(pp.x, pp.y + 4);
+  if(flyLift > 4){ sc.playerShadow.setDisplaySize(82, 41); sc.playerShadow.setAlpha(0.5); }
+  else { sc.playerShadow.setDisplaySize(118, 59); sc.playerShadow.setAlpha(1); }
   sc.playerShadow.setDepth(depth - 0.45);
   sc.playerShadow.setVisible(!mounted || S.dead);
   if(sc.playerHalo){
-    sc.playerHalo.setPosition(pp.x, pp.y - 80 - riderLift - jumpOff);
+    sc.playerHalo.setPosition(pp.x, pp.y - 80 - riderLift - jumpOff - flyLift);
     sc.playerHalo.setDepth(depth - 0.4);
     sc.playerHalo.setVisible(!S.dead);
   }
