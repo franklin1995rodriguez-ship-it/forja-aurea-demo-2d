@@ -551,6 +551,14 @@ document.addEventListener("DOMContentLoaded", function(){
   .ea-info{ font-size:13.5px; margin:0 0 8px; }
   .ea-info b{ color:var(--gold); }
   .ea-btns{ display:flex; gap:8px; flex-wrap:wrap; }
+  .ea-inline{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+    border:1.5px solid var(--gold); border-radius:10px; padding:9px 10px;
+    background:linear-gradient(165deg, rgba(84,62,14,.55), rgba(24,19,10,.75)); color:#ffe9a8; font-size:13.5px; }
+  .ea-inline-info{ flex:1 1 160px; }
+  .ea-inline button{ flex:0 1 auto; border-radius:9px; font-weight:800; font-size:14.5px; padding:10px 16px;
+    border:1.5px solid var(--panel-line); background:#2b2620; color:#ffe9a8; }
+  .ea-inline button.go{ border:none; color:var(--gold-ink); background:linear-gradient(180deg,#f3cd6b,#d9a521); box-shadow:0 3px 0 #a97c0d; }
+  .ea-inline button:disabled{ opacity:.45; }
   .ea-btns button{
     flex:1 1 120px; border-radius:9px; font-weight:800; font-size:14.5px; padding:10px;
     border:1.5px solid var(--panel-line); background:#2b2620; color:#ffe9a8;
@@ -559,7 +567,7 @@ document.addEventListener("DOMContentLoaded", function(){
     border:none; color:var(--gold-ink); background:linear-gradient(180deg,#f3cd6b,#d9a521); box-shadow:0 3px 0 #a97c0d;
   }
   .ea-btns button:disabled{ opacity:.45; cursor:default; box-shadow:none; }
-  .slot, .bag-item{ touch-action:none; }
+  .slot, .bag-item{ touch-action:pan-y; } /* arrastrar hacia abajo hace scroll desde cualquier casilla */
   .slot.selected, .bag-item.selected{
     outline:2px solid var(--gold); outline-offset:1px;
     box-shadow:0 0 0 3px rgba(233,185,73,.35), 0 0 16px rgba(233,185,73,.45);
@@ -1883,6 +1891,25 @@ function renderEquipActions(){
     showUn = sel.where === "slot";
     eqDisabled = sel.where === "chest" && S.level < it.req;
   }
+  /* Barra EN EL SITIO: Equipar/Desequipar aparece junto a la casilla
+     elegida, sin subir a la parte de arriba del panel. */
+  var oldInline = document.querySelectorAll("#equip-panel .ea-inline");
+  for(var oi = 0; oi < oldInline.length; oi++) oldInline[oi].remove();
+  if(sel){
+    var anchor = null;
+    if(sel.where === "chest") anchor = document.querySelector('#chest-grid .bag-item[data-chest="' + sel.idx + '"]');
+    else anchor = document.querySelector('#equip-panel .slot[data-slot="' + sel.key + '"]');
+    if(anchor){
+      var bar = document.createElement("div");
+      bar.className = "ea-inline";
+      bar.innerHTML = '<span class="ea-inline-info"><b>' + it.name + (it.plus ? " +" + it.plus : "") + "</b> · " +
+        itemStatsLine(it) + " · Pide nivel " + it.req + "</span>" +
+        (showEq ? '<button type="button" class="go ea-equip"' + (eqDisabled ? " disabled" : "") + ">Equipar</button>" : "") +
+        (showUn ? '<button type="button" class="go ea-unequip">Desequipar</button>' : "") +
+        (showUp ? '<button type="button" class="ea-upgrade"' + (upDisabled ? " disabled" : "") + ">" + upText + "</button>" : "");
+      anchor.insertAdjacentElement("afterend", bar);
+    }
+  }
   for(var bi = 0; bi < boxes.length; bi++){
     var box = boxes[bi];
     if(!sel){ box.classList.add("hidden"); continue; }
@@ -2989,16 +3016,21 @@ var BootScene = {
     /* Si un archivo falla al bajar, se pide UNA vez más enseguida:
        un corte de red no debe dejar la carga coja ni trabada. */
     function onFileError(file){
-      if(!file || !file.key || retried[file.key]) return;
+      if(!file || !file.key) return;
       var sp = specs[file.key];
       if(!sp) return;
-      retried[file.key] = 1;
+      retried[file.key] = (retried[file.key] || 0) + 1;
+      if(retried[file.key] > 3) return;
+      /* Reintento con cache-bust: si la caché guardó una respuesta mala,
+         pedir el archivo como nuevo en vez de repetir el mismo fallo. */
+      var url = sp.url + (sp.url.indexOf("data:") === 0 ? "" : ("?r=" + retried[file.key] + "-" + Date.now()));
       try{
-        if(sp.kind === "sheet") sc.load.spritesheet(file.key, sp.url, { frameWidth:192, frameHeight:192 });
-        else if(sp.kind === "tilemap") sc.load.tilemapTiledJSON(file.key, sp.url);
-        else sc.load.image(file.key, sp.url);
+        if(sp.kind === "sheet") sc.load.spritesheet(file.key, url, { frameWidth:192, frameHeight:192 });
+        else if(sp.kind === "tilemap") sc.load.tilemapTiledJSON(file.key, url);
+        else sc.load.image(file.key, url);
       }catch(e){}
     }
+    window.__faSpecs = specs;
     this.load.on("fileloaderror", onFileError);
     this.load.on("loaderror", onFileError);
     /* Vigilante de atascos: Phaser espera para siempre a un archivo cuya
@@ -3104,6 +3136,26 @@ var BootScene = {
     sc.curAnim = "";
 
     buildTextures(sc);
+    /* Reparación de texturas: si un archivo no bajó en el teléfono
+       (cuadrados negros/verdes), se vuelve a pedir con cache-bust y
+       todo lo que lo usa se arregla solo al llegar. */
+    sc._repairing = {};
+    window.__faRepairTex = function(key){
+      var sp = (window.__faSpecs || {})[key];
+      if(!sp || sc.textures.exists(key) || sc._repairing[key]) return;
+      sc._repairing[key] = 1;
+      var url = sp.url + (sp.url.indexOf("data:") === 0 ? "" : ("?fix=" + Date.now()));
+      try{
+        if(sp.kind === "sheet") sc.load.spritesheet(key, url, { frameWidth:192, frameHeight:192 });
+        else if(sp.kind === "tilemap") sc.load.tilemapTiledJSON(key, url);
+        else sc.load.image(key, url);
+        sc.load.once("complete", function(){ delete sc._repairing[key]; });
+        sc.load.start();
+      }catch(e){ delete sc._repairing[key]; }
+    };
+    Object.keys(window.__faSpecs || {}).forEach(function(k){
+      if(!sc.textures.exists(k)) window.__faRepairTex(k);
+    });
     /* Objetos de cada mundo cerrado: solo se dibuja el mundo actual. */
     sc.worldObjs = { bosque:[], desierto:[], montana:[] };
     function regW(id, obj){ if(obj) sc.worldObjs[id].push(obj); return obj; }
@@ -3578,6 +3630,12 @@ function syncVisuals(sc, now, dt){
     var wg = equippedWings();
     var wdir = dir8 === "e" ? "se" : (dir8 === "o" ? "so" : dir8);
     var wkey = wg ? ("wing-" + wg.img + "-" + wdir) : "";
+    /* Si esa dirección no cargó en el teléfono, usa la vista sur y pide
+       la textura de nuevo: las alas nunca desaparecen de repente. */
+    if(wg && !sc.textures.exists(wkey)){
+      if(window.__faRepairTex) window.__faRepairTex(wkey);
+      wkey = "wing-" + wg.img + "-s";
+    }
     if(wg && !S.dead && sc.textures.exists(wkey)){
       if(sc.curWingKey !== wkey){ sc.curWingKey = wkey; sc.wingImg.setTexture(wkey); }
       var flapT = REDUCED ? 0 : Math.sin(now / 125);
@@ -3589,7 +3647,10 @@ function syncVisuals(sc, now, dt){
       sc.wingImg.setPosition(pp.x + wingOffX, pp.y - 72 - riderLift - jumpOff - flyLift);
       sc.wingImg.setDisplaySize(306 * flap, 306 * (1 - flapT * 0.10));
       sc.wingImg.setAngle(flapT * 2);
-      sc.wingImg.setDepth(depth - 0.35);
+      /* De espalda (n/ne/no) las alas se ven SOBRE la espalda, girando
+         con el personaje; de frente quedan detrás del torso. */
+      var wingBack = (dir8 === "n" || dir8 === "ne" || dir8 === "no");
+      sc.wingImg.setDepth(wingBack ? depth + 0.18 : depth - 0.35);
     } else {
       sc.wingImg.setVisible(false);
       sc.curWingKey = "";
@@ -3695,7 +3756,7 @@ function syncVisuals(sc, now, dt){
     } else sc.deadText.setVisible(false);
   }
   /* --- Armas con diseño real en su capa, ancladas a la mano --- */
-  syncWeaponLayer(sc, now, dt, pp, depth, dir8, riderLift, jumpOff);
+  syncWeaponLayer(sc, now, dt, pp, depth, dir8, riderLift + flyLift, jumpOff);
 
   /* --- Elian --- */
   var bangOn = (S.quest === 0 || S.quest === 3) && S.worldId === "bosque";
@@ -3722,6 +3783,17 @@ function syncVisuals(sc, now, dt){
       v.img.setDisplaySize(w0, m.h);
       v.shadow.setDisplaySize(w0 * 0.68, w0 * 0.34);
       sc.monVis[m.img + "|" + m.hx + "|" + m.hy + "|" + (m.boss ? "boss" : "")] = v;
+    }
+    if(v.img.texture.key === "__MISSING" && sc.textures.exists(m.img)){
+      v.img.setTexture(m.img);
+      var tex2 = sc.textures.get(m.img);
+      var tw2 = tex2 && tex2.source[0] ? tex2.source[0].width : 100;
+      var th2 = tex2 && tex2.source[0] ? tex2.source[0].height : 100;
+      v.w = m.h * tw2 / th2;
+      v.img.setDisplaySize(v.w, m.h);
+      v.shadow.setDisplaySize(v.w * 0.68, v.w * 0.34);
+    } else if(v.img.texture.key === "__MISSING" && window.__faRepairTex){
+      window.__faRepairTex(m.img);
     }
     var mp = isoPt(m.x, m.y);
     var md = m.x + m.y;
@@ -3932,11 +4004,12 @@ function syncVisuals(sc, now, dt){
    Calidad = color: refinada/única azul · élite roja · superior roja
    con brillo aditivo. Al golpear, las de refinada en adelante dejan
    una estela de desenfoque de su color. */
+/* Punto de la MANO en cada dirección (la empuñadura del arma va ahí) */
 var HAND_OFF = {
-  s:{ R:[30,-86], L:[-30,-86] }, n:{ R:[-30,-86], L:[30,-86] },
-  e:{ R:[27,-84], L:[-13,-88] }, o:{ R:[-27,-84], L:[13,-88] },
-  se:{ R:[33,-84], L:[-21,-88] }, so:{ R:[-33,-84], L:[21,-88] },
-  ne:{ R:[-21,-88], L:[33,-84] }, no:{ R:[21,-88], L:[-33,-84] }
+  s:{ R:[34,-72], L:[-34,-72] }, n:{ R:[-34,-72], L:[34,-72] },
+  e:{ R:[30,-70], L:[-16,-74] }, o:{ R:[-30,-70], L:[16,-74] },
+  se:{ R:[36,-70], L:[-24,-74] }, so:{ R:[-36,-70], L:[24,-74] },
+  ne:{ R:[-24,-74], L:[36,-70] }, no:{ R:[24,-74], L:[-36,-70] }
 };
 function wpnTint(rarity){
   if(rarity === "refinado" || rarity === "unico") return 0x8fb8ff;
@@ -3995,7 +4068,7 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
     img.setOrigin(0.5, def.oy);
     img.setDisplaySize(disp, disp);
     var sgn = o[0] >= 0 ? 1 : -1;
-    var baseRot = dr.it.wtype === "staff" ? 0.10 * sgn : dr.it.wtype === "bow" ? 0 : dr.it.wtype === "daggers" ? 0.35 * sgn : 0.5 * sgn;
+    var baseRot = dr.it.wtype === "staff" ? 0.06 * sgn : dr.it.wtype === "bow" ? 0 : dr.it.wtype === "daggers" ? 0.20 * sgn : 0.18 * sgn;
     var rot = baseRot;
     if(S.punchAnimT > 0){
       var p = 1 - S.punchAnimT / 1.05;
@@ -4012,7 +4085,14 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
     img.setRotation(rot);
     img.setFlipX(dr.it.wtype === "daggers" && dr.hand === "L");
     img.setTint(wpnTint(dr.it.rarity));
-    img.setPosition(pp.x + o[0], pp.y + o[1] - lift - jumpOff);
+    var swingX = 0, swingY = 0;
+    if(S.punchAnimT > 0){
+      var sp2 = 1 - S.punchAnimT / 1.05;
+      var arc = Math.sin(sp2 * Math.PI);
+      swingX = arc * 26 * sgn;
+      swingY = -arc * 20;
+    }
+    img.setPosition(pp.x + o[0] + swingX, pp.y + o[1] + swingY - lift - jumpOff);
     img.setDepth(back ? depth - 0.12 : depth + 0.3);
     img.setVisible(true);
     if(dr.it.rarity === "superior"){
