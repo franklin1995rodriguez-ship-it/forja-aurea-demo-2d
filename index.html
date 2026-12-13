@@ -679,6 +679,42 @@ document.addEventListener("DOMContentLoaded", function(){
   .bag-item.r-comun{ border-color:#9a958a; } .bag-item.r-refinado{ border-color:#57c465; }
   .bag-item.r-unico{ border-color:#4da3e8; } .bag-item.r-elite{ border-color:#e05240; box-shadow:0 0 9px rgba(224,82,64,.4); }
   .bag-item.r-superior{ border-color:var(--gold); box-shadow:0 0 12px rgba(233,185,73,.5); animation:supAura 2.2s ease-in-out infinite; }
+  /* ===== Gráficas inventario/equipamiento estilo la otra versión =====
+     Ventana oscura de equipo (de la Demo 3D): fondo marrón oscuro,
+     marco azul acero con filo dorado, casillas oscuras con el icono
+     grande y títulos Cinzel dorados. Solo aspecto, mismo funcionamiento. */
+  #equip-panel .twin-panel{
+    background:linear-gradient(180deg,#251d10 0%,#1a1206 55%,#120c04 100%);
+    border:2px solid #52748f; border-radius:12px;
+    box-shadow:inset 0 0 0 1.5px rgba(233,185,73,.55), inset 0 0 42px rgba(0,0,0,.75), 0 14px 44px rgba(0,0,0,.7);
+    color:#edf4fa;
+  }
+  #equip-panel .etitle, #equip-panel .bag-zone h4{
+    font-family:"Cinzel",serif; color:#ffd94d; letter-spacing:1.6px;
+    text-shadow:0 2px 3px #000, 0 0 12px rgba(233,185,73,.45);
+  }
+  #equip-panel .slot, #equip-panel .bag-item{
+    background:radial-gradient(circle at 50% 38%, #1c2c3a 0%, #0b1219 72%);
+    border:2px solid #52748f; border-radius:10px;
+    box-shadow:inset 0 0 0 1px rgba(233,185,73,.28), inset 0 -14px 22px rgba(0,0,0,.65), 0 3px 8px rgba(0,0,0,.55);
+    color:#eaf6ff;
+  }
+  #equip-panel .slot.empty{ border-style:dashed; border-color:#3d5a70; background:radial-gradient(circle at 50% 38%, #14202b 0%, #0a0f16 72%); }
+  #equip-panel .slot svg, #equip-panel .bag-item svg,
+  #equip-panel .slot img, #equip-panel .bag-item img{
+    filter:drop-shadow(0 4px 6px rgba(0,0,0,.8)) drop-shadow(0 0 7px rgba(233,185,73,.25));
+  }
+  #equip-panel .slot.r-comun, #equip-panel .bag-item.r-comun{ border-color:#9a958a; }
+  #equip-panel .slot.r-refinado, #equip-panel .bag-item.r-refinado{ border-color:#57c465; }
+  #equip-panel .slot.r-unico, #equip-panel .bag-item.r-unico{ border-color:#4da3e8; }
+  #equip-panel .slot.r-elite, #equip-panel .bag-item.r-elite{ border-color:#e05240; box-shadow:inset 0 0 0 1px rgba(233,185,73,.28), 0 0 12px rgba(224,82,64,.5); }
+  #equip-panel .slot.r-superior, #equip-panel .bag-item.r-superior{ border-color:var(--gold); box-shadow:inset 0 0 0 1px rgba(255,217,77,.5), 0 0 16px rgba(233,185,73,.65); }
+  #equip-panel .slot .slot-name, #equip-panel .bag-item .item-name{ color:#b3c9dc; }
+  #equip-panel .equip-stats{ color:#ffe9a8; text-shadow:0 1px 2px #000; }
+  #equip-panel .reforge-box, #equip-panel .ea-inline{
+    background:linear-gradient(180deg, rgba(37,29,16,.92), rgba(16,10,4,.95));
+    border:1.5px solid #52748f; box-shadow:inset 0 0 0 1px rgba(233,185,73,.4);
+  }
   .equip-hint{ font-size:12.5px; color:var(--ink-soft); margin:10px 0 2px; }
   /* ---------- La Reforja ---------- */
   .flame{ display:none; vertical-align:-3px; margin-left:5px; line-height:0; }
@@ -2687,6 +2723,13 @@ function update(dt){
   for(var di = drops.length - 1; di >= 0; di--){
     var dr = drops[di];
     var dDrop = dist(S, dr);
+    /* Si el baúl está lleno el botín se queda donde cayó, quieto: no se
+       pega a los pies ni explota en bucle intentando recogerse. */
+    if(dr.kind !== "gem" && S.chest.length >= CHEST_MAX){
+      dr.magnet = false;
+      if(dDrop < 60 && !dr.notified){ dr.notified = true; log("El baúl está lleno: abre «Objetos» y ponte o usa algo para hacer espacio.", "bad"); }
+      continue;
+    }
     if(!dr.magnet && dDrop < 185) dr.magnet = true;
     if(dr.magnet){
       var mdx = S.x - dr.x, mdy = (S.y - 26) - dr.y;
@@ -2703,9 +2746,6 @@ function update(dt){
         log("Recogiste una " + GEM_DEFS[dr.gemType].name + ". Ponla en un hueco desde «Objetos».", "gold");
         floatText(S.x, S.y - 178, GEM_DEFS[dr.gemType].name, "#ffe9a8", false);
         renderHUD();
-      } else if(S.chest.length >= CHEST_MAX){
-        dr.magnet = false;
-        if(!dr.notified){ dr.notified = true; log("El baúl está lleno: abre «Objetos» y ponte o usa algo para hacer espacio.", "bad"); }
       } else {
         drops.splice(di, 1);
         S.chest.push(dr.item);
@@ -2842,7 +2882,7 @@ function updateFx(dt){
   if(destMarker){ destMarker.t += dt; if(destMarker.t > 0.55) destMarker = null; }
 }
 init();
-window.__faState = function(){ return { S:S, monsters:monsters, WORLDS:WORLDS, PORTALS:PORTALS }; };
+window.__faState = function(){ return { S:S, monsters:monsters, drops:drops, WORLDS:WORLDS, PORTALS:PORTALS }; };
 
 /* ================= Motor: Phaser 3 =================
    El mundo se juega en coordenadas de mundo (3840×2560) y se coloca en el
@@ -3607,9 +3647,12 @@ function syncVisuals(sc, now, dt){
      Con un arma de diseño real, el Titán usa sus hojas de puños y el
      arma va en su capa propia, anclada a la mano. Sin armas: puños. */
   var swordsOn = rayoEquipped() && !anyWkeyEquipped();
-  var animKey = S.dead ? "die" : (S.hurtT > 0 ? "hit" : (S.punchAnimT > 0 ? (swordsOn ? "attack" : "punch") : ((S.moving && !flying) ? "walk" : "idle")));
+  /* Con arma equipada el ataque es CON el arma: hoja de ataque con
+     espadas en las manos, nunca el combo de puños golpeando normal. */
+  var weaponAttack = S.punchAnimT > 0 && hasSwordsEquipped();
+  var animKey = S.dead ? "die" : (S.hurtT > 0 ? "hit" : (S.punchAnimT > 0 ? (weaponAttack ? "attack" : "punch") : ((S.moving && !flying) ? "walk" : "idle")));
   var dir8 = S.dir8 || "s";
-  var fullKey = (swordsOn ? "esp-" : "tit-") + animKey + "-" + dir8;
+  var fullKey = ((swordsOn || weaponAttack) ? "esp-" : "tit-") + animKey + "-" + dir8;
   if(fullKey !== sc.curAnim){
     var playKey = null;
     if(sc.anims.exists(fullKey)) playKey = fullKey;
@@ -4072,9 +4115,11 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
     var rot = baseRot;
     if(S.punchAnimT > 0){
       var p = 1 - S.punchAnimT / 1.05;
-      var amp = dr.hand === "R" ? 1.15 : 0.55;
+      /* Tajo completo: el arma barre en arco pegada a la mano, de arriba
+         a abajo cruzando el frente, como un ataque con el arma. */
+      var amp = dr.hand === "R" ? 2.35 : 1.15;
       rot += -amp * Math.sin(p * Math.PI) * sgn;
-      if(dr.it.rarity !== "comun" && sc.trailT > 0.045 && p > 0.15 && p < 0.85){
+      if(sc.trailT > 0.04 && p > 0.10 && p < 0.90){
         sc.trailT = 0;
         var timg = sc.add.image(img.x, img.y, texKey).setOrigin(0.5, def.oy).setDisplaySize(disp, disp)
           .setRotation(rot).setTint(wpnTrailColor(dr.it.rarity)).setAlpha(0.38)
@@ -4089,8 +4134,12 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
     if(S.punchAnimT > 0){
       var sp2 = 1 - S.punchAnimT / 1.05;
       var arc = Math.sin(sp2 * Math.PI);
-      swingX = arc * 26 * sgn;
-      swingY = -arc * 20;
+      /* La empuñadura viaja con la mano en el arco del tajo: sale hacia
+         el frente del personaje y vuelve, sin despegarse de la mano. */
+      /* La empuñadura NO viaja lejos de la mano: el tajo es el giro
+         amplio del arma sobre el punto de la mano (HAND_OFF). */
+      swingX = arc * 12 * sgn;
+      swingY = arc * -10;
     }
     img.setPosition(pp.x + o[0] + swingX, pp.y + o[1] + swingY - lift - jumpOff);
     img.setDepth(back ? depth - 0.12 : depth + 0.3);
