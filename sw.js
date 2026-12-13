@@ -2,7 +2,7 @@
 // La página (index.html) siempre se pide a la red primero, para que una
 // actualización del juego llegue sin tener que borrar la caché a mano.
 // Los assets (imágenes) se sirven de la caché cuando ya están guardados.
-const CACHE = 'forja-aurea-2d-v52';
+const CACHE = 'forja-aurea-2d-v53';
 const CORE = [
   './',
   './index.html',
