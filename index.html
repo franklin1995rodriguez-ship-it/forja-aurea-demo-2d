@@ -1043,6 +1043,94 @@ document.addEventListener("DOMContentLoaded", function(){
     .quest .qname{ font-size:11.5px; line-height:1.2; }
     .quest .qobj{ font-size:11px; line-height:1.25; }
   }
+
+  /* ===== v17: Personaje/Inventario exactos como la Demo 3D =====
+     Colores y fondos de cuadrito tomados de la 3D (mu-panel/dslot):
+     panel #251d10->#161006 marco #52748f; casilla oscura ilustrada
+     #0b1219 borde #2f4152; texto #dde8f1, vacío #7e93a8; dorado
+     #e9b949; rarezas refinada #8f8a7c, única #3f8fd2, élite #a35fd0,
+     superior #e9b949 sobre #241a05. */
+  #equip-panel .twin-panel{
+    background:linear-gradient(180deg,#251d10,#161006);
+    border:2px solid #52748f; border-radius:12px; color:#edf4fa;
+  }
+  #equip-panel .doll{ gap:6px; margin-top:6px; max-width:430px; grid-auto-rows:56px; }
+  #equip-panel .doll .slot, #equip-panel .doll .slot.small{
+    min-height:0; height:56px; padding:2px 3px; overflow:hidden;
+    background:radial-gradient(circle at 50% 34%, #16222f 0%, #0b1219 74%);
+    border:2px solid #2f4152; border-radius:8px;
+    box-shadow:inset 0 1px 0 rgba(205,231,250,.08), inset 0 -10px 16px rgba(0,0,0,.55);
+  }
+  #equip-panel .doll .slot.empty{ border-style:solid; opacity:1; }
+  #equip-panel .doll .slot .item-icon svg{ width:32px; height:32px; }
+  #equip-panel .doll .slot .item-icon img.wicon{ width:38px; height:38px; object-fit:contain; }
+  #equip-panel .doll .slot .item-icon.crop{ width:38px; height:38px; }
+  #equip-panel .doll .slot .item-icon.crop img.wicon{ width:150px; height:150px; max-width:none; object-fit:fill; }
+  #equip-panel .doll .slot .slot-label{
+    font-size:9px; font-weight:700; line-height:1.1; max-width:100%;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#dde8f1;
+  }
+  #equip-panel .doll .slot.empty .slot-label{ color:#7e93a8; text-transform:uppercase; letter-spacing:.3px; }
+  #equip-panel .doll .slot.empty .item-icon{ opacity:.8; }
+  /* Letras de fondo acordes al cuadrado: dentro, sin salirse */
+  #equip-panel .doll .slot::before{
+    font-size:11px; letter-spacing:1px; top:44%; max-width:94%;
+    overflow:hidden; text-overflow:ellipsis;
+    transform:translate(-50%,-50%) rotate(-10deg);
+    color:rgba(169,203,232,.15);
+  }
+  /* Marco del personaje como el de la 3D: escenario claro azulado */
+  #equip-panel .doll-photo{
+    min-height:0; height:auto; border-radius:13px; border:1px solid #46617c;
+    background:radial-gradient(130% 95% at 50% 12%, #f4f9fd 0%, #e2eef8 42%, #b9d2e8 74%, #7ea6c6 100%);
+    box-shadow:0 0 0 1px rgba(0,0,0,.55), 0 0 0 3px rgba(169,203,232,.18),
+      inset 0 -34px 44px rgba(30,50,70,.28), inset 0 10px 24px rgba(255,255,255,.55),
+      0 10px 24px rgba(0,0,0,.5);
+  }
+  #equip-panel .doll-photo img{ top:-52px; }
+  #equip-panel .doll-name{ font-family:"Cinzel",serif; letter-spacing:.6px; font-size:15px; color:#eaf6ff; }
+  #equip-panel .doll-lvl{ color:#dde8f1; }
+  /* Inventario (baúl) con los mismos colores exactos de la 3D */
+  #equip-panel .bag-item, #equip-panel .bag-cell{
+    background:radial-gradient(circle at 50% 34%, #16222f 0%, #0b1219 74%);
+    border:2px solid #2a3c50; border-radius:6px;
+    box-shadow:inset 0 1px 0 rgba(205,231,250,.08), inset 0 -10px 16px rgba(0,0,0,.55);
+    color:#eaf6ff;
+  }
+  #equip-panel .bag-zone h4{ font-family:"Cinzel",serif; color:#bfe0f5; letter-spacing:1px; }
+  #equip-panel .slot.r-refinado, #equip-panel .bag-item.r-refinado{ border-color:#8f8a7c; }
+  #equip-panel .slot.r-unico, #equip-panel .bag-item.r-unico{ border-color:#3f8fd2; }
+  #equip-panel .slot.r-elite, #equip-panel .bag-item.r-elite{ border-color:#a35fd0; box-shadow:inset 0 -10px 16px rgba(0,0,0,.55), 0 0 10px rgba(163,95,208,.4); }
+  #equip-panel .slot.r-superior, #equip-panel .bag-item.r-superior{
+    border-color:#e9b949; background:radial-gradient(circle at 50% 34%, #2e2008 0%, #241a05 74%);
+    box-shadow:inset 0 -10px 16px rgba(0,0,0,.55), 0 0 12px rgba(233,185,73,.5);
+  }
+  #equip-panel .mount-item{
+    background:radial-gradient(circle at 50% 34%, #16222f 0%, #0b1219 74%);
+    border:2px solid #2f4152; border-radius:8px; color:#edf4fa;
+  }
+  /* Botones azules y dorados como la 3D, en ambos paneles */
+  #equip-panel .ea-btns button, #equip-panel .ea-pop button, #equip-panel .twin-x{
+    background:linear-gradient(180deg,#1d3a52,#122636); border:1.5px solid #52748f; color:#eaf6ff;
+  }
+  #equip-panel .ea-btns button.go, #equip-panel .ea-pop button.go{
+    background:linear-gradient(180deg,#f3cd6b,#d9a521); border:none; color:#2b1d05;
+  }
+
+  /* Mochila en cada casilla vacía del baúl, como en la foto de la 3D */
+  #equip-panel .bag-cell{
+    background:
+      url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cpath%20d%3D%27M22%2014c0-5%204-8%2010-8s10%203%2010%208%27%20fill%3D%27none%27%20stroke%3D%27%238a6a42%27%20stroke-width%3D%274%27/%3E%3Crect%20x%3D%2714%27%20y%3D%2713%27%20width%3D%2736%27%20height%3D%2744%27%20rx%3D%2710%27%20fill%3D%27%236e4f2c%27%20stroke%3D%27%233d2a14%27%20stroke-width%3D%272.5%27/%3E%3Cpath%20d%3D%27M14%2027c7%205%2029%205%2036%200v-4c0-6-5-10-10-10H24c-5%200-10%204-10%2010z%27%20fill%3D%27%2386643a%27/%3E%3Crect%20x%3D%2723%27%20y%3D%2736%27%20width%3D%2718%27%20height%3D%2715%27%20rx%3D%274%27%20fill%3D%27%237d5c33%27%20stroke%3D%27%233d2a14%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%2728%27%20y%3D%2724%27%20width%3D%278%27%20height%3D%277%27%20rx%3D%272%27%20fill%3D%27%23c9a227%27%20stroke%3D%27%236e5410%27%20stroke-width%3D%271.5%27/%3E%3Cpath%20d%3D%27M20%2018v34M44%2018v34%27%20stroke%3D%27%23543d20%27%20stroke-width%3D%273%27/%3E%3C/svg%3E") center/46px 46px no-repeat,
+      radial-gradient(circle at 50% 34%, #16222f 0%, #0b1219 74%);
+  }
+  #equip-panel .bag-cell::before{ display:none; }
+
+  /* Medidas de la foto 3D: ilustración centrada, nombre al pie,
+     huecos de gema pequeños a un lado, nada cortado ni solapado */
+  #equip-panel .doll .slot .item-icon{ margin-bottom:9px; }
+  #equip-panel .doll .slot .slot-label{ position:absolute; left:3px; right:3px; bottom:2px; }
+  #equip-panel .doll .slot .sockets{ position:absolute; left:5px; bottom:15px; margin:0; gap:3px; }
+  #equip-panel .doll .slot .socket-dot{ width:13px; height:13px; min-height:13px; }
 </style>
 </head>
 <body>
@@ -1672,11 +1760,11 @@ var WING_DEFS = [
    pechero, guantes, pantalones y botas, con su recorte del modelo y su
    parte de las estadísticas del juego completo. */
 var ARMOR_PARTS = [
-  { slot:"casco",      label:"Casco",      defF:0.18, hpF:0.14, atkF:0,    cx:0,   cy:118 },
-  { slot:"pechero",    label:"Pechero",    defF:0.34, hpF:0.34, atkF:0.5,  cx:0,   cy:52 },
-  { slot:"guantes",    label:"Guantes",    defF:0.14, hpF:0.14, atkF:0.5,  cx:-52, cy:38 },
-  { slot:"pantalones", label:"Pantalones", defF:0.22, hpF:0.24, atkF:0,    cx:0,   cy:-28 },
-  { slot:"botas",      label:"Botas",      defF:0.12, hpF:0.14, atkF:0,    cx:0,   cy:-92 }
+  { slot:"casco",      label:"Casco",      defF:0.18, hpF:0.14, atkF:0,    cx:0,   cy:52 },
+  { slot:"pechero",    label:"Pechero",    defF:0.34, hpF:0.34, atkF:0.5,  cx:0,   cy:19 },
+  { slot:"guantes",    label:"Guantes",    defF:0.14, hpF:0.14, atkF:0.5,  cx:25,  cy:-1 },
+  { slot:"pantalones", label:"Pantalones", defF:0.22, hpF:0.24, atkF:0,    cx:0,   cy:-22 },
+  { slot:"botas",      label:"Botas",      defF:0.12, hpF:0.14, atkF:0,    cx:0,   cy:-57 }
 ];
 function armorSetName(def){
   return def.name.replace(/^Armadura (del|de la) /, "");
@@ -1998,7 +2086,16 @@ function itemIconHTML(it, slotKey){
     return '<span class="item-icon"><img class="wicon" src="assets/weapons/' + it.wkey + '_s.png" alt="' + it.name + '"></span>';
   }
   var typeKey = (slotKey === "anillo1" || slotKey === "anillo2") ? "anillo" : (slotKey === "espada1" || slotKey === "espada2") ? "espada" : slotKey;
-  return '<span class="item-icon' + (it ? "" : " ghost") + '">' + itemIconSVG(it, typeKey) + '</span>';
+  /* Ilustración de la ranura como en la 3D: alas, montura y piezas de
+     armadura con su imagen real; espada y joyas con su ilustración a
+     color (nada de iconos viejos grises). */
+  var ghost = it ? "" : " ghost";
+  if(typeKey === "alas") return '<span class="item-icon' + ghost + '"><img class="wicon" src="assets/equipment/alas-demonicas_s.png" alt=""></span>';
+  if(typeKey === "montura") return '<span class="item-icon' + ghost + '"><img class="wicon" src="assets/mounts/corcel_e.png" alt=""></span>';
+  var partDef = ARMOR_PARTS.filter(function(pp){ return pp.slot === typeKey; })[0];
+  if(partDef) return '<span class="item-icon crop' + ghost + '"><img class="wicon" src="assets/equipment/armadura-titan.png" alt="" style="transform:translate(calc(-50% + ' + partDef.cx + 'px), calc(-50% + ' + partDef.cy + 'px))"></span>';
+  var artItem = it || { name: typeKey === "espada" ? "Espada de Rayo" : "Pieza Dorada" };
+  return '<span class="item-icon' + ghost + '">' + itemIconSVG(artItem, typeKey) + '</span>';
 }
 /* ================= Elegir pieza: botón o arrastre, nunca un toque solo =================
    Regla de Franklin (la misma de la Demo 3D): NADA se equipa ni se
@@ -3030,14 +3127,14 @@ window.__faState = function(){ return { S:S, monsters:monsters, drops:drops, WOR
    espacio isométrico con isoPt, igual que el mapa de Tiled: las baldosas
    de rombo de 128×64 del JSON caen exactamente sobre ese mismo espacio. */
 var SHEET_DIRS = ["n", "ne", "e", "se", "s", "so", "o", "no"];
-var SHEET_ANIMS = { idle:6, walk:8, punch:8, hit:4, die:8 };
-var SHEET_FPS = { idle:5, walk:10, punch:8, hit:9, die:7 };
+var SHEET_ANIMS = { idle:6, walk:8, punch:8, hit:4, die:8, ride:6, ridepunch:8, ridehit:4 };
+var SHEET_FPS = { idle:5, walk:10, punch:8, hit:9, die:7, ride:5, ridepunch:8, ridehit:9 };
 /* Hojas del Titán CON las dos espadas (una en cada mano): mismas 8
    direcciones; el ataque es el combo nuevo de 12 cuadros. Solo se usan
    mientras lleve al menos una Espada de Rayo puesta; al desequipar,
    vuelve a las hojas de puños de siempre, que no cambian. */
-var ESP_ANIMS = { idle:6, walk:8, attack:12, hit:4, die:8 };
-var ESP_FPS = { idle:5, walk:10, attack:11, hit:9, die:7 };
+var ESP_ANIMS = { idle:6, walk:8, attack:12, hit:4, die:8, ride:6, rideattack:12, ridehit:4 };
+var ESP_FPS = { idle:5, walk:10, attack:11, hit:9, die:7, ride:5, rideattack:11, ridehit:9 };
 /* El Titán pelea a puños: no lleva ningún arma dibujada encima. */
 var PAL = {
   grass:["#557f36", "#679a41", "#476e2e", "#71a848"], grassDark:"#3c5c26",
@@ -3608,7 +3705,7 @@ var BootScene = {
           key: key,
           frames: sc.anims.generateFrameNumbers(key, { start:0, end:SHEET_ANIMS[an] - 1 }),
           frameRate: SHEET_FPS[an],
-          repeat: (an === "idle" || an === "walk") ? -1 : 0
+          repeat: (an === "idle" || an === "walk" || an === "ride") ? -1 : 0
         });
       });
     });
@@ -3622,7 +3719,7 @@ var BootScene = {
           key: key,
           frames: sc.anims.generateFrameNumbers(key, { start:0, end:ESP_ANIMS[an] - 1 }),
           frameRate: ESP_FPS[an],
-          repeat: (an === "idle" || an === "walk") ? -1 : 0
+          repeat: (an === "idle" || an === "walk" || an === "ride") ? -1 : 0
         });
       });
     });
@@ -3767,7 +3864,7 @@ function syncVisuals(sc, now, dt){
   /* Sentado sobre el lomo, agarrado a las riendas: ni de pie caminando
      encima ni flotando. Al trote, jinete y montura suben y bajan juntos. */
   var trot = (mounted && S.moving && !S.dead) ? Math.sin(now / 118) : 0;
-  var riderLift = (mounted && !S.dead) ? Math.max(18, sitPx - 152) + trot * 4 : 0;
+  var riderLift = (mounted && !S.dead) ? Math.max(30, sitPx - 110) + trot * 4 : 0;
   /* VUELO: con alas puestas el Titán NO camina — flota elevado con leve
      balanceo y se desplaza volando; las alas hacen el movimiento. */
   var flying = !!equippedWings() && !S.dead && !mounted;
@@ -3797,6 +3894,15 @@ function syncVisuals(sc, now, dt){
   var weaponAttack = S.punchAnimT > 0 && hasSwordsEquipped();
   /* Montado NO camina: va sentado (idle) y la montura da los pasos. */
   var animKey = S.dead ? "die" : (S.hurtT > 0 ? "hit" : (S.punchAnimT > 0 ? (weaponAttack ? "attack" : "punch") : ((S.moving && !flying && !mounted) ? "walk" : "idle")));
+  /* SENTADO sobre la montura: muslos a horcajadas y pantorrillas a los
+     lados del animal, nunca de pie sobre el lomo (ni al moverse ni al
+     atacar). Solo al morir colapsa al suelo. */
+  if(mounted && !S.dead){
+    if(animKey === "idle") animKey = "ride";
+    else if(animKey === "punch") animKey = "ridepunch";
+    else if(animKey === "attack") animKey = "rideattack";
+    else if(animKey === "hit") animKey = "ridehit";
+  }
   var dir8 = S.dir8 || "s";
   var fullKey = ((swordsOn || weaponAttack) ? "esp-" : "tit-") + animKey + "-" + dir8;
   if(fullKey !== sc.curAnim){
