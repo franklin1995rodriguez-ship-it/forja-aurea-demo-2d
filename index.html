@@ -632,17 +632,44 @@ document.addEventListener("DOMContentLoaded", function(){
   .equip-msg{ font-size:13px; font-weight:700; color:#9fe6a8; min-height:18px; margin:0 0 8px; }
   .equip-msg.warn{ color:#ff9c8a; }
   .equip-cols{ display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start; }
+  /* Distribución pieza por pieza como la versión 3D:
+     alas casco montura / arma foto escudo / guantes pecho botas,
+     y debajo las piezas extra de la 2D. Solo gráficas. */
   .doll{
-    display:grid; gap:7px; width:100%; max-width:460px; margin:0 auto;
-    grid-template-columns:repeat(3, 1fr);
+    display:grid; gap:6px; width:100%; max-width:460px; margin:10px auto 0;
+    grid-template-columns:1fr 1.2fr 1fr;
     grid-template-areas:
-      "collar casco zarcillos"
-      "anillo1 pechero anillo2"
-      "armadura guantes alas"
-      ". pantalones ."
-      ". botas ."
-      "espada1 . espada2";
+      "alas casco montura"
+      "espada1 foto espada2"
+      "guantes pechero botas"
+      "armadura pantalones collar"
+      "anillo1 zarcillos anillo2";
   }
+  .doll-photo{
+    grid-area:foto; border:2px solid #2f4152; border-radius:8px; overflow:hidden;
+    position:relative; background:radial-gradient(circle at 50% 30%, #24384a 0%, #0b1219 75%);
+    min-height:158px;
+  }
+  .doll-photo img{
+    width:192px; height:192px; object-fit:none; object-position:0 0;
+    display:block; position:absolute; left:50%; top:2px; transform:translateX(-50%) scale(1.05);
+    image-rendering:auto; filter:drop-shadow(0 8px 10px rgba(0,0,0,.75));
+  }
+  .doll-tag{
+    position:absolute; left:0; right:0; bottom:0; text-align:center; z-index:2;
+    background:linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.88));
+    padding:16px 6px 5px;
+  }
+  .doll-name{ display:block; font-weight:800; font-size:14px; color:#eaf6ff; font-family:"Cinzel",serif; letter-spacing:1px; }
+  .doll-lvl{ font-size:11px; font-weight:700; color:#ffd94d; }
+  #equip-panel .doll .slot{
+    border:2px solid #2f4152; background:#0b1219; border-radius:8px; min-height:76px;
+  }
+  #equip-panel .doll .slot.empty{ border-style:solid; opacity:1; }
+  #equip-panel .doll .slot .slot-label{
+    font-size:9.5px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; color:#7e93a8;
+  }
+  .montura-slot img{ width:64px; height:64px; object-fit:contain; }
   .slot{
     position:relative;
     border:1.5px solid #4a7183; border-radius:6px; background:#16303e;
@@ -1167,6 +1194,11 @@ document.addEventListener("DOMContentLoaded", function(){
         </div>
       </div>
         <div class="doll" aria-label="Casillas del equipo puesto">
+          <div class="doll-photo" aria-hidden="true">
+            <img src="assets/characters/titan/titan_idle_s.png" alt="">
+            <span class="doll-tag"><span class="doll-name">TITÁN</span><span class="doll-lvl" id="doll-lvl">Nivel 5</span></span>
+          </div>
+          <button class="slot montura-slot empty" type="button" data-slot="montura" style="grid-area:montura" aria-label="Montura"></button>
           <button class="slot small" type="button" data-slot="collar" style="grid-area:collar" aria-label="Collar"></button>
           <button class="slot" type="button" data-slot="casco" style="grid-area:casco" aria-label="Casco"></button>
           <button class="slot small" type="button" data-slot="zarcillos" style="grid-area:zarcillos" aria-label="Zarcillos"></button>
@@ -1415,7 +1447,7 @@ function setDir8(dx, dy){
 /* ================= Equipo y baúl ================= */
 var CHEST_MAX = 28;
 var itemSeq = 0;
-var SLOT_LABELS = { casco:"Casco", pechero:"Pechero", guantes:"Guantes", pantalones:"Pantalones", botas:"Botas", arco:"Arco", flechas:"Flechas", anillo:"Anillo", anillo1:"Anillo 1", anillo2:"Anillo 2", collar:"Collar", zarcillos:"Zarcillos", espada:"Espada", espada1:"Espada I", espada2:"Espada II", armadura:"Armadura completa", alas:"Alas" };
+var SLOT_LABELS = { montura:"Montura", casco:"Casco", pechero:"Pechero", guantes:"Guantes", pantalones:"Pantalones", botas:"Botas", arco:"Arco", flechas:"Flechas", anillo:"Anillo", anillo1:"Anillo 1", anillo2:"Anillo 2", collar:"Collar", zarcillos:"Zarcillos", espada:"Espada", espada1:"Espada I", espada2:"Espada II", armadura:"Armadura completa", alas:"Alas" };
 var ITEM_NAMES = {
   casco:["Casco de Cuero","Casco de Hierro","Yelmo del Bosque","Yelmo de Cazador","Yelmo Áureo"],
   pechero:["Pechero de Cuero","Pechero Reforzado","Coraza del Bosque","Coraza de Escamas","Coraza Áurea"],
@@ -1985,6 +2017,7 @@ function renderEquip(){
   $("eq-diamonds").textContent = S.diamonds || 0;
   $("equip-stats").innerHTML = "Ataque total <b>" + atkTotal() + "</b> · Defensa del equipo <b>" + t.def + "</b> · Vida extra del equipo <b>+" + t.hp + "</b> · Nivel <b>" + S.level + "</b> · Reforjas <b>" + reforjasOf() + "</b> · Bono de Reforja <b>+" + reforgeBonusPct() + "%</b>" + (pureClassUnlocked() ? " · <b>Pura clase</b>" : "");
   renderReforge();
+  var dl = $("doll-lvl"); if(dl) dl.textContent = "Nivel " + S.level;
   var slots = document.querySelectorAll("#equip-panel .slot");
   for(var i = 0; i < slots.length; i++){
     (function(btn){
@@ -1993,7 +2026,16 @@ function renderEquip(){
       var wasSmall = btn.classList.contains("small");
       btn.className = "slot" + (wasSmall ? " small" : "");
       btn.setAttribute("aria-label", SLOT_LABELS[key] + (it ? (": " + it.name + (it.plus ? " +" + it.plus : "") + ", " + it.rarityLabel + ", pide nivel " + it.req + ". Toca para elegirla") : ": vacía"));
-      btn.innerHTML = itemIconHTML(it, key) + (it && (it.plus || it.wkey) ? '<span class="plus-badge">+' + (it.plus || 0) + '</span>' : "") + (it ? socketsHTML(it, key) : "") + swordFxHTML(it);
+      if(key === "montura"){
+        var mid = S.mounted && MOUNTS[S.mounted] ? S.mounted : null;
+        btn.className = "slot montura-slot" + (mid ? "" : " empty");
+        btn.setAttribute("aria-label", "Montura" + (mid ? (": " + MOUNTS[mid].name + " montada. Toca para cambiarla") : ": a pie. Toca para elegir montura"));
+        btn.innerHTML = (mid ? '<img src="assets/mounts/' + mid + '_e.png" alt="">' : itemIconHTML(null, "montura")) +
+          '<span class="slot-label">' + (mid ? MOUNTS[mid].name : "Montura") + '</span>';
+        return;
+      }
+      btn.innerHTML = itemIconHTML(it, key) + (it && (it.plus || it.wkey) ? '<span class="plus-badge">+' + (it.plus || 0) + '</span>' : "") + (it ? socketsHTML(it, key) : "") + swordFxHTML(it) +
+        '<span class="slot-label">' + (it ? it.name : SLOT_LABELS[key]) + '</span>';
       if(it){
         btn.classList.add("r-" + it.rarity);
         if(isIceItem(it)) btn.classList.add("ice-bow");
@@ -4475,6 +4517,12 @@ $("mount-grid").addEventListener("click", function(ev){
   }
 });
 $("btn-mount-toggle").addEventListener("click", toggleMount);
+document.addEventListener("click", function(e){
+  var ms = e.target.closest ? e.target.closest(".montura-slot") : null;
+  if(!ms) return;
+  var mz = document.querySelector(".mount-zone");
+  if(mz) mz.scrollIntoView({ behavior:"smooth", block:"center" });
+});
 $("btn-mount-close").addEventListener("click", function(){ selMount = null; renderMounts(); });
 
 /* ================= Esferita (joystick) de movimiento ================= */
@@ -4662,7 +4710,7 @@ function dragHostOf(node){
     if(el.classList){
       if(el.classList.contains("socket-dot") || el.classList.contains("gem-item") || el.classList.contains("stone-item")) return null;
       if(el.classList.contains("bag-item")) return { el:el, where:"chest", idx:parseInt(el.getAttribute("data-chest"), 10) };
-      if(el.classList.contains("slot")) return { el:el, where:"slot", key:el.getAttribute("data-slot") };
+      if(el.classList.contains("slot") && el.getAttribute("data-slot") !== "montura") return { el:el, where:"slot", key:el.getAttribute("data-slot") };
     }
     el = el.parentNode;
   }
@@ -4715,7 +4763,7 @@ document.addEventListener("pointerup", function(ev){
   var u = under;
   while(u && u !== document.body){
     if(u.classList){
-      if(u.classList.contains("slot")){ slotKey = u.getAttribute("data-slot"); break; }
+      if(u.classList.contains("slot") && u.getAttribute("data-slot") !== "montura"){ slotKey = u.getAttribute("data-slot"); break; }
       if(u.classList.contains("bag-zone") || (u.id && u.id === "chest-grid")){ onChest = true; break; }
     }
     u = u.parentNode;
