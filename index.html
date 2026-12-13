@@ -3516,7 +3516,7 @@ function syncVisuals(sc, now, dt){
   /* VUELO: con alas puestas el Titán NO camina — flota elevado con leve
      balanceo y se desplaza volando; las alas hacen el movimiento. */
   var flying = !!equippedWings() && !S.dead && !mounted;
-  var flyTarget = flying ? 66 + (REDUCED ? 0 : Math.sin(now / 430) * 7) : 0;
+  var flyTarget = flying ? 98 + (REDUCED ? 0 : Math.sin(now / 430) * 10) : 0;
   if(sc.flyLift === undefined) sc.flyLift = 0;
   sc.flyLift += (flyTarget - sc.flyLift) * Math.min(1, dt * 5);
   var flyLift = sc.flyLift;
@@ -3561,12 +3561,14 @@ function syncVisuals(sc, now, dt){
     var wkey = wg ? ("wing-" + wg.img + "-" + wdir) : "";
     if(wg && !S.dead && sc.textures.exists(wkey)){
       if(sc.curWingKey !== wkey){ sc.curWingKey = wkey; sc.wingImg.setTexture(wkey); }
-      var flap = REDUCED ? 1 : (1 + Math.sin(now / 125) * 0.15);
-      var wingOffX = (dir8 === "e" || dir8 === "se" || dir8 === "ne") ? -16 :
-                     (dir8 === "o" || dir8 === "so" || dir8 === "no") ? 16 : 0;
+      var flapT = REDUCED ? 0 : Math.sin(now / 118);
+      var flap = 1 + flapT * 0.22;
+      var wingOffX = (dir8 === "e" || dir8 === "se" || dir8 === "ne") ? -22 :
+                     (dir8 === "o" || dir8 === "so" || dir8 === "no") ? 22 : 0;
       sc.wingImg.setVisible(true);
-      sc.wingImg.setPosition(pp.x + wingOffX, pp.y - 80 - riderLift - jumpOff - flyLift - flyLift);
-      sc.wingImg.setDisplaySize(306 * flap, 306 * (2 - flap) * 0.94 + 18);
+      sc.wingImg.setPosition(pp.x + wingOffX, pp.y - 108 - riderLift - jumpOff - flyLift);
+      sc.wingImg.setDisplaySize(470 * flap, 470 * (1 - flapT * 0.16));
+      sc.wingImg.setAngle(flapT * 2.5);
       sc.wingImg.setDepth(depth - 0.35);
     } else {
       sc.wingImg.setVisible(false);
@@ -3574,7 +3576,7 @@ function syncVisuals(sc, now, dt){
     }
   }
   sc.playerShadow.setPosition(pp.x, pp.y + 4);
-  if(flyLift > 4){ sc.playerShadow.setDisplaySize(82, 41); sc.playerShadow.setAlpha(0.5); }
+  if(flyLift > 4){ sc.playerShadow.setDisplaySize(62, 31); sc.playerShadow.setAlpha(0.42); }
   else { sc.playerShadow.setDisplaySize(118, 59); sc.playerShadow.setAlpha(1); }
   sc.playerShadow.setDepth(depth - 0.45);
   sc.playerShadow.setVisible(!mounted || S.dead);
