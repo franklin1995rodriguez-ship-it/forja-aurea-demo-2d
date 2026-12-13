@@ -630,7 +630,7 @@ document.addEventListener("DOMContentLoaded", function(){
     grid-template-areas:
       "collar casco zarcillos"
       "anillo1 pechero anillo2"
-      ". guantes ."
+      "armadura guantes alas"
       ". pantalones ."
       ". botas ."
       "espada1 . espada2";
@@ -958,7 +958,7 @@ document.addEventListener("DOMContentLoaded", function(){
         </button>
         <div class="minimap panel" id="minimap-panel" role="button" tabindex="0" aria-label="Abrir el mapa grande del Bosque Verde">
           <canvas id="minimap" width="96" height="96"></canvas>
-          <div class="mname">BOSQUE VERDE</div>
+          <div class="mname" id="ui-minimap-world">BOSQUE VERDE</div>
         </div>
         <div class="quest panel" id="quest-panel">
           <div class="qtitle">Misión 1</div>
@@ -1110,7 +1110,9 @@ document.addEventListener("DOMContentLoaded", function(){
           <button class="slot small" type="button" data-slot="anillo1" style="grid-area:anillo1" aria-label="Anillo 1"></button>
           <button class="slot" type="button" data-slot="pechero" style="grid-area:pechero" aria-label="Pechero"></button>
           <button class="slot small" type="button" data-slot="anillo2" style="grid-area:anillo2" aria-label="Anillo 2"></button>
+          <button class="slot" type="button" data-slot="armadura" style="grid-area:armadura" aria-label="Armadura completa"></button>
           <button class="slot" type="button" data-slot="guantes" style="grid-area:guantes" aria-label="Guantes"></button>
+          <button class="slot" type="button" data-slot="alas" style="grid-area:alas" aria-label="Alas"></button>
           <button class="slot" type="button" data-slot="pantalones" style="grid-area:pantalones" aria-label="Pantalones"></button>
           <button class="slot" type="button" data-slot="botas" style="grid-area:botas" aria-label="Botas"></button>
           <button class="slot" type="button" data-slot="espada1" style="grid-area:espada1" aria-label="Espada I"></button>
@@ -1196,12 +1198,21 @@ var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: r
    nuevo lleva su propia decoración y sus propios monstruos. */
 var ZONE_W = 3840;
 var WORLD_W = ZONE_W * 3, WORLD_H = 2560, MARGIN = 95;
+/* Cada mundo es un mapa CERRADO y separado (corrección de Franklin,
+   13 dic 2026): no se camina de uno a otro por una línea recta. El
+   jugador queda encerrado en los bordes de su mundo actual y la única
+   forma de cambiar de mundo es entrar a un portal, que lo teletransporta.
+   Internamente comparten coordenadas, pero solo se ve y se pisa el mundo
+   actual: los demás no se dibujan ni se pueden alcanzar caminando. */
 var WORLDS = [
-  { id:"bosque",  name:"Bosque Verde",     lv:"Nv. 1-20",  x1:0,          x2:ZONE_W },
-  { id:"desierto",name:"Desierto de Fuego",lv:"Nv. 20-40", x1:ZONE_W,     x2:ZONE_W * 2 },
-  { id:"montana", name:"Montaña Oscura",   lv:"Nv. 40-60", x1:ZONE_W * 2, x2:ZONE_W * 3 }
+  { id:"bosque",  name:"Bosque Verde",     lv:"Nv. 1-20",  x1:0,          x2:ZONE_W,     bg:"#5d8a3c" },
+  { id:"desierto",name:"Desierto de Fuego",lv:"Nv. 20-40", x1:ZONE_W,     x2:ZONE_W * 2, bg:"#c98a4b" },
+  { id:"montana", name:"Montaña Oscura",   lv:"Nv. 40-60", x1:ZONE_W * 2, x2:ZONE_W * 3, bg:"#3a3f4a" }
 ];
 function worldOf(x){ return x < ZONE_W ? WORLDS[0] : (x < ZONE_W * 2 ? WORLDS[1] : WORLDS[2]); }
+function worldById(id){ for(var i = 0; i < WORLDS.length; i++) if(WORLDS[i].id === id) return WORLDS[i]; return WORLDS[0]; }
+function curWorld(){ return worldById(S && S.worldId ? S.worldId : "bosque"); }
+function clampToWorld(x){ var w = curWorld(); return clamp(x, w.x1 + MARGIN, w.x2 - MARGIN); }
 var MON_TYPES = {
   /* Bosque Verde (1-20) — modelos nuevos */
   slime:  { name:"Slime · Nv. 3",   img:"slime",  hp:48,  atk:6,  xp:22, goldMin:14, goldMax:26, h:76,  speed:92,  aggro:165 },
@@ -1221,6 +1232,15 @@ var MON_TYPES = {
 };
 var BOSSES = {
   "rey-slime":     { name:"Rey Slime · Nv. 5",        img:"slime",          hp:300,  atk:17, xp:90,   goldMin:60,   goldMax:90,   h:168, speed:104, aggro:340 },
+  /* Jefes intermedios: el monstruo base escalado, cada uno en su mundo */
+  "rey-duende":    { name:"Rey Duende · Nv. 10",      img:"duende",         hp:420,  atk:20, xp:220,  goldMin:160,  goldMax:240,  h:168, speed:118, aggro:340 },
+  "lobo-alfa":     { name:"Lobo Alfa · Nv. 15",       img:"lobo",           hp:560,  atk:24, xp:340,  goldMin:240,  goldMax:360,  h:150, speed:172, aggro:350 },
+  "rey-escorpion": { name:"Rey Escorpión · Nv. 25",   img:"escorpion-fuego",hp:900,  atk:34, xp:800,  goldMin:560,  goldMax:820,  h:158, speed:126, aggro:350 },
+  "rey-esqueleto": { name:"Rey Esqueleto · Nv. 30",   img:"esqueleto",      hp:1100, atk:38, xp:1000, goldMin:700,  goldMax:1000, h:186, speed:104, aggro:350 },
+  "serpiente-gigante":{ name:"Serpiente Gigante · Nv. 35", img:"serpiente-arena", hp:1350, atk:42, xp:1250, goldMin:880, goldMax:1250, h:172, speed:146, aggro:360 },
+  "murcielago-rey":{ name:"Murciélago Rey · Nv. 45",  img:"murcielago",     hp:1750, atk:50, xp:1900, goldMin:1300, goldMax:1850, h:164, speed:182, aggro:360 },
+  "comandante":    { name:"Comandante Sin Alma · Nv. 50", img:"caballero-caido", hp:2050, atk:54, xp:2300, goldMin:1550, goldMax:2200, h:200, speed:116, aggro:360 },
+  "demonio-mayor": { name:"Demonio Mayor · Nv. 55",   img:"demonio",        hp:2400, atk:58, xp:2700, goldMin:1800, goldMax:2550, h:216, speed:130, aggro:370 },
   "ent-anciano":   { name:"Ent Anciano · Nv. 20",     img:"ent-anciano",    hp:900,  atk:30, xp:700,  goldMin:500,  goldMax:750,  h:210, speed:76,  aggro:340 },
   "golem-anciano": { name:"Golem Anciano · Nv. 40",   img:"golem-anciano",  hp:1700, atk:45, xp:1600, goldMin:1100, goldMax:1600, h:220, speed:80,  aggro:360 },
   "dragon-montana":{ name:"Dragón de la Montaña · Nv. 60", img:"dragon-montana", hp:2600, atk:60, xp:3000, goldMin:2000, goldMax:3000, h:230, speed:120, aggro:380 }
@@ -1256,16 +1276,26 @@ var SPAWNS = [
 ];
 /* Jefes finales de cada mundo, en su guarida (el Rey Slime sale por misión) */
 var BOSS_SPAWNS = [
+  ["rey-duende", 3300, 2150],
+  ["lobo-alfa", 1050, 620],
   ["ent-anciano", 3550, 420],
+  ["rey-escorpion", 4650, 420],
+  ["rey-esqueleto", 5650, 2200],
+  ["serpiente-gigante", 6450, 420],
   ["golem-anciano", 7350, 1280],
+  ["murcielago-rey", 8450, 420],
+  ["comandante", 9450, 2200],
+  ["demonio-mayor", 10250, 420],
   ["dragon-montana", 11150, 1280]
 ];
 /* Portales entre mundos: pisar el anillo dorado te lleva al otro lado */
+/* Única vía entre mundos. Cada portal teletransporta al centro del mundo
+   destino, lejos de su portal de regreso para no rebotar. */
 var PORTALS = [
-  { x:3680, y:1280, toX:4020, toY:1280, label:"Portal al Desierto de Fuego" },
-  { x:4020, y:1050, toX:3680, toY:1280, label:"Portal al Bosque Verde" },
-  { x:7520, y:1280, toX:7860, toY:1280, label:"Portal a la Montaña Oscura" },
-  { x:7860, y:1050, toX:7520, toY:1280, label:"Portal al Desierto de Fuego" }
+  { x:3680, y:1280, to:"desierto", toX:5760, toY:2020, label:"Portal al Desierto de Fuego" },
+  { x:4020, y:1280, to:"bosque",   toX:1920, toY:2020, label:"Portal al Bosque Verde" },
+  { x:7520, y:1280, to:"montana",  toX:9600, toY:2020, label:"Portal a la Montaña Oscura" },
+  { x:7860, y:1280, to:"desierto", toX:5760, toY:2020, label:"Portal al Desierto de Fuego" }
 ];
 var LAIR = { x:1920, y:430 };
 var ELAN = { x:1920, y:2190 };
@@ -1322,7 +1352,7 @@ function setDir8(dx, dy){
 /* ================= Equipo y baúl ================= */
 var CHEST_MAX = 28;
 var itemSeq = 0;
-var SLOT_LABELS = { casco:"Casco", pechero:"Pechero", guantes:"Guantes", pantalones:"Pantalones", botas:"Botas", arco:"Arco", flechas:"Flechas", anillo:"Anillo", anillo1:"Anillo 1", anillo2:"Anillo 2", collar:"Collar", zarcillos:"Zarcillos", espada:"Espada", espada1:"Espada I", espada2:"Espada II" };
+var SLOT_LABELS = { casco:"Casco", pechero:"Pechero", guantes:"Guantes", pantalones:"Pantalones", botas:"Botas", arco:"Arco", flechas:"Flechas", anillo:"Anillo", anillo1:"Anillo 1", anillo2:"Anillo 2", collar:"Collar", zarcillos:"Zarcillos", espada:"Espada", espada1:"Espada I", espada2:"Espada II", armadura:"Armadura completa", alas:"Alas" };
 var ITEM_NAMES = {
   casco:["Casco de Cuero","Casco de Hierro","Yelmo del Bosque","Yelmo de Cazador","Yelmo Áureo"],
   pechero:["Pechero de Cuero","Pechero Reforzado","Coraza del Bosque","Coraza de Escamas","Coraza Áurea"],
@@ -1464,6 +1494,42 @@ function makeWeaponItem(def){
   it.baseAtk = def.atk;
   return it;
 }
+/* Armaduras completas y alas de los modelos 3D nuevos: entran al baúl
+   SIN equipar (regla de inicio: se empieza a puños, sin alas ni
+   armadura; el equipo se pone después desde «Objetos»). */
+var ARMOR_DEFS = [
+  { key:"armadura-titan",    name:"Armadura del Titán",    atk:6,  def:26, hp:120, req:10, rarity:"elite" },
+  { key:"armadura-titana",   name:"Armadura de la Titana", atk:6,  def:26, hp:120, req:10, rarity:"elite" },
+  { key:"armadura-arcano",   name:"Armadura del Arcano",   atk:14, def:20, hp:90,  req:12, rarity:"superior" },
+  { key:"armadura-arcana",   name:"Armadura de la Arcana", atk:14, def:20, hp:90,  req:12, rarity:"superior" },
+  { key:"armadura-cazador",  name:"Armadura del Cazador",  atk:10, def:22, hp:100, req:11, rarity:"elite" },
+  { key:"armadura-cazadora", name:"Armadura de la Cazadora",atk:10, def:22, hp:100, req:11, rarity:"elite" }
+];
+var WING_DEFS = [
+  { key:"alas-demonicas",    name:"Alas Demoníacas",       atk:12, def:8,  hp:60, req:15, rarity:"superior" },
+  { key:"alas-angelicales",  name:"Alas Angelicales",      atk:12, def:8,  hp:60, req:15, rarity:"superior" },
+  { key:"alas-hada-cazadora",name:"Alas de Hada (Cazadora)",atk:9, def:6,  hp:50, req:13, rarity:"elite" },
+  { key:"alas-hada-cazador", name:"Alas de Hada (Cazador)", atk:9, def:6,  hp:50, req:13, rarity:"elite" }
+];
+function makeGearItem(def, slotKey){
+  var it = starterItem(slotKey, def.name, def.atk, def.def, def.hp, def.req);
+  var rar = RARITIES.filter(function(r){ return r.key === def.rarity; })[0] || RARITIES[0];
+  it.rarity = rar.key; it.rarityLabel = rar.label;
+  it.sockets = [];
+  it.img = def.key;
+  return it;
+}
+var gearGranted = false;
+function grantGearOnce(){
+  if(gearGranted || !S) return;
+  gearGranted = true;
+  ARMOR_DEFS.forEach(function(d){ S.chest.push(makeGearItem(d, "armadura")); });
+  WING_DEFS.forEach(function(d){ S.chest.push(makeGearItem(d, "alas")); });
+  log("¡Llegaron a tu baúl las 6 armaduras completas y los 4 juegos de alas! Ábrelo en «Objetos», elige una pieza y pulsa «Equipar». Las alas se ven detrás del Titán, aleteando.", "gold");
+}
+function equippedWings(){
+  return (S && S.equipment && S.equipment.alas && S.equipment.alas.img) ? S.equipment.alas : null;
+}
 var weaponsGranted = false;
 function grantWeaponsOnce(){
   if(weaponsGranted || !S) return;
@@ -1552,7 +1618,9 @@ function starterEquipment(){
     collar: starterItem("collar", "Collar de Cuentas", 0, 0, 4, 1),
     zarcillos: starterItem("zarcillos", "Zarcillos de Cobre", 1, 0, 2, 1),
     espada1: null,
-    espada2: null
+    espada2: null,
+    armadura: null,
+    alas: null
   };
 }
 function equipTotals(){
@@ -1737,6 +1805,9 @@ function itemIconSVG(it, typeKey){
   return '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">' + body + '</svg>';
 }
 function itemIconHTML(it, slotKey){
+  if(it && it.img){
+    return '<span class="item-icon"><img class="wicon" src="assets/equipment/' + it.img + (it.slot === "alas" ? "_s" : "") + '.png" alt="' + it.name + '"></span>';
+  }
   if(it && it.wkey){
     return '<span class="item-icon"><img class="wicon" src="assets/weapons/' + it.wkey + '_s.png" alt="' + it.name + '"></span>';
   }
@@ -2130,7 +2201,7 @@ function init(){
     face:1, up:false, moving:false, dead:false, deadT:0,
     walkPhase:0, dustT:0, hurtT:0, punchAnimT:0, dir8:"s",
     quest:0, kills:0, bossSpawned:false, bossDead:false,
-    mounted:null, jumpT:0,
+    mounted:null, jumpT:0, worldId:"bosque", portalCd:0,
     reforjas:0, classHistory:["titan"], pureClass:true, signaturePowers:[]
     /* quest: 0 habla con Elian · 1 mata 5 slimes · 2 guarida · 3 regresa · 4 libre */
   };
@@ -2142,9 +2213,10 @@ function init(){
   elianTalked = false;
   $("chat").innerHTML = "";
   $("bossbar").classList.add("hidden");
-  log("Bienvenido al Bosque Verde. El Titán pelea a puños: su combo de dos manos es su ataque básico. Al este, por el portal dorado, están el Desierto de Fuego (Nv. 20-40) y la Montaña Oscura (Nv. 40-60), cada uno con su jefe final.", "sys");
+  log("Bienvenido al Bosque Verde. El Titán pelea a puños: su combo de dos manos es su ataque básico. Cada mundo es un mapa cerrado: al Desierto de Fuego (Nv. 20-40) y a la Montaña Oscura (Nv. 40-60) solo se llega entrando a los portales dorados.", "sys");
   grantSwordsOnce();
   grantWeaponsOnce();
+  grantGearOnce();
   renderHUD();
 }
 
@@ -2255,7 +2327,9 @@ function renderHUD(){
   var xo = $("xp-orb");
   if(xo) xo.style.background = "conic-gradient(#e9b949 " + (xpFrac * 360) + "deg, #241c05 0deg)";
   var uw = $("ui-world");
-  if(uw) uw.textContent = worldOf(S.x).name.toUpperCase();
+  if(uw) uw.textContent = curWorld().name.toUpperCase();
+  var umw = $("ui-minimap-world");
+  if(umw) umw.textContent = curWorld().name.toUpperCase();
   var cd = $("ui-coords");
   if(cd) cd.textContent = "X " + Math.max(0, Math.round(S.x / 64)) + " · Y " + Math.max(0, Math.round(S.y / 64));
   $("potion-count").textContent = "×" + S.potions + " · cura 50";
@@ -2422,7 +2496,7 @@ function killMonster(m){
     var dropped = makeItem(DROP_SLOTS[irnd(0, DROP_SLOTS.length - 1)], tierBase);
     drops.push({
       id:++fxSeq, kind: "item", born: performance.now(),
-      x: clamp(m.x + rnd(-24, 24), MARGIN, WORLD_W - MARGIN),
+      x: clamp(m.x + rnd(-24, 24), m.zone.x1 + MARGIN, m.zone.x2 - MARGIN),
       y: clamp(m.y + rnd(-8, 20), MARGIN + 30, WORLD_H - 55),
       item: dropped, phase: Math.random() * 6.28, notified: false, magnet: false
     });
@@ -2434,7 +2508,7 @@ function killMonster(m){
     var gType = GEM_TYPES[irnd(0, GEM_TYPES.length - 1)];
     drops.push({
       id:++fxSeq, kind: "gem", born: performance.now(),
-      x: clamp(m.x + rnd(-34, 34), MARGIN, WORLD_W - MARGIN),
+      x: clamp(m.x + rnd(-34, 34), m.zone.x1 + MARGIN, m.zone.x2 - MARGIN),
       y: clamp(m.y + rnd(-6, 26), MARGIN + 30, WORLD_H - 55),
       gemType: gType, phase: Math.random() * 6.28, notified: false, magnet: false
     });
@@ -2447,7 +2521,7 @@ function killMonster(m){
     log("¡Derrotaste al Rey Slime! Regresa al pueblo y habla con el Anciano Elian.", "gold");
   } else if(m.boss){
     banner("¡" + m.name.split(" · ")[0].toUpperCase() + " DERROTADO!<small>Jefe de " + worldOf(m.hx).name + "</small>");
-    log("¡Derrotaste a " + m.name + ", jefe final de " + worldOf(m.hx).name + "!", "gold");
+    log("¡Derrotaste a " + m.name + ", jefe de " + worldOf(m.hx).name + "!", "gold");
   }
   if(S.quest === 1 && m.type === "slime" && !m.boss){
     S.kills++;
@@ -2494,7 +2568,7 @@ function moveTowardM(m, tx, ty, speed, dt){
   return d - step < 6;
 }
 /* Velocidad del jugador: a pie 265; montado ≈ ×1,9 (504) */
-function moveSpeed(){ return S.mounted ? 504 : 265; }
+function moveSpeed(){ var base = S.mounted ? 504 : 265; return equippedWings() ? Math.round(base * 1.15) : base; }
 function update(dt){
   if(S.skillCd > 0) S.skillCd -= dt;
   if(S.multiCd > 0) S.multiCd -= dt;
@@ -2507,7 +2581,7 @@ function update(dt){
     S.deadT -= dt;
     if(S.deadT <= 0){
       S.dead = false; S.hp = S.maxHp; S.mp = S.maxMp;
-      S.x = ELAN.x; S.y = ELAN.y + 60; S.tx = null;
+      S.x = ELAN.x; S.y = ELAN.y + 60; S.tx = null; S.worldId = "bosque";
       monsters.forEach(function(m){ if(m.state === "chase") m.state = "return"; });
       renderHUD();
     }
@@ -2539,7 +2613,8 @@ function update(dt){
   } else if(S.tx !== null && S.tx !== undefined){
     if(moveToward(S.tx, S.ty, moveSpeed(), dt)){ S.tx = null; S.ty = null; }
   }
-  S.x = clamp(S.x, MARGIN, WORLD_W - MARGIN);
+  /* Borde cerrado del mundo actual: imposible caminar a otro mundo. */
+  S.x = clampToWorld(S.x);
   S.y = clamp(S.y, MARGIN + 30, WORLD_H - 55);
 
   /* Portales entre mundos y aviso al entrar a un mundo nuevo */
@@ -2547,21 +2622,20 @@ function update(dt){
   else {
     for(var pi = 0; pi < PORTALS.length; pi++){
       var po = PORTALS[pi];
-      if(Math.abs(S.x - po.x) < 55 && Math.abs(S.y - po.y) < 55){
+      if(Math.abs(S.x - po.x) < 55 && Math.abs(S.y - po.y) < 55 && worldOf(po.x).id === S.worldId){
         S.x = po.toX; S.y = po.toY; S.tx = null; S.ty = null; S.target = null;
+        S.worldId = po.to;
         S.portalCd = 2.5;
-        var wNow = worldOf(S.x);
+        var wNow = curWorld();
         banner(wNow.name.toUpperCase() + "<small>" + wNow.lv + "</small>");
-        log("Cruzaste el portal: estás en " + wNow.name + " (" + wNow.lv + ").", "sys");
+        log("El portal te teletransportó a " + wNow.name + " (" + wNow.lv + "). Para volver, entra al portal dorado de este mundo.", "sys");
+        if(window.__faApplyWorld) window.__faApplyWorld();
+        renderHUD();
         break;
       }
     }
   }
-  var wHere = worldOf(S.x);
-  if(S.worldId !== wHere.id){
-    if(S.worldId) log("Entraste a " + wHere.name + " (" + wHere.lv + ").", "sys");
-    S.worldId = wHere.id;
-  }
+  /* Sin cambio de mundo caminando: solo el portal teletransporta. */
 
   /* Recogida automática del botín al pasar cerca (imán) */
   for(var di = drops.length - 1; di >= 0; di--){
@@ -2959,6 +3033,24 @@ var BootScene = {
       reg(k, "image", mu2);
       sc.load.image(k, mu2);
     });
+    /* Alas equipables: un render por dirección, detrás del Titán */
+    WING_DEFS.forEach(function(wd){
+      SHEET_DIRS.forEach(function(d){
+        var wk2 = "wing-" + wd.key + "-" + d;
+        var wu2 = "assets/equipment/" + wd.key + "_" + d + ".png";
+        reg(wk2, "image", wu2);
+        sc.load.image(wk2, wu2);
+      });
+    });
+    /* Entorno realista procedural (sin créditos): suelos y sprites */
+    [["suelo-cesped","assets/terrain/cesped.jpg"],["suelo-arena","assets/terrain/arena.jpg"],
+     ["suelo-roca","assets/terrain/roca-nieve.jpg"],["arbol-real","assets/terrain/arbol.png"],
+     ["pino-real","assets/terrain/pino.png"],["cactus-real","assets/terrain/cactus.png"],
+     ["roca-real","assets/terrain/roca.png"],["mata-real","assets/terrain/mata.png"],
+     ["duna-real","assets/terrain/duna.png"]].forEach(function(pair){
+      reg(pair[0], "image", pair[1]);
+      sc.load.image(pair[0], pair[1]);
+    });
     /* Monturas: un cuadro por dirección (192×192, fondo transparente) */
     MOUNT_ORDER.forEach(function(mid){
       SHEET_DIRS.forEach(function(d){
@@ -2990,6 +3082,19 @@ var BootScene = {
     sc.curAnim = "";
 
     buildTextures(sc);
+    /* Objetos de cada mundo cerrado: solo se dibuja el mundo actual. */
+    sc.worldObjs = { bosque:[], desierto:[], montana:[] };
+    function regW(id, obj){ if(obj) sc.worldObjs[id].push(obj); return obj; }
+    sc.regW = regW;
+    window.__faApplyWorld = function(){
+      var cur = curWorld();
+      WORLDS.forEach(function(w){
+        var vis = w.id === cur.id;
+        sc.worldObjs[w.id].forEach(function(o){ if(o && o.setVisible) o.setVisible(vis); });
+      });
+      if(sc.cameras && sc.cameras.main) sc.cameras.main.setBackgroundColor(cur.bg);
+      if(sc.bgRect) sc.bgRect.setFillStyle(Phaser.Display.Color.HexStringToColor(cur.bg).color);
+    };
 
     /* Mapa isométrico de Tiled (JSON): suelo de césped con 4 variantes y
        capa de caminos de tierra, baldosas de rombo de 128×64. Si el mapa
@@ -3006,8 +3111,8 @@ var BootScene = {
        calcula mal la zona visible en mapas ISOMÉTRICOS y dejaba sin pintar
        una franja entera del terreno (la derecha se veía oscura/vacía en el
        teléfono). Son 2×2400 baldosas: dibujarlas todas no cuesta nada. */
-    if(suelo){ suelo.setDepth(-100); suelo.setSkipCull(true); }
-    if(camino){ camino.setDepth(-99); camino.setSkipCull(true); }
+    if(suelo){ suelo.setDepth(-100); suelo.setSkipCull(true); regW("bosque", suelo); }
+    if(camino){ camino.setDepth(-99); camino.setSkipCull(true); regW("bosque", camino); }
     sc.tilemap = map;
     if(!suelo){
       var gc1 = isoPt(0, 0), gc2 = isoPt(WORLD_W, 0), gc3 = isoPt(WORLD_W, WORLD_H), gc4 = isoPt(0, WORLD_H);
@@ -3017,6 +3122,7 @@ var BootScene = {
       gg.moveTo(gc1.x, gc1.y); gg.lineTo(gc2.x, gc2.y); gg.lineTo(gc3.x, gc3.y); gg.lineTo(gc4.x, gc4.y);
       gg.closePath(); gg.fillPath();
       gg.setDepth(-100);
+      regW("bosque", gg);
     }
     /* Suelo de respaldo bajo TODO el mapa (siempre, haya o no tilemap):
        un rectángulo de césped oscuro que cubre los límites ampliados de
@@ -3028,6 +3134,7 @@ var BootScene = {
     bgG.fillStyle(0x4a6b2f, 1);
     bgG.fillRect(-5000, -1000, 21000, 9000);
     bgG.setDepth(-101);
+    regW("bosque", bgG);
     /* Si casi ninguna hoja del Titán bajó, la conexión falló entera:
        mejor el aviso claro de reintento que un mundo roto. */
     var sheetsOk = 0;
@@ -3043,15 +3150,20 @@ var BootScene = {
        baldosas (promedio medido de bosque-tiles.png: #5d8a3c), en un
        rectángulo mucho más grande que cualquier encuadre posible de la
        cámara. Fuera del mapa se ve pradera, nunca negro. */
-    sc.add.rectangle(-5200, -2600, 21500, 12000, 0x5d8a3c).setOrigin(0, 0).setDepth(-110);
+    sc.bgRect = sc.add.rectangle(-5200, -2600, 21500, 12000, 0x5d8a3c).setOrigin(0, 0).setDepth(-110);
 
     /* Decoración con semilla: la misma en cada visita */
     GROUND_DECOR.forEach(function(d){
       var p = isoPt(d.x, d.y);
       var img;
       if(d.k === "tuft"){
-        img = sc.add.image(p.x, p.y, "hierba").setOrigin(0.5, 1).setScale(d.s);
-        img.setTint([0x557f36, 0x679a41, 0x476e2e, 0x71a848][d.v]);
+        if(sc.textures.exists("mata-real")){
+          img = sc.add.image(p.x, p.y, "mata-real").setOrigin(0.5, 1);
+          img.setDisplaySize(64 * d.s, 48 * d.s);
+        } else {
+          img = sc.add.image(p.x, p.y, "hierba").setOrigin(0.5, 1).setScale(d.s);
+          img.setTint([0x557f36, 0x679a41, 0x476e2e, 0x71a848][d.v]);
+        }
       } else if(d.k === "flower"){
         img = sc.add.image(p.x, p.y, "flor").setOrigin(0.5, 1);
         img.setTint(PAL.flower[d.v]);
@@ -3059,23 +3171,25 @@ var BootScene = {
         img = sc.add.image(p.x, p.y, "piedra").setOrigin(0.5, 0.6).setScale(d.s / 6);
       }
       img.setDepth(d.x + d.y - 4);
+      regW("bosque", img);
     });
     TALL_DECOR.forEach(function(d){
       var p = isoPt(d.x, d.y);
       var sh = sc.add.image(p.x, p.y + 5, "sombra").setOrigin(0.5, 0.5);
       var img;
       if(d.k === "tree"){
-        sh.setDisplaySize(d.s * 1.3, d.s * 0.65);
-        img = sc.add.image(p.x, p.y + 4, "arbol").setOrigin(0.5, 1);
-        img.setDisplaySize(d.s * 1.55, d.s * 1.7);
-        img.setTint(PAL.canopy[d.v] === 0x3f7031 ? 0xffffff : (d.v === 1 ? 0xdfffd8 : 0xcfe8c0));
+        sh.setDisplaySize(d.s * 1.5, d.s * 0.7);
+        img = sc.add.image(p.x, p.y + 4, sc.textures.exists("arbol-real") ? "arbol-real" : "arbol").setOrigin(0.5, 1);
+        img.setDisplaySize(d.s * 1.7, d.s * 2.1);
+        if(!sc.textures.exists("arbol-real")) img.setTint(PAL.canopy[d.v] === 0x3f7031 ? 0xffffff : (d.v === 1 ? 0xdfffd8 : 0xcfe8c0));
       } else {
         sh.setDisplaySize(d.s * 1.7, d.s * 0.85);
-        img = sc.add.image(p.x, p.y + 3, "roca").setOrigin(0.5, 1);
-        img.setDisplaySize(d.s * 2.1, d.s * 1.55);
+        img = sc.add.image(p.x, p.y + 3, sc.textures.exists("roca-real") ? "roca-real" : "roca").setOrigin(0.5, 1);
+        img.setDisplaySize(d.s * 2.1, d.s * 1.5);
       }
       sh.setDepth(d.x + d.y - 0.45);
       img.setDepth(d.x + d.y);
+      regW("bosque", sh); regW("bosque", img);
     });
 
     /* ===== Desierto de Fuego y Montaña Oscura: suelo y ambiente ===== */
@@ -3088,10 +3202,49 @@ var BootScene = {
       g.setDepth(depth);
       return g;
     }
-    zoneRhombus(ZONE_W, 0xc98a4b, -98);       /* arena roja del desierto */
-    zoneRhombus(ZONE_W * 2, 0x3a3f4a, -98);   /* roca oscura de la montaña */
+    regW("desierto", zoneRhombus(ZONE_W, 0xc98a4b, -98));
+    regW("montana", zoneRhombus(ZONE_W * 2, 0x3a3f4a, -98));
+    /* Suelo realista con textura procedural repetida, recortada al rombo
+       de cada mundo (TileSprite + máscara: barato en el teléfono). */
+    function groundTexture(world, texKey, depth){
+      if(!sc.textures.exists(texKey)) return;
+      var minX = world.x1 - WORLD_H, maxX = world.x1 + ZONE_W;
+      var minY = world.x1 / 2, maxY = (world.x1 + ZONE_W + WORLD_H) / 2;
+      var ts = sc.add.tileSprite((minX + maxX) / 2, (minY + maxY) / 2, maxX - minX, maxY - minY, texKey);
+      ts.setTileScale(0.78, 0.78);
+      ts.setDepth(depth);
+      var mg = sc.make.graphics({ x:0, y:0 }, false);
+      var a = isoPt(world.x1, 0), b = isoPt(world.x1 + ZONE_W, 0),
+          c = isoPt(world.x1 + ZONE_W, WORLD_H), d = isoPt(world.x1, WORLD_H);
+      mg.fillStyle(0xffffff, 1);
+      mg.beginPath(); mg.moveTo(a.x, a.y); mg.lineTo(b.x, b.y); mg.lineTo(c.x, c.y); mg.lineTo(d.x, d.y);
+      mg.closePath(); mg.fillPath();
+      ts.setMask(mg.createGeometryMask());
+      regW(world.id, ts);
+    }
+    groundTexture(WORLDS[0], "suelo-cesped", -99.5);
+    groundTexture(WORLDS[1], "suelo-arena", -97.5);
+    groundTexture(WORLDS[2], "suelo-roca", -97.5);
+    /* Borde cerrado visible de cada mundo: cerca dorada en el límite.
+       No hay paso caminando: solo el portal teletransporta. */
+    WORLDS.forEach(function(w){
+      var bg2 = sc.add.graphics(); bg2.setDepth(47000);
+      var inset = 72;
+      var pts = [isoPt(w.x1 + inset, inset), isoPt(w.x2 - inset, inset),
+                 isoPt(w.x2 - inset, WORLD_H - inset), isoPt(w.x1 + inset, WORLD_H - inset)];
+      bg2.lineStyle(13, 0x2b1d08, 0.85);
+      bg2.beginPath(); bg2.moveTo(pts[0].x, pts[0].y);
+      for(var bi = 1; bi < 4; bi++) bg2.lineTo(pts[bi].x, pts[bi].y);
+      bg2.closePath(); bg2.strokePath();
+      bg2.lineStyle(4, 0xe9b949, 0.95);
+      bg2.beginPath(); bg2.moveTo(pts[0].x, pts[0].y);
+      for(var bj = 1; bj < 4; bj++) bg2.lineTo(pts[bj].x, pts[bj].y);
+      bg2.closePath(); bg2.strokePath();
+      regW(w.id, bg2);
+    });
     var R2 = mulberry32(20261213);
-    var dg = sc.add.graphics(); dg.setDepth(-97);
+    var dg = sc.add.graphics(); dg.setDepth(-97); regW("desierto", dg);
+    var dgM = sc.add.graphics(); dgM.setDepth(-97); regW("montana", dgM);
     /* Dunas y ríos de lava */
     for(var di2 = 0; di2 < 46; di2++){
       var dx2 = ZONE_W + 120 + R2() * (ZONE_W - 240), dy2 = 120 + R2() * (WORLD_H - 240);
@@ -3110,41 +3263,68 @@ var BootScene = {
     for(var si = 0; si < 40; si++){
       var sx2 = ZONE_W * 2 + 120 + R2() * (ZONE_W - 240), sy2 = 120 + R2() * (WORLD_H - 240);
       var spp = isoPt(sx2, sy2);
-      dg.fillStyle(R2() < 0.45 ? 0xdfe8f2 : 0x2c3038, 0.5);
-      dg.fillEllipse(spp.x, spp.y, 150 + R2() * 230, 46 + R2() * 60);
+      dgM.fillStyle(R2() < 0.45 ? 0xdfe8f2 : 0x2c3038, 0.5);
+      dgM.fillEllipse(spp.x, spp.y, 150 + R2() * 230, 46 + R2() * 60);
     }
-    /* Rocas grandes en ambos mundos (decoración alta) */
+    /* Rocas grandes con sprite realista y sombra, en su mundo */
     for(var ri2 = 0; ri2 < 90; ri2++){
       var zoneX = ri2 < 45 ? ZONE_W : ZONE_W * 2;
       var rx = zoneX + 100 + R2() * (ZONE_W - 200), ry = 110 + R2() * (WORLD_H - 220);
       var rp = isoPt(rx, ry);
-      var rimg = sc.add.image(rp.x, rp.y + 3, "roca").setOrigin(0.5, 1);
+      var rsh = sc.add.image(rp.x, rp.y + 5, "sombra").setOrigin(0.5, 0.5);
+      var rimg = sc.add.image(rp.x, rp.y + 3, sc.textures.exists("roca-real") ? "roca-real" : "roca").setOrigin(0.5, 1);
       var rs = 46 + R2() * 70;
-      rimg.setDisplaySize(rs * 2.1, rs * 1.55);
-      rimg.setTint(zoneX === ZONE_W ? 0xd8a06a : 0x8d99ad);
+      rsh.setDisplaySize(rs * 1.9, rs * 0.9);
+      rimg.setDisplaySize(rs * 2.1, rs * 1.5);
+      if(!sc.textures.exists("roca-real")) rimg.setTint(zoneX === ZONE_W ? 0xd8a06a : 0x8d99ad);
+      else rimg.setTint(zoneX === ZONE_W ? 0xf0d2ae : 0xc4d2e4);
+      rsh.setDepth(rx + ry - 0.45);
       rimg.setDepth(rx + ry);
+      regW(zoneX === ZONE_W ? "desierto" : "montana", rsh);
+      regW(zoneX === ZONE_W ? "desierto" : "montana", rimg);
     }
+    /* Cactus y dunas del desierto; pinos nevados de la montaña */
+    function scatter(world, texKey, count, wMin, wMax, hRatio){
+      if(!sc.textures.exists(texKey)) return;
+      for(var i = 0; i < count; i++){
+        var x = world.x1 + 140 + R2() * (ZONE_W - 280), y = 140 + R2() * (WORLD_H - 280);
+        var p = isoPt(x, y);
+        var wdt = wMin + R2() * (wMax - wMin);
+        var sh = sc.add.image(p.x, p.y + 5, "sombra").setOrigin(0.5, 0.5);
+        sh.setDisplaySize(wdt * 0.9, wdt * 0.42);
+        sh.setDepth(x + y - 0.45);
+        var im = sc.add.image(p.x, p.y + 3, texKey).setOrigin(0.5, 1);
+        im.setDisplaySize(wdt, wdt * hRatio);
+        im.setDepth(x + y);
+        regW(world.id, sh); regW(world.id, im);
+      }
+    }
+    scatter(WORLDS[1], "cactus-real", 26, 62, 104, 1.66);
+    scatter(WORLDS[1], "duna-real", 30, 220, 420, 0.42);
+    scatter(WORLDS[2], "pino-real", 38, 92, 150, 1.56);
     /* Letreros de mundo y anillos de portal */
     WORLDS.forEach(function(w){
       var wp2 = isoPt(w.x1 + ZONE_W / 2, 190);
-      sc.add.text(wp2.x, wp2.y, w.name + "  ·  " + w.lv, { fontFamily:"Cinzel, serif", fontSize:"30px", fontStyle:"bold", color:"#ffe9a8", stroke:"rgba(0,0,0,.65)", strokeThickness:6 }).setOrigin(0.5, 0.5).setDepth(99000);
+      regW(w.id, sc.add.text(wp2.x, wp2.y, w.name + "  ·  " + w.lv, { fontFamily:"Cinzel, serif", fontSize:"30px", fontStyle:"bold", color:"#ffe9a8", stroke:"rgba(0,0,0,.65)", strokeThickness:6 }).setOrigin(0.5, 0.5).setDepth(99000));
     });
     sc.portalGfx = sc.add.graphics().setDepth(49500);
     PORTALS.forEach(function(po){
       var pp2 = isoPt(po.x, po.y);
-      sc.add.text(pp2.x, pp2.y - 96, po.label, { fontFamily:"system-ui, sans-serif", fontSize:"14px", fontStyle:"bold", color:"#ffe9a8", stroke:"#000000", strokeThickness:4 }).setOrigin(0.5, 1).setDepth(99001);
-      sc.add.image(pp2.x, pp2.y - 40, "glow").setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd94d).setAlpha(0.35).setDisplaySize(190, 190).setDepth(po.x + po.y - 1);
+      var wid = worldOf(po.x).id;
+      regW(wid, sc.add.text(pp2.x, pp2.y - 96, po.label, { fontFamily:"system-ui, sans-serif", fontSize:"14px", fontStyle:"bold", color:"#ffe9a8", stroke:"#000000", strokeThickness:4 }).setOrigin(0.5, 1).setDepth(99001));
+      regW(wid, sc.add.image(pp2.x, pp2.y - 40, "glow").setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd94d).setAlpha(0.35).setDisplaySize(190, 190).setDepth(po.x + po.y - 1));
     });
 
     /* Elian y el letrero del pueblo */
     var ep = isoPt(ELAN.x, ELAN.y);
-    sc.add.image(ep.x, ep.y + 4, "sombra").setDisplaySize(62, 31).setDepth(ELAN.x + ELAN.y - 0.45);
+    regW("bosque", sc.add.image(ep.x, ep.y + 4, "sombra").setDisplaySize(62, 31).setDepth(ELAN.x + ELAN.y - 0.45));
     sc.elianImg = sc.add.image(ep.x, ep.y + 3, "elian").setOrigin(0.5, 1).setDepth(ELAN.x + ELAN.y);
     sc.elianName = sc.add.text(ep.x, ep.y - 78, "Anciano Elian", { fontFamily:"system-ui, sans-serif", fontSize:"13.5px", fontStyle:"bold", color:"#bfe3ff", stroke:"#000000", strokeThickness:4 }).setOrigin(0.5, 1).setDepth(ELAN.x + ELAN.y + 900);
     sc.elianBang = sc.add.text(ep.x, ep.y - 92, "!", { fontFamily:"system-ui, sans-serif", fontSize:"25px", fontStyle:"bold", color:"#e9b949", stroke:"#000000", strokeThickness:5 }).setOrigin(0.5, 1).setDepth(ELAN.x + ELAN.y + 901);
     var sp = isoPt(ELAN.x - 120, ELAN.y + 26);
-    sc.add.image(sp.x, sp.y, "letrero").setOrigin(0.5, 1).setDepth(ELAN.x - 120 + ELAN.y + 26);
-    sc.add.text(sp.x, sp.y - 24, "Pueblo del Bosque Verde", { fontFamily:"system-ui, sans-serif", fontSize:"11.5px", fontStyle:"bold", color:"#ffe9a8", stroke:"rgba(0,0,0,.45)", strokeThickness:2 }).setOrigin(0.5, 0.5).setDepth(ELAN.x + ELAN.y + 900);
+    regW("bosque", sc.add.image(sp.x, sp.y, "letrero").setOrigin(0.5, 1).setDepth(ELAN.x - 120 + ELAN.y + 26));
+    regW("bosque", sc.add.text(sp.x, sp.y - 24, "Pueblo del Bosque Verde", { fontFamily:"system-ui, sans-serif", fontSize:"11.5px", fontStyle:"bold", color:"#ffe9a8", stroke:"rgba(0,0,0,.45)", strokeThickness:2 }).setOrigin(0.5, 0.5).setDepth(ELAN.x + ELAN.y + 900));
+    regW("bosque", sc.elianImg); regW("bosque", sc.elianName); regW("bosque", sc.elianBang);
 
     /* Animaciones del Titán: 5 × 8 direcciones con sus hojas reales.
        Una hoja que no bajó no crea su animación (el Titán usa otra). */
@@ -3183,6 +3363,9 @@ var BootScene = {
        vistazo en el mapa, también con el teléfono a pleno sol. */
     sc.playerHalo = sc.add.image(pp.x, pp.y - 80, "glow").setBlendMode(Phaser.BlendModes.ADD).setTint(0xffe9a8).setAlpha(0.13).setDisplaySize(330, 330);
     sc.player = sc.add.sprite(pp.x, pp.y + 6, "tit-idle-s").setOrigin(0.5, 0.965).setScale(176 / 192);
+    /* Alas equipadas: capa detrás del Titán, según dirección, con aleteo */
+    sc.wingImg = sc.add.image(pp.x, pp.y - 96, "wing-alas-demonicas-s").setOrigin(0.5, 0.62).setVisible(false);
+    sc.curWingKey = "";
     if(sc.anims.exists("tit-idle-s")) sc.player.play("tit-idle-s");
     /* Efecto de la Espada de Rayo en el mundo, por escalón: resplandor y
        aura detrás del Titán, anillo-remolino en +100 y lienzo de rayos */
@@ -3268,7 +3451,7 @@ var BootScene = {
         log("Orden de ataque: el Titán va hasta " + best.name + " y lo pelea golpe a golpe.", "sys");
       } else {
         S.target = null;
-        S.tx = clamp(w.x, MARGIN, WORLD_W - MARGIN);
+        S.tx = clampToWorld(w.x);
         S.ty = clamp(w.y, MARGIN + 30, WORLD_H - 55);
         destMarker = { x:S.tx, y:S.ty, t:0 };
       }
@@ -3276,6 +3459,7 @@ var BootScene = {
 
     $("load-fill").style.width = "100%";
     $("load-pct").textContent = "100%";
+    if(window.__faApplyWorld) window.__faApplyWorld();
     $("load-label").textContent = "Los 3 mundos están listos";
     $("btn-start").disabled = false;
     window.__faBootOK = true;
@@ -3341,6 +3525,22 @@ function syncVisuals(sc, now, dt){
     } else if(!sc.curAnim && sc.anims.exists("tit-idle-s")){
       sc.curAnim = "tit-idle-s";
       sc.player.play("tit-idle-s");
+    }
+  }
+  /* Alas puestas: detrás del Titán, aleteo por escala horizontal */
+  if(sc.wingImg){
+    var wg = equippedWings();
+    var wkey = wg ? ("wing-" + wg.img + "-" + dir8) : "";
+    if(wg && !S.dead && sc.textures.exists(wkey)){
+      if(sc.curWingKey !== wkey){ sc.curWingKey = wkey; sc.wingImg.setTexture(wkey); }
+      var flap = REDUCED ? 1 : (1 + Math.sin(now / 190) * 0.075);
+      sc.wingImg.setVisible(true);
+      sc.wingImg.setPosition(pp.x, pp.y - 92 - riderLift - jumpOff);
+      sc.wingImg.setDisplaySize(392 * flap, 392);
+      sc.wingImg.setDepth(depth - 0.35);
+    } else {
+      sc.wingImg.setVisible(false);
+      sc.curWingKey = "";
     }
   }
   sc.playerShadow.setPosition(pp.x, pp.y + 4);
@@ -3444,7 +3644,7 @@ function syncVisuals(sc, now, dt){
   syncWeaponLayer(sc, now, dt, pp, depth, dir8, riderLift, jumpOff);
 
   /* --- Elian --- */
-  var bangOn = S.quest === 0 || S.quest === 3;
+  var bangOn = (S.quest === 0 || S.quest === 3) && S.worldId === "bosque";
   sc.elianBang.setVisible(bangOn);
   if(bangOn) sc.elianBang.setY(isoPt(ELAN.x, ELAN.y).y - 92 + (REDUCED ? 0 : Math.sin(now / 350) * 3));
 
@@ -3472,10 +3672,11 @@ function syncVisuals(sc, now, dt){
     var mp = isoPt(m.x, m.y);
     var md = m.x + m.y;
     var bob = REDUCED ? 0 : Math.sin(now / 480 + m.phase) * (m.img === "slime" ? 3.4 : 1.8);
-    v.img.setVisible(m.alive); v.shadow.setVisible(m.alive);
-    v.name.setVisible(m.alive && (S.target === m || m.hp < m.maxHp || m.boss));
-    if(v.crown) v.crown.setVisible(m.alive);
-    v.warn.setVisible(m.alive && !!m.warn);
+    var inWorld = m.zone.id === S.worldId;
+    v.img.setVisible(m.alive && inWorld); v.shadow.setVisible(m.alive && inWorld);
+    v.name.setVisible(m.alive && inWorld && (S.target === m || m.hp < m.maxHp || m.boss));
+    if(v.crown) v.crown.setVisible(m.alive && inWorld);
+    v.warn.setVisible(m.alive && inWorld && !!m.warn);
     if(!m.alive) return;
     v.img.setPosition(mp.x, mp.y + 5);
     v.img.setDepth(md);
@@ -3520,7 +3721,7 @@ function syncVisuals(sc, now, dt){
     bg.fillStyle(color, 1); bg.fillRect(x - w / 2, y, w * clamp(frac, 0, 1), 5);
   }
   monsters.forEach(function(m){
-    if(!m.alive) return;
+    if(!m.alive || m.zone.id !== S.worldId) return;
     if(S.target === m || m.hp < m.maxHp){
       var mp2 = isoPt(m.x, m.y);
       hpBarAt(mp2.x, mp2.y - m.h - 14, m.boss ? 84 : 56, m.hp / m.maxHp, 0xe05240);
@@ -3546,6 +3747,7 @@ function syncVisuals(sc, now, dt){
   if(sc.portalGfx){
     sc.portalGfx.clear();
     PORTALS.forEach(function(po){
+      if(worldOf(po.x).id !== S.worldId) return;
       var pp3 = isoPt(po.x, po.y + 8);
       var pul2 = REDUCED ? 0 : Math.sin(now / 320) * 5;
       sc.portalGfx.lineStyle(4, 0xffd94d, 0.95);
@@ -3803,16 +4005,17 @@ var ISO_MIN_X = -WORLD_H, ISO_MAX_X = WORLD_W, ISO_MIN_Y = 0, ISO_MAX_Y = (WORLD
 function drawMinimap(){
   if(!mini || !S) return;
   var mw = mini.width, mh = mini.height;
+  var cw = curWorld();
+  var minX = cw.x1 - WORLD_H, maxX = cw.x1 + ZONE_W;
+  var minY = cw.x1 / 2, maxY = (cw.x1 + ZONE_W + WORLD_H) / 2;
   mctx.clearRect(0, 0, mw, mh);
   mctx.fillStyle = "#1c2812"; mctx.fillRect(0, 0, mw, mh);
-  var s = Math.min(mw / (ISO_MAX_X - ISO_MIN_X), mh / (ISO_MAX_Y - ISO_MIN_Y));
-  var ox = (mw - (ISO_MAX_X - ISO_MIN_X) * s) / 2 - ISO_MIN_X * s;
-  var oy = (mh - (ISO_MAX_Y - ISO_MIN_Y) * s) / 2 - ISO_MIN_Y * s;
+  var s = Math.min(mw / (maxX - minX), mh / (maxY - minY));
+  var ox = (mw - (maxX - minX) * s) / 2 - minX * s;
+  var oy = (mh - (maxY - minY) * s) / 2 - minY * s;
   mctx.save();
   mctx.transform(s, s * 0.5, -s, s * 0.5, ox, oy);
-  mctx.fillStyle = "#3f7031"; mctx.fillRect(0, 0, ZONE_W, WORLD_H);
-  mctx.fillStyle = "#c98a4b"; mctx.fillRect(ZONE_W, 0, ZONE_W, WORLD_H);
-  mctx.fillStyle = "#3a3f4a"; mctx.fillRect(ZONE_W * 2, 0, ZONE_W, WORLD_H);
+  mctx.fillStyle = cw.bg; mctx.fillRect(cw.x1, 0, ZONE_W, WORLD_H);
   mctx.restore();
   if(!started) return;
   function dot(x, y, r, c){
@@ -3825,9 +4028,10 @@ function drawMinimap(){
     mctx.strokeStyle = c; mctx.lineWidth = lw;
     mctx.beginPath(); mctx.arc(p.x * s + ox, p.y * s + oy, r, 0, 6.29); mctx.stroke();
   }
-  dot(ELAN.x, ELAN.y, 2, "#6db3ff");
-  if(S.quest === 2 && !S.bossDead) ring(LAIR.x, LAIR.y, 4, "#e9b949", 1.4);
-  monsters.forEach(function(m){ if(m.alive) dot(m.x, m.y, m.boss ? 3 : 1.6, "#ff6a55"); });
+  if(cw.id === "bosque") dot(ELAN.x, ELAN.y, 2, "#6db3ff");
+  if(cw.id === "bosque" && S.quest === 2 && !S.bossDead) ring(LAIR.x, LAIR.y, 4, "#e9b949", 1.4);
+  PORTALS.forEach(function(po){ if(worldOf(po.x).id === cw.id) ring(po.x, po.y, 3.4, "#ffd94d", 1.6); });
+  monsters.forEach(function(m){ if(m.alive && m.zone.id === cw.id) dot(m.x, m.y, m.boss ? 3 : 1.6, "#ff6a55"); });
   dot(S.x, S.y, 2.4, "#ffe9a8");
   ring(S.x, S.y, 3.6, "rgba(255,255,255,.85)", 1.2);
 }
@@ -3836,7 +4040,11 @@ function drawBigMap(){
   var c = $("bigmap-canvas"), bctx = c.getContext("2d");
   var wrap = $("bigmap-body");
   var aw = Math.max(200, wrap.clientWidth), ah = Math.max(200, wrap.clientHeight);
-  var spanX = ISO_MAX_X - ISO_MIN_X, spanY = ISO_MAX_Y - ISO_MIN_Y;
+  var cw2 = curWorld();
+  var minX2 = cw2.x1 - WORLD_H, maxX2 = cw2.x1 + ZONE_W;
+  var minY2 = cw2.x1 / 2, maxY2 = (cw2.x1 + ZONE_W + WORLD_H) / 2;
+  window.__faMapBounds = { minX:minX2, maxX:maxX2, minY:minY2, maxY:maxY2 };
+  var spanX = maxX2 - minX2, spanY = maxY2 - minY2;
   var scale = Math.min(aw / spanX, ah / spanY);
   var w = Math.floor(spanX * scale), h = Math.floor(spanY * scale);
   var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -3844,12 +4052,10 @@ function drawBigMap(){
   c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
   bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   bctx.fillStyle = "#1c2812"; bctx.fillRect(0, 0, w, h);
-  function px(x, y){ var p = isoPt(x, y); return { x:(p.x - ISO_MIN_X) * scale, y:(p.y - ISO_MIN_Y) * scale }; }
+  function px(x, y){ var p = isoPt(x, y); return { x:(p.x - minX2) * scale, y:(p.y - minY2) * scale }; }
   bctx.save();
-  bctx.transform(scale, scale * 0.5, -scale, scale * 0.5, -ISO_MIN_X * scale, -ISO_MIN_Y * scale);
-  bctx.fillStyle = "#3f7031"; bctx.fillRect(0, 0, ZONE_W, WORLD_H);
-  bctx.fillStyle = "#c98a4b"; bctx.fillRect(ZONE_W, 0, ZONE_W, WORLD_H);
-  bctx.fillStyle = "#3a3f4a"; bctx.fillRect(ZONE_W * 2, 0, ZONE_W, WORLD_H);
+  bctx.transform(scale, scale * 0.5, -scale, scale * 0.5, -minX2 * scale, -minY2 * scale);
+  bctx.fillStyle = cw2.bg; bctx.fillRect(cw2.x1, 0, ZONE_W, WORLD_H);
   bctx.restore();
   function dot(x, y, r, col){
     var q = px(x, y);
@@ -3861,10 +4067,10 @@ function drawBigMap(){
     bctx.strokeStyle = col; bctx.lineWidth = lw;
     bctx.beginPath(); bctx.arc(q.x, q.y, r, 0, 6.29); bctx.stroke();
   }
-  dot(ELAN.x, ELAN.y, 7, "#6db3ff");
-  ring(ELAN.x, ELAN.y, 9, "#fff", 2);
-  if(S.quest === 2 && !S.bossDead) ring(LAIR.x, LAIR.y, 15, "#e9b949", 3);
-  monsters.forEach(function(m){ if(m.alive) dot(m.x, m.y, m.boss ? 8 : 5, "#ff6a55"); });
+  if(cw2.id === "bosque"){ dot(ELAN.x, ELAN.y, 7, "#6db3ff"); ring(ELAN.x, ELAN.y, 9, "#fff", 2); }
+  if(cw2.id === "bosque" && S.quest === 2 && !S.bossDead) ring(LAIR.x, LAIR.y, 15, "#e9b949", 3);
+  PORTALS.forEach(function(po){ if(worldOf(po.x).id === cw2.id) ring(po.x, po.y, 12, "#ffd94d", 3); });
+  monsters.forEach(function(m){ if(m.alive && m.zone.id === cw2.id) dot(m.x, m.y, m.boss ? 8 : 5, "#ff6a55"); });
   dot(S.x, S.y, 8, "#ffe9a8");
   ring(S.x, S.y, 11, "#3a2c00", 2.5);
   var tp = px(S.x, S.y);
@@ -3895,11 +4101,12 @@ $("bigmap-close").addEventListener("click", closeBigMap);
 $("bigmap-canvas").addEventListener("pointerdown", function(ev){
   if(!mapOpen || S.dead) return;
   var r = this.getBoundingClientRect();
-  var ix = (ev.clientX - r.left) / r.width * (ISO_MAX_X - ISO_MIN_X) + ISO_MIN_X;
-  var iy = (ev.clientY - r.top) / r.height * (ISO_MAX_Y - ISO_MIN_Y) + ISO_MIN_Y;
+  var mb = window.__faMapBounds || { minX:ISO_MIN_X, maxX:ISO_MAX_X, minY:ISO_MIN_Y, maxY:ISO_MAX_Y };
+  var ix = (ev.clientX - r.left) / r.width * (mb.maxX - mb.minX) + mb.minX;
+  var iy = (ev.clientY - r.top) / r.height * (mb.maxY - mb.minY) + mb.minY;
   var wp = i2w(ix, iy);
   S.target = null;
-  S.tx = clamp(wp.x, MARGIN, WORLD_W - MARGIN);
+  S.tx = clampToWorld(wp.x);
   S.ty = clamp(wp.y, MARGIN + 30, WORLD_H - 55);
   destMarker = { x:S.tx, y:S.ty, t:0 };
   log("Vas hacia el lugar que marcaste en el mapa.", "sys");
