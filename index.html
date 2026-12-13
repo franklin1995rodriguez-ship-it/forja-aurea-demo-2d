@@ -3047,7 +3047,10 @@ var BootScene = {
      ["suelo-roca","assets/terrain/roca-nieve.jpg"],["arbol-real","assets/terrain/arbol.png"],
      ["pino-real","assets/terrain/pino.png"],["cactus-real","assets/terrain/cactus.png"],
      ["roca-real","assets/terrain/roca.png"],["mata-real","assets/terrain/mata.png"],
-     ["duna-real","assets/terrain/duna.png"]].forEach(function(pair){
+     ["duna-real","assets/terrain/duna.png"],
+     ["fondo-bosque","assets/terrain/fondo-bosque.webp"],
+     ["fondo-desierto","assets/terrain/fondo-desierto.webp"],
+     ["fondo-montana","assets/terrain/fondo-montana.webp"]].forEach(function(pair){
       reg(pair[0], "image", pair[1]);
       sc.load.image(pair[0], pair[1]);
     });
@@ -3130,11 +3133,18 @@ var BootScene = {
        fuera del mapa se vea como suelo de bosque y no como un vacío
        verde plano (en el teléfono la derecha se veía verde lisa y una
        zona entera del bosque "desaparecía"). Va detrás del tilemap. */
-    var bgG = sc.add.graphics();
-    bgG.fillStyle(0x4a6b2f, 1);
-    bgG.fillRect(-5000, -1000, 21000, 9000);
-    bgG.setDepth(-101);
-    regW("bosque", bgG);
+    /* Fondo fotográfico de cada mundo (el mismo de la Demo 3D), gigante
+       detrás del rombo jugable: en los márgenes se ve el bosque / el
+       desierto de lava / la montaña, nunca gris ni verde vacío. */
+    WORLDS.forEach(function(w){
+      var key = "fondo-" + w.id;
+      if(!sc.textures.exists(key)) return;
+      var ctr = isoPt(w.x1 + ZONE_W / 2, WORLD_H / 2);
+      var bgImg = sc.add.image(ctr.x, ctr.y, key);
+      bgImg.setDisplaySize(9800, 5600);
+      bgImg.setDepth(-120);
+      regW(w.id, bgImg);
+    });
     /* Si casi ninguna hoja del Titán bajó, la conexión falló entera:
        mejor el aviso claro de reintento que un mundo roto. */
     var sheetsOk = 0;
@@ -3150,7 +3160,7 @@ var BootScene = {
        baldosas (promedio medido de bosque-tiles.png: #5d8a3c), en un
        rectángulo mucho más grande que cualquier encuadre posible de la
        cámara. Fuera del mapa se ve pradera, nunca negro. */
-    sc.bgRect = sc.add.rectangle(-5200, -2600, 21500, 12000, 0x5d8a3c).setOrigin(0, 0).setDepth(-110);
+    sc.bgRect = sc.add.rectangle(-5200, -2600, 21500, 12000, 0x5d8a3c).setOrigin(0, 0).setDepth(-130);
 
     /* Decoración con semilla: la misma en cada visita */
     GROUND_DECOR.forEach(function(d){
@@ -3221,6 +3231,15 @@ var BootScene = {
       mg.closePath(); mg.fillPath();
       ts.setMask(mg.createGeometryMask());
       regW(world.id, ts);
+      /* Extensión del suelo fuera del rombo, semitransparente sobre la
+         foto de fondo: el mundo deja de verse como una franja flotando
+         y el corte con el fondo casi no se nota. */
+      var ext = sc.add.tileSprite((minX + maxX) / 2, (minY + maxY) / 2,
+        (maxX - minX) + 3400, (maxY - minY) + 2400, texKey);
+      ext.setTileScale(0.78, 0.78);
+      ext.setAlpha(0.30);
+      ext.setDepth(depth - 0.4);
+      regW(world.id, ext);
     }
     groundTexture(WORLDS[0], "suelo-cesped", -99.5);
     groundTexture(WORLDS[1], "suelo-arena", -97.5);
