@@ -1307,7 +1307,7 @@ document.addEventListener("DOMContentLoaded", function(){
       <div class="skills" aria-label="Botones de ataque, salto y poción">
         <div class="skills-label">Ataque</div>
         <button class="skill main" id="btn-attack" type="button">Atacar<small id="attack-sub">ataca al monstruo más cercano a puños</small></button>
-        <button class="skill" id="btn-jump" type="button">Saltar<small>salto alto, como los héroes de wuxia</small></button>
+        <button class="skill" id="btn-jump" type="button">Saltar<small>salto alto</small></button>
         <button class="skill" id="btn-potion" type="button">Poción roja<small id="potion-count">×3 · cura 50</small></button>
       </div>
       <div class="xpbar"><i id="ui-xp"></i></div>
@@ -1655,7 +1655,7 @@ var DIALOG_QUEST = "«¡Aventurero, necesitamos tu ayuda!<br>Los Slimes están a
 var DIALOG_DONE  = "«¡Lo has conseguido, valiente aventurero!<br>El pueblo está a salvo gracias a ti.<br>Tu nombre será recordado.<br>¡Acepta esta recompensa!»";
 
 /* ================= Utilidades ================= */
-function xpNext(){ return Math.max(40, 80 + (S.level - 5) * 60); }
+function xpNext(){ return 120 + (S.level - 1) * 70 + S.level * S.level * 4; } /* v28: ritmo razonable, Nv.5 pide 500 */
 /* ================= La Reforja =================
    En esta prueba el mundo es Bosque Verde (niveles 1-20): la Reforja se
    desbloquea en el nivel 20 exacto (en el juego completo será el 60).
@@ -2671,7 +2671,7 @@ var sysTimer = null, sysUnread = 0;
 function sysBadge(){
   var b = $("sysmsg-badge");
   if(!b) return;
-  b.textContent = sysUnread;
+  b.textContent = sysUnread >= 9 ? "9+" : sysUnread;
   b.classList.toggle("hidden", sysUnread <= 0);
 }
 function sysArmTimer(){
@@ -2693,17 +2693,19 @@ function sysHide(){
   r.classList.remove("hidden");
   if(sysTimer){ clearTimeout(sysTimer); sysTimer = null; }
 }
-function sysNotify(){
+function sysNotify(quiet){
   var p = $("sysmsg");
   if(!p) return;
-  if(p.classList.contains("hidden")){ sysUnread++; sysBadge(); }
+  if(p.classList.contains("hidden")){
+    if(!quiet){ sysUnread = Math.min(9, sysUnread + 1); sysBadge(); }
+  }
   else sysArmTimer();
 }
 $("sysmsg-x").addEventListener("click", sysHide);
 $("sysmsg-reopen").addEventListener("click", sysShow);
 sysArmTimer();
 
-function log(msg, cls){
+function log(msg, cls, quiet){
   var c = cls || "sys";
   /* Los anuncios del sistema (oro/rojo) viven en la línea de arriba a la
      izquierda, con sus dos últimos avisos; el resto va al registro de
@@ -2715,7 +2717,7 @@ function log(msg, cls){
       d2.className = c; d2.textContent = msg;
       sm.appendChild(d2);
       while(sm.children.length > 2) sm.removeChild(sm.firstChild);
-      sysNotify();
+      sysNotify(quiet);
     }
     return;
   }
@@ -2776,7 +2778,15 @@ function renderHUD(){
   var fpc = $("f-potion-count");
   if(fpc) fpc.textContent = "×" + S.potions;
   var asub = $("attack-sub");
-  if(asub) asub.textContent = hasSwordsEquipped() ? "ataca al monstruo más cercano con sus espadas" : "ataca al monstruo más cercano a puños";
+  if(asub){
+    var aw = S.equipment && (S.equipment.espada1 || S.equipment.espada2);
+    asub.textContent = !aw ? "ataca al monstruo más cercano a puños"
+      : aw.wtype === "daggers" ? "ataca al monstruo más cercano con sus dagas"
+      : aw.wtype === "bow" ? "ataca al monstruo más cercano con su arco"
+      : aw.wtype === "staff" ? "ataca al monstruo más cercano con su cetro"
+      : aw.wkey ? "ataca al monstruo más cercano con su " + String(aw.name || "arma").toLowerCase()
+      : "ataca al monstruo más cercano con sus espadas";
+  }
   var obj = $("quest-obj");
   if(S.quest === 0) obj.textContent = "Habla con el Anciano Elian, en el pueblo (al sur)";
   else if(S.quest === 1) obj.innerHTML = "Derrota a 5 Slimes <span class='qcount'>(" + S.kills + " / 5)</span>";
@@ -2940,7 +2950,7 @@ function killMonster(m){
       y: clamp(m.y + rnd(-8, 20), MARGIN + 30, WORLD_H - 55),
       item: dropped, phase: Math.random() * 6.28, notified: false, magnet: false
     });
-    log("¡" + m.name + " soltó " + dropped.name + "! Pasa cerca y se recoge solo al baúl.", "gold");
+    log("¡" + m.name + " soltó " + dropped.name + "! Pasa cerca y se recoge solo al baúl.", "gold", true);
     floatText(m.x, m.y - m.h - 40, "¡Botín!", "#ffe9a8", false);
   }
   var gemCount = m.boss ? 2 : (Math.random() < 0.38 ? 1 : 0);
@@ -2952,7 +2962,7 @@ function killMonster(m){
       y: clamp(m.y + rnd(-6, 26), MARGIN + 30, WORLD_H - 55),
       gemType: gType, phase: Math.random() * 6.28, notified: false, magnet: false
     });
-    log("¡" + m.name + " soltó una " + GEM_DEFS[gType].name + "! Pasa cerca y se recoge sola.", "gold");
+    log("¡" + m.name + " soltó una " + GEM_DEFS[gType].name + "! Pasa cerca y se recoge sola.", "gold", true);
   }
   gainXp(m.xp);
   if(m.bossKey === "rey-slime"){
@@ -3954,9 +3964,9 @@ var BootScene = {
        verdad (distancia y seguimiento distintos). Sin nombres en pantalla:
        cada quien experimenta y escoge como prefiere jugar. */
     var CAM_VIEWS = [
-      { zoom:1.85, ox:0,   oy:64,  lx:0.20, ly:0.20 },  /* primera persona: muy cerca, centrado */
-      { zoom:1.22, ox:-46, oy:44,  lx:0.18, ly:0.18 },  /* sobre el hombro */
-      { zoom:0.68, ox:0,   oy:0,   lx:0.14, ly:0.14 },  /* tercera persona */
+      { zoom:1.85, ox:0,   oy:96,  lx:0.22, ly:0.22 },  /* primera persona: muy cerca, centrado */
+      { zoom:1.30, ox:64,  oy:76,  lx:0.20, ly:0.20 },  /* sobre el hombro */
+      { zoom:0.72, ox:0,   oy:34,  lx:0.16, ly:0.16 },  /* tercera persona */
       { zoom:0.45, ox:0,   oy:0,   lx:0.12, ly:0.12 },  /* tercera lejana */
       { zoom:0.31, ox:0,   oy:0,   lx:0.10, ly:0.10 },  /* isometrica panoramica */
       { zoom:0.155,ox:0,   oy:0,   lx:0.08, ly:0.08 },  /* cenital tipo mapa */
@@ -4096,7 +4106,7 @@ function syncVisuals(sc, now, dt){
   if(!S) return;
   var pp = isoPt(S.x, S.y);
   var depth = S.x + S.y;
-  /* Salto wuxia: altura parabólica; la sombra queda en el suelo */
+  /* Salto alto: altura parabólica; la sombra queda en el suelo */
   var jumpOff = 0;
   if(S.jumpT > 0) jumpOff = Math.sin((JUMP_DUR - S.jumpT) / JUMP_DUR * Math.PI) * JUMP_H;
   var mounted = !!(S.mounted && MOUNTS[S.mounted]);
@@ -4116,7 +4126,7 @@ function syncVisuals(sc, now, dt){
   var flyLift = sc.flyLift;
   /* --- El Titán --- */
   sc.player.setPosition(pp.x, pp.y + 6 - riderLift - jumpOff - flyLift);
-  if(mounted && !S.dead) sc.player.setScale(1.18, 0.98); else sc.player.setScale(176 / 192);
+  if(mounted && !S.dead) sc.player.setScale(0.98, 0.98); else sc.player.setScale(176 / 192);
   sc.player.setDepth(depth);
   /* Al morir colapsa y queda como fantasma blanco translúcido */
   if(S.dead){
@@ -4148,6 +4158,11 @@ function syncVisuals(sc, now, dt){
     else if(animKey === "hit") animKey = "ridehit";
   }
   var dir8 = S.dir8 || "s";
+  var camV = window.__faCamView ? window.__faCamView() : 2;
+  if(camV <= 2 && !S.dead){
+    var _back = {n:"n",ne:"ne",e:"ne",se:"n",s:"n",so:"n",o:"no",no:"no"};
+    dir8 = _back[dir8] || "n";
+  }
   var prefix = (mounted && !S.dead) ? (swordsOn ? "esp-" : "tit-")
              : wepOn ? "wep-" : swordsOn ? "esp-" : "tit-";
   var fullKey = prefix + animKey + "-" + dir8;
@@ -4314,7 +4329,7 @@ function syncVisuals(sc, now, dt){
       var mbob = trot * 5;
       sc.mountImg.setVisible(true);
       sc.mountImg.setOrigin(0.5, MOUNTS[S.mounted].oy);
-      sc.mountImg.setDisplaySize(MOUNT_FRAME_PX * (1 + Math.abs(trot) * 0.012), MOUNT_FRAME_PX * (1 - Math.abs(trot) * 0.02));
+      var _ms = MOUNT_FRAME_PX * (1 + Math.abs(trot) * 0.006); sc.mountImg.setDisplaySize(_ms, _ms);
       sc.mountImg.setAngle(trot * 1.6);
       sc.mountImg.setPosition(pp.x + trot * 3, pp.y + 6 - jumpOff + mbob);
       if(S.moving && window.__faSparks){
@@ -4356,6 +4371,22 @@ function syncVisuals(sc, now, dt){
   /* --- Armas con diseño real en su capa, ancladas a la mano --- */
   syncWeaponLayer(sc, now, dt, pp, depth, dir8, riderLift + flyLift, jumpOff);
   syncArmorLayer(sc, now, pp, depth, dir8, riderLift + flyLift, jumpOff, mounted);
+  if(camV === 0 && !S.dead){
+    sc.player.setVisible(false);
+    if(sc.wingImg) sc.wingImg.setVisible(false);
+    if(sc.playerShadow) sc.playerShadow.setVisible(false);
+    if(sc.wingShadow) sc.wingShadow.setVisible(false);
+    if(sc.nameText) sc.nameText.setVisible(false);
+    if(sc.armorImgs) for(var _ak in sc.armorImgs) sc.armorImgs[_ak].setVisible(false);
+    if(sc.fistImgs) sc.fistImgs.forEach(function(f,fi){
+      if(fi===0 && f.texture && f.texture.key !== "wpn-martillo-s"){
+        f.setDisplaySize(58,58); f.setPosition(pp.x + 92, pp.y + 34); f.setDepth(depth + 0.6); f.setVisible(true);
+      } else f.setVisible(false);
+    });
+    if(sc.wpnImgs) sc.wpnImgs.forEach(function(w){
+      if(w.visible){ w.setPosition(pp.x + 92, pp.y + 34); w.setScale(w.scaleX * 1.7); w.setRotation(-0.55); }
+    });
+  } else if(!S.dead){ sc.player.setVisible(true); }
 
   /* --- Elian --- */
   var bangOn = (S.quest === 0 || S.quest === 3) && S.worldId === "bosque";
@@ -4914,6 +4945,12 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
       var prio = { bow:0, daggers:1, staff:2, titan:2 };
       return (prio[a.wtype] || 2) - (prio[b.wtype] || 2);
     });
+    /* v28: arma pesada/larga = dos manos, va sola (sin segunda colgando) */
+    var twoHand = cand.filter(function(it){
+      return it.wtype === "bow" || it.wtype === "staff" ||
+        ["martillo","mazo","hacha","hoz"].indexOf(it.wkey) >= 0;
+    })[0];
+    if(twoHand) cand = [twoHand];
     var usedR = false, usedL = false;
     cand.forEach(function(it){
       if(it.wtype === "bow"){ if(!usedL){ draws.push({ it:it, hand:"L" }); usedL = true; } }
@@ -4959,8 +4996,8 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
     /* Escala a la mano: antes 1.42 sobredimensionaba el arma frente al
        puño y el mango no pasaba por la mano. Agarre por tipo: hacha y
        martillo se agarran por la parte alta del mango, bajo la cabeza. */
-    var gripScale = dr.it.wtype === "staff" ? 1.15 : dr.it.wtype === "bow" ? 1.05
-      : dr.it.wtype === "daggers" ? 0.95 : 1.18;
+    var gripScale = dr.it.wtype === "staff" ? 1.05 : dr.it.wtype === "bow" ? 1.0
+      : dr.it.wtype === "daggers" ? 0.9 : 0.98;
     var disp = gripScale * def.vlen / def.len;
     var gripOy = dr.it.wtype === "bow" ? 0.50 : dr.it.wtype === "staff" ? 0.60
       : dr.it.wtype === "daggers" ? 0.56 : 0.58;
@@ -4975,7 +5012,16 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
       if(dr.it.wtype === "staff") rot = 0.06 * sgn;
       else if(dr.it.wtype === "bow") rot = 0;
       else {
-        rot = (handPos[hi + 2] + 90) * Math.PI / 180;
+        /* v28 porte: cabeza arriba en reposo; el arco de la mano manda al atacar */
+        var carryRot = (dr.it.wtype === "daggers" ? -0.28 : -0.42) * sgn;
+        var handRot = (handPos[hi + 2] + 90) * Math.PI / 180;
+        while(handRot > Math.PI) handRot -= Math.PI * 2;
+        while(handRot < -Math.PI) handRot += Math.PI * 2;
+        if(S.punchAnimT > 0){
+          var pw0 = 1 - S.punchAnimT / 1.05;
+          var blend = pw0 < 0.25 ? pw0 / 0.25 : pw0 > 0.85 ? (1 - pw0) / 0.15 : 1;
+          rot = carryRot + (handRot - carryRot) * Math.max(0, Math.min(1, blend));
+        } else rot = carryRot;
         /* muñeca viva: leve balanceo al caminar, latigazo al atacar */
         if(S.moving) rot += Math.sin((S.walkPhase || 0) + (dr.hand === "R" ? 0 : Math.PI)) * 0.07 * sgn;
         if(S.punchAnimT > 0){
@@ -5220,7 +5266,7 @@ function usePotion(){
 $("btn-potion").addEventListener("click", usePotion);
 $("f-potion").addEventListener("click", usePotion);
 $("f-attack").addEventListener("click", orderAttackNearest);
-/* Salto wuxia: arco alto y parabólico; la sombra se queda en el suelo.
+/* Salto alto: arco alto y parabólico; la sombra se queda en el suelo.
    Es un adorno de movimiento: no cambia daño, alcance ni colisiones. */
 var JUMP_DUR = 0.55, JUMP_H = 95;
 $("btn-jump").addEventListener("click", function(){
