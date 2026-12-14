@@ -232,6 +232,11 @@ document.addEventListener("DOMContentLoaded", function(){
   }
   .fn-btn:active{ transform:translateY(1px); }
   .fn-btn:focus-visible, .fslot:focus-visible{ outline:2px solid var(--gold); outline-offset:1px; }
+  .eye-btn{ position:absolute; left:10px; top:74px; z-index:9; width:46px; height:46px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    color:#ffe9a8; border-radius:12px; padding:9px; }
+  .eye-btn svg{ width:100%; height:100%; display:block; }
+  .eye-btn:active{ transform:scale(.94); }
   .coords-plaque{
     position:absolute; top:10px; left:50%; transform:translateX(-50%);
     padding:5px 14px; text-align:center; pointer-events:none; white-space:nowrap;
@@ -299,6 +304,13 @@ document.addEventListener("DOMContentLoaded", function(){
   }
   /* Icono de arma real (render del diseño) en diagonal en la celda */
   .item-icon img.wicon{ width:46px; height:46px; object-fit:contain; transform:rotate(-38deg); display:block; filter:drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+  .item-icon img.wicon.piece{ transform:none; width:52px; height:52px; }
+  .bag-item .item-icon img.wicon.piece{ width:64px; height:64px; }
+  .class-badge{ position:absolute; left:2px; right:2px; bottom:14px; z-index:3; text-align:center;
+    font-size:10.5px; font-weight:900; letter-spacing:.4px; color:#ff3b30;
+    text-shadow:0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); pointer-events:none; }
+  .slot .class-badge{ bottom:15px; }
+  .class-red{ color:#ff3b30; font-weight:900; }
   .bag-item .item-icon img.wicon{ width:58px; height:58px; }
   .slot.small .item-icon img.wicon{ width:36px; height:36px; }
   .drag-ghost img.wicon{ width:44px; height:44px; object-fit:contain; transform:rotate(-38deg); }
@@ -1256,6 +1268,9 @@ document.addEventListener("DOMContentLoaded", function(){
         <span class="sysmsg-badge hidden" id="sysmsg-badge">0</span>
       </button>
 
+      <button class="eye-btn panel" id="btn-eye" type="button" aria-label="Cambiar vista">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12C5 7.8 8.4 5.6 12 5.6s7 2.2 9.5 6.4c-2.5 4.2-5.9 6.4-9.5 6.4S5 16.2 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+      </button>
       <div class="coords-plaque panel"><span class="zname" id="ui-world">BOSQUE VERDE</span><span class="zcoords" id="ui-coords">X 30 · Y 31</span></div>
 
       <div class="right-col">
@@ -2168,9 +2183,9 @@ function itemIconSVG(it, typeKey){
 }
 function itemIconHTML(it, slotKey){
   if(it && it.img && it.part){
-    var pc = ARMOR_PARTS.filter(function(p){ return p.slot === it.part; })[0] || { cx:0, cy:0 };
-    return '<span class="item-icon crop"><img class="wicon" src="assets/equipment/' + it.img + '.png" alt="' + it.name +
-      '" style="transform:translate(calc(-50% + ' + pc.cx + 'px), calc(-50% + ' + pc.cy + 'px))"></span>';
+    /* Solo la pieza, sin el personaje: icono recortado de su propio render */
+    var setK = String(it.img).replace(/^armadura-/, "");
+    return '<span class="item-icon"><img class="wicon piece" src="assets/equipment/piezas/' + setK + '-' + it.part + '.png" alt="' + it.name + '"></span>';
   }
   if(it && it.img){
     return '<span class="item-icon"><img class="wicon" src="assets/equipment/' + it.img + (it.slot === "alas" ? "_s" : "") + '.png" alt="' + it.name + '"></span>';
@@ -2186,7 +2201,7 @@ function itemIconHTML(it, slotKey){
   if(typeKey === "alas") return '<span class="item-icon' + ghost + '"><img class="wicon" src="assets/equipment/alas-demonicas_s.png" alt=""></span>';
   if(typeKey === "montura") return '<span class="item-icon' + ghost + '"><img class="wicon" src="assets/mounts/corcel_e.png" alt=""></span>';
   var partDef = ARMOR_PARTS.filter(function(pp){ return pp.slot === typeKey; })[0];
-  if(partDef) return '<span class="item-icon crop' + ghost + '"><img class="wicon" src="assets/equipment/armadura-titan.png" alt="" style="transform:translate(calc(-50% + ' + partDef.cx + 'px), calc(-50% + ' + partDef.cy + 'px))"></span>';
+  if(partDef) return '<span class="item-icon' + ghost + '"><img class="wicon piece" src="assets/equipment/piezas/titan-' + typeKey + '.png" alt=""></span>';
   var artItem = it || { name: typeKey === "espada" ? "Espada de Rayo" : "Pieza Dorada" };
   return '<span class="item-icon' + ghost + '">' + itemIconSVG(artItem, typeKey) + '</span>';
 }
@@ -2226,7 +2241,7 @@ function renderEquipActions(){
   var info = "", showEq = false, showUn = false, eqDisabled = false, showUp = false, upDisabled = false, upText = "";
   if(sel){
     var it = sel.item;
-    info = "<b>" + it.name + (it.plus ? " +" + it.plus : "") + "</b> · " + SLOT_LABELS[sel.where === "slot" ? sel.key : it.slot] + " · " + it.rarityLabel + "<br>" + itemStatsLine(it) + " · Pide nivel " + it.req;
+    info = "<b>" + it.name + (it.plus ? " +" + it.plus : "") + "</b> · " + SLOT_LABELS[sel.where === "slot" ? sel.key : it.slot] + " · " + it.rarityLabel + (classBlocked(it) ? ' · <span class="class-red">' + classBlocked(it) + "</span>" : "") + "<br>" + itemStatsLine(it) + " · Pide nivel " + it.req;
     if(isSword(it)){
       var idx = swordStepIdx(it);
       info += "<br>Nivel de la espada: <b>+" + SWORD_STEPS[idx] + "</b>" + (idx < SWORD_STEPS.length - 1 ? (" · Una Piedra de Rayo la lleva a <b>+" + SWORD_STEPS[idx + 1] + "</b> y su brillo crece") : " · Está al máximo (+100): remolino de rayos");
@@ -2252,6 +2267,7 @@ function renderEquipActions(){
       var bar = document.createElement("div");
       bar.className = "ea-pop";
       bar.innerHTML = '<span class="ea-inline-info"><b>' + it.name + (it.plus ? " +" + it.plus : "") + "</b> · " +
+        (classBlocked(it) ? '<span class="class-red">' + classBlocked(it) + "</span> · " : "") +
         itemStatsLine(it) + " · Pide nivel " + it.req + "</span>" +
         (showEq ? '<button type="button" class="go ea-equip"' + (eqDisabled ? " disabled" : "") + ">Equipar</button>" : "") +
         (showUn ? '<button type="button" class="go ea-unequip">Desequipar</button>' : "") +
@@ -2323,7 +2339,7 @@ function renderEquip(){
           '<span class="slot-label">' + (mid ? MOUNTS[mid].name : "Montura") + '</span>';
         return;
       }
-      btn.innerHTML = itemIconHTML(it, key) + (it && (it.plus || it.wkey) ? '<span class="plus-badge">+' + (it.plus || 0) + '</span>' : "") + (it ? socketsHTML(it, key) : "") + swordFxHTML(it) +
+      btn.innerHTML = itemIconHTML(it, key) + classBadgeHTML(it) + (it && (it.plus || it.wkey) ? '<span class="plus-badge">+' + (it.plus || 0) + '</span>' : "") + (it ? socketsHTML(it, key) : "") + swordFxHTML(it) +
         '<span class="slot-label">' + (it ? it.name : SLOT_LABELS[key]) + '</span>';
       if(it){
         btn.classList.add("r-" + it.rarity);
@@ -2352,7 +2368,7 @@ function renderEquip(){
       b.className = "bag-item r-" + it.rarity + (isIceItem(it) ? " ice-bow" : "") + (locked ? " locked" : "") + (selItemId && it.id === selItemId ? " selected" : "");
       b.setAttribute("data-chest", idx);
       b.setAttribute("aria-label", it.name + (it.plus ? " +" + it.plus : "") + ", " + SLOT_LABELS[it.slot] + ", " + it.rarityLabel + (locked ? (", pide nivel " + it.req) : ", toca para elegirla"));
-      b.innerHTML = itemIconHTML(it, it.slot) + ((it.plus || it.wkey) ? '<span class="plus-badge">+' + (it.plus || 0) + '</span>' : "") + socketsHTML(it, "chest", idx) + swordFxHTML(it) + (locked ? LOCK_BADGE : "");
+      b.innerHTML = itemIconHTML(it, it.slot) + classBadgeHTML(it) + ((it.plus || it.wkey) ? '<span class="plus-badge">+' + (it.plus || 0) + '</span>' : "") + socketsHTML(it, "chest", idx) + swordFxHTML(it) + (locked ? LOCK_BADGE : "");
       grid.appendChild(b);
     })(c);
   }
@@ -2429,6 +2445,11 @@ function handleSocketTap(ownerKey, ownerIdx, socketIdx){
 function equipFromChest(idx, targetKey){
   var it = S.chest[idx];
   if(!it) return;
+  var claseAjena = classBlocked(it);
+  if(claseAjena){
+    equipMsg(it.name + " es del " + claseAjena + ": el Titán no se lo puede poner.", true);
+    return;
+  }
   if(S.level < it.req){
     equipMsg(it.name + " pide nivel " + it.req + " y tú vas en el " + S.level + ". Sigue cazando para subir.", true);
     return;
@@ -3228,6 +3249,15 @@ var SHEET_FPS = { idle:5, walk:10, punch:8, hit:9, die:7, ride:5, ridepunch:8, r
    vuelve a las hojas de puños de siempre, que no cambian. */
 var ESP_ANIMS = { idle:6, walk:8, attack:12, hit:4, die:8, ride:6, rideattack:12, ridehit:4 };
 var ESP_FPS = { idle:5, walk:10, attack:11, hit:9, die:7, ride:5, rideattack:11, ridehit:9 };
+/* v25: cuerpo SIN espadas con las poses del combo (render del mismo modelo
+   ocultando EspadaL/EspadaR). Con un arma de diseno equipada el cuerpo usa
+   estas hojas y el arma se ancla a la mano real de cada fotograma
+   (HAND_POS: [Rx,Ry,Rangulo,Lx,Ly,Langulo] en px del cuadro 192, angulo =
+   direccion de la hoja en pantalla), caminando, atacando y volando. Nada
+   de espadas fantasma ni arma flotando. */
+var WEP_ANIMS = { idle:6, walk:8, attack:12, hit:4, die:8 };
+var WEP_FPS = { idle:5, walk:10, attack:11, hit:9, die:7 };
+var HAND_POS = {"idle":{"s":[[58.9,103.0,90.9,130.8,98.4,89.9],[58.7,103.1,91.0,131.3,99.1,89.4],[58.7,103.1,91.0,131.3,99.2,89.3],[58.9,103.0,90.9,130.8,98.4,89.9],[59.2,102.8,90.7,130.3,97.6,90.5],[59.2,102.9,90.7,130.4,97.7,90.4]],"se":[[82.8,113.4,63.6,120.6,86.1,80.3],[83.7,113.4,62.4,122.0,86.4,78.6],[83.8,113.4,62.3,122.2,86.4,78.3],[82.8,113.4,63.6,120.6,86.1,80.3],[81.9,113.4,64.9,119.0,85.7,82.4],[82.0,113.4,64.7,119.2,85.8,82.1]],"e":[[114.4,112.3,46.1,96.0,81.0,75.3],[115.8,111.8,44.1,97.6,80.7,73.0],[116.1,111.8,43.8,97.8,80.6,72.6],[114.4,112.3,46.1,96.0,81.0,75.3],[112.8,112.8,48.4,94.2,81.3,78.0],[113.0,112.8,48.1,94.4,81.3,77.6]],"ne":[[135.2,100.4,43.3,71.4,86.1,78.6],[136.4,99.4,40.2,72.2,85.3,76.9],[136.6,99.2,39.7,72.3,85.2,76.7],[135.2,100.4,43.3,71.4,86.1,78.6],[133.9,101.5,46.9,70.5,87.0,80.3],[134.1,101.4,46.4,70.6,86.9,80.1]],"n":[[133.1,84.6,87.4,61.2,98.4,90.1],[133.3,83.3,86.8,60.7,97.5,90.8],[133.3,83.1,86.7,60.7,97.4,90.9],[133.1,84.6,87.4,61.2,98.4,90.1],[132.8,86.0,88.1,61.7,99.4,89.4],[132.8,85.8,88.0,61.6,99.3,89.5]],"no":[[109.2,74.2,136.0,71.4,110.7,101.6],[108.3,73.0,139.2,70.0,110.2,104.0],[108.2,72.8,139.7,69.8,110.1,104.4],[109.2,74.2,136.0,71.4,110.7,101.6],[110.1,75.5,132.5,73.0,111.2,98.9],[110.0,75.3,133.0,72.8,111.2,99.2]],"o":[[77.6,75.3,134.6,96.0,115.8,104.6],[76.2,74.6,136.6,94.4,115.9,106.8],[75.9,74.4,137.0,94.2,115.9,107.1],[77.6,75.3,134.6,96.0,115.8,104.6],[79.2,76.0,132.1,97.8,115.6,102.1],[79.0,75.9,132.4,97.6,115.7,102.5]],"so":[[56.8,87.2,117.8,120.6,110.7,99.5],[55.6,87.0,119.1,119.8,111.3,100.5],[55.4,87.0,119.3,119.7,111.4,100.7],[56.8,87.2,117.8,120.6,110.7,99.5],[58.1,87.4,116.3,121.5,110.0,98.4],[57.9,87.4,116.5,121.4,110.1,98.5]]},"walk":{"s":[[57.8,99.4,87.5,124.8,86.1,90.2],[57.4,101.8,89.5,127.3,91.5,88.9],[58.3,104.8,92.2,132.3,102.7,86.8],[61.3,100.4,93.2,135.6,106.7,86.2],[63.0,95.4,93.2,136.3,105.1,86.2],[61.3,98.9,93.2,135.6,105.2,86.2],[58.3,104.8,92.2,132.3,102.7,86.8],[57.4,103.3,89.5,127.3,93.0,88.9]],"se":[[98.7,106.8,40.5,102.8,78.7,88.2],[94.9,110.0,45.9,109.4,82.2,82.4],[85.3,114.8,57.6,125.3,89.1,70.5],[75.8,111.7,67.6,139.8,89.4,60.7],[72.1,107.2,71.5,145.0,86.6,57.0],[75.8,110.2,67.6,139.8,87.9,60.7],[85.3,114.8,57.6,125.3,89.1,70.5],[94.9,111.5,45.9,109.4,83.7,82.4]],"e":[[138.1,97.5,14.8,76.9,81.3,87.1],[133.1,102.6,20.9,83.6,82.0,79.9],[118.6,112.4,35.5,101.1,82.0,62.2],[102.1,114.7,50.6,118.4,75.7,45.7],[95.3,112.3,57.0,125.0,70.4,39.3],[102.1,113.2,50.6,118.4,74.2,45.7],[118.6,112.4,35.5,101.1,82.0,62.2],[133.1,104.1,20.9,83.6,83.5,79.9]],"ne":[[152.8,77.0,-7.0,62.1,92.2,87.8],[149.5,83.8,2.3,65.2,91.0,83.3],[138.6,98.9,25.5,73.9,85.5,68.7],[124.9,107.4,47.7,83.8,73.6,47.3],[118.8,107.7,56.2,88.0,66.1,36.7],[124.9,105.9,47.7,83.8,72.1,47.3],[138.6,98.9,25.5,73.9,85.5,68.7],[149.5,85.3,2.3,65.2,92.5,83.3]],"n":[[134.2,57.4,-98.7,67.2,105.2,89.8],[134.6,64.7,-93.9,64.7,103.8,91.3],[133.7,82.2,76.2,59.7,97.6,95.3],[130.7,94.2,82.1,56.4,84.3,100.4],[129.0,96.2,83.6,55.7,76.1,103.8],[130.7,92.7,82.1,56.4,82.8,100.4],[133.7,82.2,76.2,59.7,97.6,95.3],[134.6,66.2,-93.9,64.7,105.3,91.3]],"no":[[93.3,50.0,-175.3,89.2,112.6,91.9],[97.1,56.5,177.3,82.6,113.1,98.4],[106.7,72.2,154.6,66.7,111.2,115.8],[116.2,82.8,129.3,52.2,101.6,135.8],[119.9,84.4,119.9,47.0,94.5,144.9],[116.2,81.3,129.3,52.2,100.1,135.8],[106.7,72.2,154.6,66.7,111.2,115.8],[97.1,58.0,177.3,82.6,114.6,98.4]],"o":[[53.9,59.3,163.4,115.1,110.0,92.9],[58.9,64.0,158.8,108.4,113.3,99.9],[73.4,74.6,146.3,90.9,118.3,116.2],[89.9,79.9,131.7,73.6,115.3,131.5],[96.7,79.3,124.9,67.0,110.7,137.7],[89.9,78.4,131.7,73.6,113.8,131.5],[73.4,74.6,146.3,90.9,118.3,116.2],[58.9,65.5,158.8,108.4,114.8,99.9]],"so":[[39.2,79.7,136.6,129.9,99.0,92.2],[42.5,82.7,133.4,126.8,104.4,95.9],[53.4,88.1,125.8,118.1,114.8,104.5],[67.1,87.2,117.4,108.2,117.4,113.3],[73.2,83.9,113.6,104.0,115.1,117.3],[67.1,85.7,117.4,108.2,115.9,113.3],[53.4,88.1,125.8,118.1,114.8,104.5],[42.5,84.2,133.4,126.8,105.9,95.9]]},"attack":{"s":[[60.9,98.8,82.1,128.3,96.4,91.4],[60.9,98.8,82.1,128.3,96.4,91.4],[60.5,93.7,78.8,127.0,93.7,92.2],[64.9,108.0,82.5,130.0,99.5,90.6],[72.9,98.9,63.5,127.0,93.8,92.4],[55.8,95.2,90.7,132.5,103.6,89.0],[54.9,95.6,94.0,130.4,108.4,93.0],[84.4,48.1,-179.1,62.8,109.5,113.7],[149.4,85.8,4.9,96.8,80.3,63.7],[63.7,99.8,79.2,133.1,104.4,88.5],[60.3,103.7,86.2,128.4,96.6,91.7],[60.9,98.8,82.1,128.3,96.4,91.4]],"se":[[102.0,104.9,30.0,113.0,86.2,86.3],[102.0,104.9,30.0,113.0,86.2,86.3],[105.0,99.1,23.8,109.1,84.6,89.4],[88.5,116.0,62.9,118.0,87.9,82.8],[112.8,100.2,23.1,109.2,84.7,89.8],[101.3,102.5,39.1,126.5,89.7,75.5],[94.7,104.4,44.0,132.8,93.7,76.2],[48.4,60.4,159.9,86.6,118.4,115.1],[147.7,64.0,-26.8,69.2,85.7,74.6],[106.1,104.4,35.8,128.8,90.0,73.2],[98.1,110.6,43.1,113.2,86.3,86.9],[102.0,104.9,30.0,113.0,86.2,86.3]],"e":[[139.6,94.6,4.4,87.6,84.4,83.2],[139.6,94.6,4.4,87.6,84.4,83.2],[144.2,87.3,-1.4,83.5,84.5,86.9],[116.5,113.3,53.5,93.1,84.0,78.6],[142.8,87.0,0.0,83.7,84.5,87.3],[143.7,91.5,12.3,102.6,82.0,68.4],[135.3,96.5,16.8,113.6,82.4,65.2],[40.3,81.7,130.0,115.8,116.2,104.5],[115.7,49.3,-154.5,57.4,99.2,101.2],[142.6,92.7,12.0,105.3,81.3,65.0],[134.6,102.2,18.7,87.9,84.4,83.7],[139.6,94.6,4.4,87.6,84.4,83.2]],"ne":[[151.6,74.1,-22.2,67.2,92.1,83.9],[151.6,74.1,-22.2,67.2,92.1,83.9],[155.1,65.1,-29.8,65.3,93.4,86.2],[132.5,101.5,63.2,69.9,89.9,80.7],[145.4,67.1,-32.8,65.3,93.4,86.3],[158.1,68.8,-10.9,74.9,85.0,73.0],[152.9,76.6,-4.6,84.2,81.2,65.8],[64.8,99.7,77.3,133.5,104.3,87.9],[72.2,50.1,174.7,68.1,113.0,115.8],[151.8,71.5,-11.2,76.3,83.4,69.9],[148.5,83.4,-0.5,67.3,92.1,84.1],[151.6,74.1,-22.2,67.2,92.1,83.9]],"n":[[131.1,55.3,-102.8,63.7,104.8,88.4],[131.1,55.3,-102.8,63.7,104.8,88.4],[131.5,45.5,-102.6,65.0,106.2,87.7],[127.1,87.5,104.8,62.0,102.4,89.2],[119.1,52.0,-134.8,65.0,106.2,87.5],[136.2,47.6,-88.3,59.5,97.0,91.6],[137.1,56.3,-76.6,61.6,90.8,85.2],[107.6,103.8,34.4,129.2,89.7,72.2],[42.6,66.1,153.0,95.2,119.0,113.0],[128.3,53.2,-125.3,58.9,95.2,92.4],[131.7,65.1,-113.9,63.6,104.7,88.1],[131.1,55.3,-102.8,63.7,104.8,88.4]],"no":[[90.0,49.3,-165.2,79.0,115.0,94.1],[90.0,49.3,-165.2,79.0,115.0,94.1],[87.0,40.0,-159.8,82.9,115.3,90.7],[103.5,79.5,126.2,74.0,114.0,98.4],[79.2,50.7,-175.7,82.8,115.3,90.2],[90.7,40.4,-168.5,65.5,110.8,108.6],[97.3,47.5,-171.7,59.2,105.5,109.9],[143.6,91.5,10.8,105.4,80.9,63.8],[44.3,87.9,117.0,122.8,113.6,100.1],[85.9,48.6,-179.1,63.2,109.7,112.3],[93.9,58.1,177.3,78.8,115.0,93.5],[90.0,49.3,-165.2,79.0,115.0,94.1]],"o":[[52.4,59.5,170.7,104.4,116.8,97.0],[52.4,59.5,170.7,104.4,116.8,97.0],[47.8,51.8,175.3,108.5,115.5,93.2],[75.5,82.2,121.9,98.9,118.0,101.6],[49.2,63.9,161.6,108.3,115.5,92.8],[48.3,51.3,168.2,89.4,118.5,111.2],[56.7,55.4,166.1,78.4,116.8,116.3],[151.7,70.1,-13.2,76.2,83.0,69.3],[76.3,102.6,62.0,134.6,100.0,82.9],[49.4,60.4,160.1,86.7,118.4,114.3],[57.4,66.6,158.3,104.1,116.9,96.5],[52.4,59.5,170.7,104.4,116.8,97.0]],"so":[[40.4,80.1,142.0,124.8,109.1,95.7],[40.4,80.1,142.0,124.8,109.1,95.7],[36.9,74.1,146.4,126.7,106.5,93.8],[59.5,94.0,105.2,122.1,112.0,98.1],[46.6,83.9,126.6,126.7,106.6,93.7],[33.9,74.1,141.7,117.1,115.5,102.9],[39.1,75.3,140.7,107.8,118.0,108.5],[127.2,52.2,-128.4,58.5,94.9,93.4],[119.8,101.8,26.5,123.9,86.2,68.7],[40.2,81.6,130.9,115.7,116.2,104.4],[43.5,85.4,131.9,124.7,109.2,95.6],[40.4,80.1,142.0,124.8,109.1,95.7]]},"hit":{"s":[[59.3,105.6,90.1,130.0,99.7,91.6],[63.7,98.9,82.9,129.0,106.0,90.4],[61.3,104.7,88.1,130.1,106.2,89.8],[60.0,106.1,89.6,130.3,103.1,90.5]],"se":[[81.5,116.2,66.5,118.2,88.1,85.5],[100.8,104.6,27.1,139.1,90.3,51.8],[93.5,112.4,47.1,131.0,91.8,65.7],[86.6,115.5,59.1,123.6,90.3,76.9]],"e":[[112.2,115.8,51.6,93.4,84.0,81.7],[135.2,95.4,1.3,124.0,75.5,28.4],[127.2,106.5,23.1,111.4,81.4,50.7],[118.7,112.8,39.9,100.8,83.6,69.0]],"ne":[[133.4,104.7,52.0,70.1,89.9,82.5],[146.6,76.8,-26.0,92.5,70.5,14.6],[142.6,90.3,6.4,82.8,80.9,51.0],[137.6,99.4,34.6,75.2,86.9,72.1]],"n":[[132.7,89.4,89.7,62.0,102.3,88.1],[128.3,59.7,-98.9,63.0,78.0,90.0],[130.7,73.5,-118.8,61.9,90.7,90.4],[132.0,83.4,91.4,61.7,98.4,89.2]],"no":[[110.5,78.8,127.9,73.8,114.0,95.1],[91.2,54.0,-160.3,52.9,93.8,165.6],[98.5,65.8,172.2,61.0,105.0,129.2],[105.4,74.0,145.6,68.4,111.2,107.1]],"o":[[79.8,79.1,128.5,98.6,118.0,98.5],[56.8,63.1,174.7,68.0,108.5,152.0],[64.8,71.7,155.4,80.6,115.5,129.2],[73.3,76.7,139.8,91.2,117.9,111.2]],"so":[[58.6,90.2,113.8,121.9,112.1,96.9],[45.4,81.7,146.5,99.5,113.6,128.8],[49.4,87.8,130.3,109.2,116.0,114.0],[54.4,90.0,120.4,116.8,114.6,103.9]]},"die":{"s":[[59.3,130.6,90.1,130.0,124.8,91.6],[59.2,129.1,90.2,130.3,124.2,91.3],[58.7,125.6,90.5,131.2,123.1,90.3],[58.1,116.8,90.7,132.6,119.7,89.0],[57.5,104.0,90.7,134.1,114.7,87.3],[57.4,95.5,76.9,135.6,112.7,83.1],[58.2,91.5,-83.2,136.5,110.5,21.1],[60.3,86.0,-80.7,136.3,103.4,-84.1]],"se":[[128.6,139.7,66.5,165.3,111.6,85.5],[127.5,138.5,64.7,164.7,111.1,83.2],[125.1,135.6,60.2,163.8,110.0,77.2],[116.6,128.7,49.9,158.6,107.4,65.8],[99.9,119.5,29.7,147.9,104.3,48.7],[78.6,115.4,-7.8,134.6,104.7,23.7],[60.2,115.0,-50.4,122.4,104.9,-10.8],[47.9,111.7,-73.7,111.9,100.0,-45.1]],"e":[[185.6,115.8,51.6,166.9,84.0,81.7],[184.2,115.2,48.6,165.6,83.9,78.4],[181.2,113.3,41.0,163.5,83.4,69.7],[169.9,110.5,25.6,154.8,83.7,51.7],[146.8,109.6,2.8,138.1,86.2,25.7],[116.8,116.1,-24.4,117.8,93.6,-1.9],[90.1,125.0,-52.4,99.6,100.2,-26.9],[70.5,128.3,-76.6,85.1,100.4,-48.1]],"ne":[[192.2,75.3,52.0,128.9,60.5,82.5],[191.3,75.2,47.7,127.8,60.9,80.0],[189.5,74.3,35.8,125.6,61.3,73.0],[182.0,75.4,9.8,118.6,64.8,53.2],[166.0,82.5,-23.3,105.7,73.5,11.3],[144.8,99.6,-49.1,90.2,88.3,-29.6],[125.4,118.2,-68.5,76.7,101.4,-52.4],[110.1,128.7,-86.0,66.6,106.7,-65.5]],"n":[[132.7,52.7,89.7,62.0,65.6,88.1],[132.8,52.6,89.4,61.7,66.3,88.4],[133.3,52.0,88.3,60.8,67.3,89.5],[133.9,54.6,90.0,59.4,72.5,92.2],[134.5,64.9,-89.1,57.9,84.2,90.0],[134.6,86.4,-90.7,56.4,102.6,-96.8],[133.8,109.1,-92.9,55.5,118.7,-94.2],[131.7,123.2,-97.2,55.7,126.0,-92.2]],"no":[[51.7,49.4,127.9,15.0,84.6,95.1],[52.9,49.1,132.1,15.6,85.2,98.0],[55.3,47.9,144.0,16.5,86.2,106.5],[63.7,48.6,170.7,21.7,90.7,127.8],[80.5,55.3,-156.1,32.4,100.5,167.2],[101.7,72.4,-131.9,45.7,116.4,-155.9],[120.1,91.4,-116.1,58.0,130.1,-133.4],[132.4,103.5,-105.2,68.4,135.2,-117.9]],"o":[[6.4,79.1,128.5,25.1,118.0,98.5],[7.8,78.3,131.5,26.4,118.3,101.9],[10.8,76.0,139.3,28.5,118.7,110.4],[22.1,72.6,155.0,37.2,120.2,127.7],[45.2,71.1,177.6,53.9,124.4,152.1],[75.2,77.5,-156.2,74.2,133.3,178.5],[101.9,87.2,-129.6,92.4,140.7,-156.4],[121.5,92.6,-105.4,106.9,140.7,-133.5]],"so":[[11.5,113.8,113.8,74.8,135.7,96.9],[12.4,112.5,115.6,75.9,135.4,98.8],[14.2,109.2,120.5,78.0,134.9,103.3],[21.7,101.8,131.0,85.1,133.2,112.7],[37.7,92.2,150.9,98.0,131.3,127.6],[58.8,88.1,-172.7,113.5,132.7,150.8],[78.3,88.2,-126.6,127.0,133.6,-171.9],[93.6,86.4,-95.3,137.1,128.5,-133.1]]}};
 /* El Titán pelea a puños: no lleva ningún arma dibujada encima. */
 var PAL = {
   grass:["#557f36", "#679a41", "#476e2e", "#71a848"], grassDark:"#3c5c26",
@@ -3440,6 +3470,15 @@ var BootScene = {
         var eurl = "assets/characters/titan-espada/titan_espada_" + eanims[ei] + "_" + SHEET_DIRS[edi] + ".png";
         reg(ekey, "sheet", eurl);
         this.load.spritesheet(ekey, eurl, { frameWidth:192, frameHeight:192 });
+      }
+    }
+    var wanims = Object.keys(WEP_ANIMS);
+    for(var wi2 = 0; wi2 < wanims.length; wi2++){
+      for(var wdi = 0; wdi < SHEET_DIRS.length; wdi++){
+        var wkey2 = "wep-" + wanims[wi2] + "-" + SHEET_DIRS[wdi];
+        var wurl = "assets/characters/titan-arma/titan_arma_" + wanims[wi2] + "_" + SHEET_DIRS[wdi] + ".png";
+        reg(wkey2, "sheet", wurl);
+        this.load.spritesheet(wkey2, wurl, { frameWidth:192, frameHeight:192 });
       }
     }
     /* Atlas por pieza de cada set (casco/pechero/guantes/pantalones/
@@ -3833,10 +3872,23 @@ var BootScene = {
       });
     });
 
+     Object.keys(WEP_ANIMS).forEach(function(an){
+       SHEET_DIRS.forEach(function(d){
+         var key = "wep-" + an + "-" + d;
+         if(!sc.textures.exists(key)) return;
+         sc.anims.create({
+           key: key,
+           frames: sc.anims.generateFrameNumbers(key, { start:0, end:WEP_ANIMS[an] - 1 }),
+           frameRate: WEP_FPS[an],
+           repeat: (an === "idle" || an === "walk") ? -1 : 0
+         });
+       });
+     });
     /* El Titán: a puños usa sus hojas de siempre; con espada(s) puesta(s),
        las hojas con una espada en cada mano */
     var pp = isoPt(S.x, S.y);
-    sc.playerShadow = sc.add.image(pp.x, pp.y + 4, "sombra").setDisplaySize(118, 59);
+    sc.playerShadow = sc.add.image(pp.x, pp.y + 4, "sombra").setOrigin(0.5, 1);
+    sc.wingShadow = sc.add.image(pp.x, pp.y + 4, "sombra").setOrigin(0.5, 1).setVisible(false);
     /* Halo dorado suave y fijo bajo el Titán: lo hace localizable de un
        vistazo en el mapa, también con el teléfono a pleno sol. */
     sc.playerHalo = sc.add.image(pp.x, pp.y - 80, "glow").setBlendMode(Phaser.BlendModes.ADD).setTint(0xffe9a8).setAlpha(0.13).setDisplaySize(330, 330);
@@ -3887,6 +3939,56 @@ var BootScene = {
     var cam = sc.cameras.main;
     cam.setBackgroundColor("#5d8a3c");
     cam.setZoom(0.68);
+    /* 7 vistas con el boton del ojo: cada toque cambia el encuadre de
+       verdad (distancia y seguimiento distintos). Sin nombres en pantalla:
+       cada quien experimenta y escoge como prefiere jugar. */
+    var CAM_VIEWS = [
+      { zoom:1.85, ox:0,   oy:64,  lx:0.20, ly:0.20 },  /* primera persona: muy cerca, centrado */
+      { zoom:1.22, ox:-46, oy:44,  lx:0.18, ly:0.18 },  /* sobre el hombro */
+      { zoom:0.68, ox:0,   oy:0,   lx:0.14, ly:0.14 },  /* tercera persona */
+      { zoom:0.45, ox:0,   oy:0,   lx:0.12, ly:0.12 },  /* tercera lejana */
+      { zoom:0.31, ox:0,   oy:0,   lx:0.10, ly:0.10 },  /* isometrica panoramica */
+      { zoom:0.155,ox:0,   oy:0,   lx:0.08, ly:0.08 },  /* cenital tipo mapa */
+      { zoom:0.92, ox:0,   oy:26,  lx:0.07, ly:0.30 }   /* lateral de perfil */
+    ];
+    var camView = 2;
+    window.__faCamZoomTarget = CAM_VIEWS[camView].zoom;
+    window.__faCamView = function(){ return camView; };
+    function applyCamView(){
+      var v = CAM_VIEWS[camView];
+      window.__faCamZoomTarget = v.zoom;
+      cam.setFollowOffset(v.ox, v.oy);
+      if(sc.player) cam.startFollow(sc.player, true, v.lx, v.ly);
+    }
+    window.__faSetCamView = function(i){ camView = ((i % 7) + 7) % 7; applyCamView(); };
+    var eyeBtn = document.getElementById("btn-eye");
+    if(eyeBtn && !eyeBtn.__faBound){
+      eyeBtn.__faBound = true;
+      eyeBtn.addEventListener("click", function(){
+        camView = (camView + 1) % CAM_VIEWS.length;
+        applyCamView();
+      });
+    }
+    /* Zoom libre con dos dedos (pinch) sobre el mundo */
+    var pinch = { d:0 };
+    var holder = document.getElementById("game-holder");
+    if(holder && !holder.__faPinch){
+      holder.__faPinch = true;
+      holder.addEventListener("touchmove", function(ev){
+        if(ev.touches.length === 2){
+          ev.preventDefault();
+          var t0 = ev.touches[0], t1 = ev.touches[1];
+          var d = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+          if(pinch.d > 0 && window.__faCamZoomTarget){
+            window.__faCamZoomTarget = Math.max(0.12, Math.min(2.3,
+              window.__faCamZoomTarget * d / pinch.d));
+          }
+          pinch.d = d;
+        }
+      }, { passive:false });
+      holder.addEventListener("touchend", function(){ pinch.d = 0; });
+      holder.addEventListener("touchcancel", function(){ pinch.d = 0; });
+    }
     /* Límites del rombo del mundo AMPLIADOS media vista a cada lado
        (esquinas iso: (0,0), (3840,1920), (1280,3200), (-2560,1280)):
        el recorte de Phaser centra los límites en la vista
@@ -3956,6 +4058,10 @@ var BootScene = {
     var now = time;
     if(started && !paused && S) update(dt);
     if(shakeReq){ shakeReq = 0; if(!REDUCED) sc.cameras.main.shake(140, 0.0038); }
+    if(window.__faCamZoomTarget && sc.cameras && sc.cameras.main){
+      var cm = sc.cameras.main;
+      cm.setZoom(cm.zoom + (window.__faCamZoomTarget - cm.zoom) * Math.min(1, dt * 4.5));
+    }
     syncVisuals(sc, now, dt);
     sc.hudT += deltaMs;
     if(started && sc.hudT > 200){ sc.hudT = 0; renderHUD(); }
@@ -4004,8 +4110,11 @@ function syncVisuals(sc, now, dt){
      Con un arma de diseño real, el Titán usa sus hojas de puños y el
      arma va en su capa propia, anclada a la mano. Sin armas: puños. */
   var swordsOn = rayoEquipped() && !anyWkeyEquipped();
-  /* Con arma equipada el ataque es CON el arma: hoja de ataque con
-     espadas en las manos, nunca el combo de puños golpeando normal. */
+  var wepOn = anyWkeyEquipped();
+  /* Con arma equipada el ataque es CON el arma: combo de 12 cuadros con
+     el cuerpo sin espadas (wep) si el arma es de diseno, o con las
+     espadas incorporadas si es la Espada de Rayo. Nunca puños normales
+     ni espadas fantasma junto al hacha. */
   var weaponAttack = S.punchAnimT > 0 && hasSwordsEquipped();
   /* Montado NO camina: va sentado (idle) y la montura da los pasos. */
   var animKey = S.dead ? "die" : (S.hurtT > 0 ? "hit" : (S.punchAnimT > 0 ? (weaponAttack ? "attack" : "punch") : ((S.moving && !flying && !mounted) ? "walk" : "idle")));
@@ -4013,18 +4122,20 @@ function syncVisuals(sc, now, dt){
      lados del animal, nunca de pie sobre el lomo (ni al moverse ni al
      atacar). Solo al morir colapsa al suelo. */
   if(mounted && !S.dead){
-    if(animKey === "idle") animKey = "ride";
-    else if(animKey === "punch") animKey = "ridepunch";
-    else if(animKey === "attack") animKey = "rideattack";
+    if(animKey === "idle" || animKey === "walk") animKey = "ride";
+    else if(animKey === "punch" || animKey === "attack") animKey = (swordsOn ? "rideattack" : "ridepunch");
     else if(animKey === "hit") animKey = "ridehit";
   }
   var dir8 = S.dir8 || "s";
-  var fullKey = ((swordsOn || weaponAttack) ? "esp-" : "tit-") + animKey + "-" + dir8;
+  var prefix = (mounted && !S.dead) ? (swordsOn ? "esp-" : "tit-")
+             : wepOn ? "wep-" : swordsOn ? "esp-" : "tit-";
+  var fullKey = prefix + animKey + "-" + dir8;
   if(fullKey !== sc.curAnim){
     var playKey = null;
     if(sc.anims.exists(fullKey)) playKey = fullKey;
     else {
       var fb = "tit-" + (animKey === "attack" ? "punch" : animKey) + "-" + dir8;
+      if(!sc.anims.exists(fb) && prefix === "wep-") fb = "esp-" + animKey + "-" + dir8;
       if(sc.anims.exists(fb)) playKey = fb;
     }
     if(playKey){
@@ -4066,11 +4177,31 @@ function syncVisuals(sc, now, dt){
       sc.curWingKey = "";
     }
   }
-  sc.playerShadow.setPosition(pp.x, pp.y + 4);
-  if(flyLift > 4){ sc.playerShadow.setDisplaySize(62, 31); sc.playerShadow.setAlpha(0.42); }
-  else { sc.playerShadow.setDisplaySize(118, 59); sc.playerShadow.setAlpha(1); }
+  /* Sombra de silueta del personaje (y de las alas al volar): sigue la
+     direccion y el movimiento; al volar se achica con la altura. */
+  var shK = silhouetteTex(sc, sc.player.texture.key, sc.player.frame.name);
+  if(shK && sc.playerShadow.texture.key !== shK) sc.playerShadow.setTexture(shK);
+  var flyK = flyLift > 4 ? Math.max(0.42, 1 - flyLift / 300) : 1;
+  var shW = 192 * sc.player.scaleX * flyK, shH = 192 * sc.player.scaleY * 0.40 * flyK;
+  sc.playerShadow.setDisplaySize(shW, shH);
+  sc.playerShadow.setPosition(pp.x + 14 * flyK, pp.y + 6);
+  if(sc.playerShadow.setSkew) sc.playerShadow.setSkew(-0.22, 0);
+  sc.playerShadow.setAlpha(flyLift > 4 ? 0.75 : 1);
   sc.playerShadow.setDepth(depth - 0.45);
   sc.playerShadow.setVisible(!mounted || S.dead);
+  if(sc.wingShadow){
+    var wgSh = equippedWings();
+    if(wgSh && !S.dead && !mounted && sc.wingImg && sc.wingImg.visible){
+      var wshK = silhouetteTex(sc, sc.wingImg.texture.key);
+      if(wshK && sc.wingShadow.texture.key !== wshK) sc.wingShadow.setTexture(wshK);
+      sc.wingShadow.setDisplaySize(306 * flyK, 306 * 0.40 * flyK);
+      sc.wingShadow.setPosition(pp.x + 14 * flyK, pp.y + 6);
+      if(sc.wingShadow.setSkew) sc.wingShadow.setSkew(-0.22, 0);
+      sc.wingShadow.setAlpha(flyLift > 4 ? 0.7 : 0.85);
+      sc.wingShadow.setDepth(depth - 0.46);
+      sc.wingShadow.setVisible(true);
+    } else sc.wingShadow.setVisible(false);
+  }
   if(sc.playerHalo){
     sc.playerHalo.setPosition(pp.x, pp.y - 80 - riderLift - jumpOff - flyLift);
     sc.playerHalo.setDepth(depth - 0.4);
@@ -4153,8 +4284,13 @@ function syncVisuals(sc, now, dt){
         }
       }
       sc.mountImg.setDepth(depth - 0.25);
+      var mshK = silhouetteTex(sc, mtex);
+      if(mshK && sc.mountShadow.texture.key !== mshK) sc.mountShadow.setTexture(mshK);
+      sc.mountShadow.setOrigin(0.5, 1);
+      sc.mountShadow.setDisplaySize(MOUNT_FRAME_PX * 0.96, MOUNT_FRAME_PX * 0.40);
+      if(sc.mountShadow.setSkew) sc.mountShadow.setSkew(-0.18, 0);
       sc.mountShadow.setVisible(true);
-      sc.mountShadow.setPosition(pp.x, pp.y + 4);
+      sc.mountShadow.setPosition(pp.x + 16, pp.y + 6);
       sc.mountShadow.setDepth(depth - 0.45);
     } else {
       sc.mountImg.setVisible(false);
@@ -4228,7 +4364,13 @@ function syncVisuals(sc, now, dt){
     if(!m.alive) return;
     v.img.setPosition(mp.x, mp.y + 5);
     v.img.setDepth(md);
-    v.shadow.setPosition(mp.x, mp.y + 4);
+    var msh2 = silhouetteTex(sc, m.img);
+    if(msh2 && v.shadow.texture.key !== msh2) v.shadow.setTexture(msh2);
+    v.shadow.setOrigin(0.5, 1);
+    v.shadow.setDisplaySize(v.w * 1.02, m.h * 0.40);
+    v.shadow.setFlipX(flip0(m));
+    if(v.shadow.setSkew) v.shadow.setSkew(-0.20, 0);
+    v.shadow.setPosition(mp.x + v.w * 0.07, mp.y + 6);
     v.shadow.setDepth(md - 0.45);
     /* El Slime rebota (se estira y se aplasta); el Ent se balancea */
     if(!REDUCED && m.img === "slime"){
@@ -4238,9 +4380,7 @@ function syncVisuals(sc, now, dt){
     } else if(!REDUCED && m.img === "ent"){
       v.img.setRotation(Math.sin(now / 900 + m.phase) * 0.03);
     }
-    var flip = false;
-    if(m.img === "lobo") flip = (m.face || 1) < 0;
-    if(m.img === "duende") flip = (m.face || 1) > 0;
+    var flip = flip0(m);
     v.img.setFlipX(flip);
     /* Destello blanco de 80 ms al recibir un golpe */
     if(m.flash > 0 && !v.flashed){ v.img.setTintFill(0xffffff); v.flashed = true; }
@@ -4549,6 +4689,27 @@ function armorPieceCanvas(src, cutX, slot, matKey){
 }
 var ARMOR_PIECE_SETS = { titan:1, titana:1, arcano:1, cazador:1, cazadora:1 };
 var ARMOR_PIECE_ROWS = { casco:0, pechero:1, guantes:2, pantalones:3, botas:4 };
+/* Clase de cada pieza: el Titan solo usa lo del Titan; lo del Arcano o
+   del Cazador lleva su clase en letras rojas y no se lo puede poner. */
+function itemClass(it){
+  if(!it || !it.img) return null;
+  var img = String(it.img);
+  if(img.indexOf("armadura-titan") === 0) return "Titán";
+  if(img.indexOf("armadura-arcano") === 0 || img.indexOf("armadura-arcana") === 0) return "Arcano";
+  if(img.indexOf("armadura-cazador") === 0 || img.indexOf("armadura-cazadora") === 0) return "Cazador";
+  if(img === "alas-demonicas") return "Titán";
+  if(img === "alas-angelicales") return "Arcano";
+  if(img.indexOf("alas-hada") === 0) return "Cazador";
+  return null;
+}
+function classBlocked(it){
+  var c = itemClass(it);
+  return c && c !== "Titán" ? c : null;
+}
+function classBadgeHTML(it){
+  var c = classBlocked(it);
+  return c ? '<span class="class-badge">' + c + '</span>' : "";
+}
 function armorPieceSet(it){
   if(!it || !it.img) return null;
   var k = String(it.img).replace(/^armadura-/, "");
@@ -4565,8 +4726,8 @@ function syncArmorLayer(sc, now, pp, depth, dir8, lift, jumpOff, mounted){
   var texKey = sc.player.texture ? sc.player.texture.key : "";
   var parts = texKey.split("-");
   var prefix = parts[0], anim = parts[1] || "idle", dir = parts[2] || dir8 || "s";
-  var atlasAnim = (prefix === "esp") ? ("esp_" + anim) : anim;
-  var frames = (prefix === "esp" ? ESP_ANIMS[anim] : SHEET_ANIMS[anim]) || 6;
+  var atlasAnim = (prefix === "esp" || prefix === "wep") ? ("esp_" + anim) : anim;
+  var frames = ((prefix === "esp" || prefix === "wep") ? ESP_ANIMS[anim] : SHEET_ANIMS[anim]) || 6;
   var frameIdx = 0;
   try { frameIdx = parseInt(sc.player.frame.name, 10) || 0; } catch(e){}
   if(frameIdx < 0 || frameIdx >= frames) frameIdx = 0;
@@ -4577,12 +4738,16 @@ function syncArmorLayer(sc, now, pp, depth, dir8, lift, jumpOff, mounted){
   ["casco","pechero","guantes","pantalones","botas"].forEach(function(slot){
     var sk = armorPieceSet(S && S.equipment ? S.equipment[slot] : null);
     if(!sk) return;
-    var tag = sk + "|" + dir;
+    var tag = sk;
     if(sc._pzPreload[tag]) return;
     sc._pzPreload[tag] = 1;
-    ["punch","esp_attack","ride","ridepunch","esp_rideattack"].forEach(function(an){
-      var k = "pz-" + sk + "-" + an + "-" + dir;
-      if(!sc.textures.exists(k) && window.__faRepairTex) window.__faRepairTex(k);
+    /* Todas las direcciones de las animaciones clave: al girar o atacar
+       la armadura nunca desaparece esperando que baje el atlas. */
+    ["idle","walk","esp_idle","esp_walk","esp_attack"].forEach(function(an){
+      SHEET_DIRS.forEach(function(dd){
+        var k = "pz-" + sk + "-" + an + "-" + dd;
+        if(!sc.textures.exists(k) && window.__faRepairTex) window.__faRepairTex(k);
+      });
     });
   });
   var order = ["pantalones", "botas", "pechero", "guantes", "casco"];
@@ -4607,6 +4772,34 @@ function syncArmorLayer(sc, now, pp, depth, dir8, lift, jumpOff, mounted){
     img.setDepth(depth + 0.10 + i * 0.01);
     img.setVisible(true);
   }
+}
+/* Sombra con la forma real del sprite (idea del Short de Juan Meron):
+   la silueta se genera UNA vez por textura/fotograma y se guarda como
+   textura; en vivo solo se dibuja aplastada sobre el suelo. Sin calculo
+   por fotograma: rendimiento de telefono intacto. */
+function flip0(m){
+  if(m.img === "lobo") return (m.face || 1) < 0;
+  if(m.img === "duende") return (m.face || 1) > 0;
+  return false;
+}
+function silhouetteTex(sc, texKey, frameName){
+  if(!texKey || !sc.textures.exists(texKey)) return null;
+  var key = "sh-" + texKey + "-" + (frameName === undefined ? "" : frameName);
+  if(sc.textures.exists(key)) return key;
+  try {
+    var tex = sc.textures.get(texKey);
+    var fr = frameName === undefined ? tex.get() : tex.get(frameName);
+    var src = fr.source.image;
+    var cv = document.createElement("canvas");
+    cv.width = Math.max(2, fr.cutWidth); cv.height = Math.max(2, fr.cutHeight);
+    var g = cv.getContext("2d");
+    g.drawImage(src, fr.cutX, fr.cutY, fr.cutWidth, fr.cutHeight, 0, 0, cv.width, cv.height);
+    g.globalCompositeOperation = "source-in";
+    g.fillStyle = "rgba(10,16,8,0.55)";
+    g.fillRect(0, 0, cv.width, cv.height);
+    sc.textures.addCanvas(key, cv);
+    return key;
+  } catch(e){ return null; }
 }
 function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
   var imgs = sc.wpnImgs, glows = sc.wpnGlows;
@@ -4634,13 +4827,25 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
   }
   var offs = HAND_OFF[dir8] || HAND_OFF.s;
   var back = (dir8 === "n" || dir8 === "ne" || dir8 === "no");
+  /* Mano real del fotograma actual (hojas wep): posicion y angulo de la
+     hoja, convertidos del cuadro 192 a la pantalla con la escala y el
+     origen del jugador. Asi el arma va pegada a la mano caminando,
+     atacando, con armadura y volando. */
+  var handPos = null;
+  if(sc.player && sc.player.texture){
+    var tp = sc.player.texture.key.split("-");
+    if(tp[0] === "wep" && HAND_POS[tp[1]] && HAND_POS[tp[1]][tp[2]]){
+      var frIdx = 0;
+      try { frIdx = parseInt(sc.player.frame.name, 10) || 0; } catch(e){}
+      var filas = HAND_POS[tp[1]][tp[2]];
+      handPos = filas[Math.min(frIdx, filas.length - 1)];
+    }
+  }
   if(S && S.punchAnimT > 0 && draws.length) sc.trailT += dt;
   for(var i = 0; i < imgs.length; i++){
     var img = imgs[i], glo = glows[i], dr = draws[i];
     if(!dr){ img.setVisible(false); glo.setVisible(false); continue; }
     var def = WEAPON_BY_KEY[dr.it.wkey];
-    /* El arco de frente o de espaldas se vería de canto (una vara fina):
-       en esas dos direcciones se usa su vista 3/4, donde la curva se lee */
     var texDir = dir8;
     if(dr.it.wtype === "bow"){
       if(dir8 === "s") texDir = "se";
@@ -4651,43 +4856,47 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
     if(!sc.textures.exists(texKey)){ img.setVisible(false); glo.setVisible(false); continue; }
     if(img.texture.key !== texKey) img.setTexture(texKey);
     var o = offs[dr.hand];
-    var disp = 2.15 * def.vlen / def.len;
+    var disp = 1.42 * def.vlen / def.len;
     img.setOrigin(0.5, def.oy);
     img.setDisplaySize(disp, disp);
     var sgn = o[0] >= 0 ? 1 : -1;
-    var baseRot = dr.it.wtype === "staff" ? 0.06 * sgn : dr.it.wtype === "bow" ? 0 : dr.it.wtype === "daggers" ? 0.20 * sgn : 0.18 * sgn;
-    var rot = baseRot;
-    if(S.punchAnimT > 0){
-      var p = 1 - S.punchAnimT / 1.05;
-      /* Tajo completo: el arma barre en arco pegada a la mano, de arriba
-         a abajo cruzando el frente, como un ataque con el arma. */
-      var amp = dr.hand === "R" ? 2.35 : 1.15;
-      rot += -amp * Math.sin(p * Math.PI) * sgn;
-      if(sc.trailT > 0.04 && p > 0.10 && p < 0.90){
-        sc.trailT = 0;
-        var timg = sc.add.image(img.x, img.y, texKey).setOrigin(0.5, def.oy).setDisplaySize(disp, disp)
-          .setRotation(rot).setTint(wpnTrailColor(dr.it.rarity)).setAlpha(0.38)
-          .setBlendMode(Phaser.BlendModes.ADD).setDepth(depth + 0.29).setFlipX(dr.it.wtype === "daggers" && dr.hand === "L");
-        sc.trails.push({ img:timg, t:0, life:0.26 });
+    var px, py, rot;
+    if(handPos){
+      var hi = dr.hand === "R" ? 0 : 3;
+      px = sc.player.x + (handPos[hi] - 96) * sc.player.scaleX;
+      py = sc.player.y + (handPos[hi + 1] - 192 * 0.965) * sc.player.scaleY;
+      if(dr.it.wtype === "staff") rot = 0.06 * sgn;
+      else if(dr.it.wtype === "bow") rot = 0;
+      else rot = (handPos[hi + 2] + 90) * Math.PI / 180;
+    } else {
+      /* Montado (hojas ride de puños): ancla al costado del jinete y
+         barre con el golpe, sin espadas fantasma. */
+      px = pp.x + o[0] * 1.15;
+      py = pp.y + o[1] - lift - jumpOff;
+      rot = (dr.it.wtype === "staff" ? 0.06 : dr.it.wtype === "bow" ? 0 : 0.18) * sgn;
+      if(S.punchAnimT > 0 && dr.it.wtype !== "bow" && dr.it.wtype !== "staff"){
+        var pp2 = 1 - S.punchAnimT / 1.05;
+        rot += -(dr.hand === "R" ? 2.35 : 1.15) * Math.sin(pp2 * Math.PI) * sgn;
+        px += Math.sin(pp2 * Math.PI) * 12 * sgn;
+        py -= Math.sin(pp2 * Math.PI) * 10;
       }
     }
     img.setRotation(rot);
     img.setFlipX(dr.it.wtype === "daggers" && dr.hand === "L");
     img.setTint(wpnTint(dr.it.rarity));
-    var swingX = 0, swingY = 0;
-    if(S.punchAnimT > 0){
-      var sp2 = 1 - S.punchAnimT / 1.05;
-      var arc = Math.sin(sp2 * Math.PI);
-      /* La empuñadura viaja con la mano en el arco del tajo: sale hacia
-         el frente del personaje y vuelve, sin despegarse de la mano. */
-      /* La empuñadura NO viaja lejos de la mano: el tajo es el giro
-         amplio del arma sobre el punto de la mano (HAND_OFF). */
-      swingX = arc * 12 * sgn;
-      swingY = arc * -10;
-    }
-    img.setPosition(pp.x + o[0] + swingX, pp.y + o[1] + swingY - lift - jumpOff);
+    img.setPosition(px, py);
     img.setDepth(back ? depth - 0.12 : depth + 0.3);
     img.setVisible(true);
+    if(S.punchAnimT > 0 && sc.trailT > 0.04){
+      var tp3 = 1 - S.punchAnimT / 1.05;
+      if(tp3 > 0.10 && tp3 < 0.90){
+        sc.trailT = 0;
+        var timg = sc.add.image(px, py, texKey).setOrigin(0.5, def.oy).setDisplaySize(disp, disp)
+          .setRotation(rot).setTint(wpnTrailColor(dr.it.rarity)).setAlpha(0.38)
+          .setBlendMode(Phaser.BlendModes.ADD).setDepth(depth + 0.29).setFlipX(dr.it.wtype === "daggers" && dr.hand === "L");
+        sc.trails.push({ img:timg, t:0, life:0.26 });
+      }
+    }
     if(dr.it.rarity === "superior"){
       glo.setVisible(true);
       glo.setPosition(img.x, img.y - disp * 0.18);
@@ -5079,22 +5288,44 @@ $("btn-mount-toggle").addEventListener("click", toggleMount);
   var dirs = ["s","so","o","no","n","ne","e","se"], di = 0, frame = 0, dragX = null;
   var photo = document.getElementById("doll-photo"), img = document.getElementById("doll-img");
   if(!photo || !img) return;
+  var shownDi = -1;
+  function urlsFor(d){
+    var urls = ["assets/characters/titan/titan_idle_" + d + ".png"];
+    photo.querySelectorAll(".doll-armor").forEach(function(el){
+      var slot = el.getAttribute("data-armor");
+      var it = (window.__faState && S && S.equipment) ? S.equipment[slot] : null;
+      var setKey = (typeof armorPieceSet === "function") ? armorPieceSet(it) : null;
+      if(setKey) urls.push("assets/characters/piezas-" + setKey + "/idle_" + d + ".webp");
+    });
+    return urls;
+  }
+  function preloadAll(){
+    if(!window.__faDollCache) window.__faDollCache = {};
+    dirs.forEach(function(d){
+      urlsFor(d).forEach(function(u){
+        if(!window.__faDollCache[u]){
+          var im = new Image();
+          im.onload = function(){ if(equipOpen) paint(); };
+          im.src = u;
+          window.__faDollCache[u] = im;
+        }
+      });
+    });
+  }
   function paint(){
-    img.src = "assets/characters/titan/titan_idle_" + dirs[di] + ".png";
+    preloadAll();
+    var d = dirs[di];
+    /* La transicion de giro espera a que cuerpo y armadura de la nueva
+       direccion hayan cargado: nunca se ve una hoja mal ubicada. */
+    var ready = urlsFor(d).every(function(u){
+      var im = window.__faDollCache[u];
+      return im && im.complete && im.naturalWidth > 0;
+    });
+    if(!ready && shownDi >= 0) d = dirs[shownDi];
+    else shownDi = di;
+    img.src = "assets/characters/titan/titan_idle_" + d + ".png";
     img.style.objectPosition = (-frame * 192) + "px 0";
     img.style.transform = "translateX(-50%) scale(0.42)";
-    /* Armadura puesta también en el Titán central: misma generación
-       desde su sprite, calca su posición y giro al rotarlo */
-    var d = dirs[di];
-    if(!window.__faDollImgs) window.__faDollImgs = {};
-    if(!window.__faDollCache) window.__faDollCache = {};
-    var sheet = window.__faDollImgs[d];
-    if(!sheet){
-      sheet = new Image();
-      sheet.onload = function(){ if(equipOpen) paint(); };
-      sheet.src = "assets/characters/titan/titan_idle_" + d + ".png";
-      window.__faDollImgs[d] = sheet;
-    }
     photo.querySelectorAll(".doll-armor").forEach(function(el){
       var slot = el.getAttribute("data-armor");
       var it = (window.__faState && S && S.equipment) ? S.equipment[slot] : null;
