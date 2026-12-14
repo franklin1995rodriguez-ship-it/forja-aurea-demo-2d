@@ -4938,68 +4938,122 @@ $("fn-pk").addEventListener("click", function(){
     : "🕊️ <b>Modo PK desactivado.</b> Nadie puede atacarte y tú no atacas a otros jugadores.");
   log(S.pkMode ? "Modo PK activado." : "Modo PK desactivado.", "gold");
 });
-/* Arena: mundo de combate por equipos contra rivales de la máquina */
+/* Arena: combate por equipos contra rivales de la máquina (el centro
+   del juego: tu equipo de 3 contra otro equipo, racha y recompensas) */
 var arenaState = null;
 function arenaRender(msg){
   var a = arenaState;
-  function bar(n,hp,max,color){ var p=Math.max(0,Math.round(100*hp/max));
-    return n+" <span style='display:inline-block;width:130px;height:11px;background:#333;border-radius:6px;vertical-align:middle;'><i style='display:block;height:100%;width:"+p+"%;background:"+color+";border-radius:6px;'></i></span> "+Math.max(0,Math.ceil(hp))+"/"+max+"<br>"; }
-  var html = "<div style='text-align:center;font-size:17px;'>🏟️ <b>ARENA — Combate de clanes</b></div>" +
-    "" +
-    "<b style='color:#7dd3fc;'>Tu equipo</b><br>" +
-    a.allies.map(function(u){return bar(u.name,u.hp,u.max,"#38bdf8");}).join("") +
-    "<br><b style='color:#f87171;'>Equipo rival</b><br>" +
-    a.foes.map(function(u){return bar(u.name,u.hp,u.max,"#ef4444");}).join("") +
-    "<p id='arena-msg'>" + (msg||"") + "</p>";
-  if(a.over){
-    html += "<button id='arena-again' type='button' style='background:#c9a227;border:none;border-radius:9px;padding:11px 18px;font-size:16px;font-weight:800;margin-right:8px;'>Pelear otra vez</button>";
-  } else {
-    html += "<button id='arena-atk' type='button' style='background:#c9a227;border:none;border-radius:9px;padding:11px 18px;font-size:16px;font-weight:800;margin-right:8px;'>⚔️ Atacar</button>" +
-            "<button id='arena-skill' type='button' style='background:#3a5a8c;color:#fff;border:1px solid #c9a227;border-radius:9px;padding:11px 18px;font-size:16px;margin-right:8px;'>💥 Golpe demoledor</button>";
+  function bar(u,color,idx){
+    var p=Math.max(0,Math.round(100*u.hp/u.max));
+    var dead = u.hp<=0;
+    var name = dead ? ("<s>"+u.name+"</s> 💀") : u.name;
+    if(idx!==undefined && !dead && !a.over)
+      name = "<button type='button' class='arena-target' data-foe='"+idx+"' style='background:"+
+        (a.target===idx?"#7c2d12":"#22385e")+";color:#fff;border:1px solid "+
+        (a.target===idx?"#ffd94d":"#5b7ba6")+";border-radius:7px;padding:2px 8px;font-size:14px;'>"+
+        (a.target===idx?"🎯 ":"")+u.name+"</button>";
+    return name+" <span style='display:inline-block;width:82px;height:10px;background:#333;border-radius:6px;vertical-align:middle;'><i style='display:block;height:100%;width:"+p+"%;background:"+color+";border-radius:6px;'></i></span> "+Math.max(0,Math.ceil(u.hp))+"/"+u.max+"<br>";
   }
-  html += "<button id='arena-exit' type='button' style='background:#22385e;color:#fff;border:1px solid #5b7ba6;border-radius:9px;padding:11px 18px;font-size:16px;'>Salir de la Arena</button>";
+  var html = "<div style='text-align:center;font-size:17px;'>🏟️ <b>ARENA — Equipos 3 contra 3</b></div>" +
+    "<div style='text-align:center;font-size:13px;color:#cbd5e1;'>Turno "+a.turn+" · Racha de victorias: <b style='color:#ffd94d;'>"+(S.arenaStreak||0)+"</b> · Victorias: "+(S.arenaWins||0)+" · Derrotas: "+(S.arenaLosses||0)+"</div>" +
+    "<div style='display:flex;gap:14px;font-size:13px;line-height:1.5;'>" +
+    "<div style='flex:1;'><b style='color:#7dd3fc;'>Tu equipo</b><br>" +
+    a.allies.map(function(u){return bar(u,"#38bdf8");}).join("") + "</div>" +
+    "<div style='flex:1;'><b style='color:#f87171;'>Equipo rival</b> <span style='font-size:11px;color:#cbd5e1;'>(toca para enfocar)</span><br>" +
+    a.foes.map(function(u,i){return bar(u,"#ef4444",i);}).join("") + "</div></div>" +
+    "<p id='arena-msg' style='font-size:13px;line-height:1.4;max-height:50px;overflow-y:auto;margin:6px 0;'>" + (msg||"") + "</p>";
+  if(a.over){
+    html += "<button id='arena-again' type='button' style='background:#c9a227;border:none;border-radius:9px;padding:8px 14px;font-size:15px;font-weight:800;margin-right:8px;'>Pelear otra vez</button>";
+  } else {
+    html += "<button id='arena-atk' type='button' style='background:#c9a227;border:none;border-radius:9px;padding:8px 13px;font-size:15px;font-weight:800;margin:0 6px 6px 0;'>⚔️ Atacar</button>" +
+      "<button id='arena-skill' type='button' "+(a.skillCd>0?"disabled":"")+" style='background:"+(a.skillCd>0?"#334155":"#3a5a8c")+";color:#fff;border:1px solid #c9a227;border-radius:9px;padding:8px 11px;font-size:14px;margin:0 6px 6px 0;'>💥 Golpe demoledor"+(a.skillCd>0?" ("+a.skillCd+")":"")+"</button>" +
+      "<button id='arena-def' type='button' style='background:#14532d;color:#fff;border:1px solid #4ade80;border-radius:9px;padding:8px 11px;font-size:14px;margin:0 6px 6px 0;'>🛡️ Defender</button>" +
+      "<button id='arena-pot' type='button' "+(S.potions>0?"":"disabled")+" style='background:"+(S.potions>0?"#7f1d1d":"#334155")+";color:#fff;border:1px solid #f87171;border-radius:9px;padding:8px 11px;font-size:14px;margin:0 6px 6px 0;'>🧪 Poción ("+S.potions+")</button>";
+  }
+  html += "<button id='arena-exit' type='button' style='background:#22385e;color:#fff;border:1px solid #5b7ba6;border-radius:9px;padding:11px 16px;font-size:15px;'>Salir</button>";
   window.__fnShow("Arena", html);
-  var atk=$("arena-atk"), sk=$("arena-skill"), ex=$("arena-exit"), ag=$("arena-again");
-  if(atk) atk.addEventListener("click", function(){ arenaTurn(1); });
-  if(sk) sk.addEventListener("click", function(){ arenaTurn(1.9); });
+  var atk=$("arena-atk"), sk=$("arena-skill"), df=$("arena-def"), pot=$("arena-pot"),
+      ex=$("arena-exit"), ag=$("arena-again");
+  if(atk) atk.addEventListener("click", function(){ arenaTurn("atk"); });
+  if(sk) sk.addEventListener("click", function(){ arenaTurn("skill"); });
+  if(df) df.addEventListener("click", function(){ arenaTurn("def"); });
+  if(pot) pot.addEventListener("click", function(){ arenaTurn("pot"); });
   if(ex) ex.addEventListener("click", function(){ window.__fnHide(); log("Saliste de la Arena. De vuelta a " + curWorld().name + ".", "gold"); });
   if(ag) ag.addEventListener("click", function(){ arenaStart(); });
+  document.querySelectorAll(".arena-target").forEach(function(b){
+    b.addEventListener("click", function(){
+      arenaState.target = parseInt(b.getAttribute("data-foe"),10);
+      arenaRender("🎯 Objetivo: <b>"+arenaState.foes[arenaState.target].name+"</b>. Tu equipo concentrará el fuego en él.");
+    });
+  });
 }
 function arenaStart(){
   var base = Math.max(120, S.maxHp);
-  arenaState = { over:false,
+  var streak = S.arenaStreak || 0;
+  var foeScale = 1 + Math.min(streak,10) * 0.07; /* la racha endurece rivales */
+  function foe(name,hpF,atkF){ return {name:name,hp:Math.round(base*hpF*foeScale),max:Math.round(base*hpF*foeScale),atk:Math.round(atkTotal()*atkF*foeScale)}; }
+  arenaState = { over:false, turn:1, target:0, skillCd:0,
     allies:[{name:"Titán (tú)",hp:base,max:base,atk:atkTotal()},
             {name:"Compañero Arcano",hp:Math.round(base*.8),max:Math.round(base*.8),atk:Math.round(atkTotal()*.8)},
             {name:"Compañera Cazadora",hp:Math.round(base*.75),max:Math.round(base*.75),atk:Math.round(atkTotal()*.9)}],
-    foes:[{name:"Rival Titán",hp:Math.round(base*1.05),max:Math.round(base*1.05),atk:Math.round(atkTotal()*.75)},
-          {name:"Rival Arcana",hp:Math.round(base*.8),max:Math.round(base*.8),atk:Math.round(atkTotal()*.7)},
-          {name:"Rival Cazador",hp:Math.round(base*.8),max:Math.round(base*.8),atk:Math.round(atkTotal()*.8)}] };
-  arenaRender("¡Que empiece el combate! Pulsa «Atacar».");
+    foes:[foe("Rival Titán",1.05,.75), foe("Rival Arcana",.8,.7), foe("Rival Cazador",.8,.8)] };
+  arenaRender("¡Que empiece el combate! Elige objetivo y pulsa «Atacar»." +
+    (streak>0 ? " Racha de "+streak+": los rivales vienen más fuertes y la recompensa es mayor." : ""));
 }
-function arenaTurn(mult){
+function arenaTurn(action){
   var a=arenaState; if(!a||a.over) return;
-  var msgs=[];
+  var msgs=[], defending=false;
+  if(action==="skill" && a.skillCd>0) return;
+  if(action==="pot" && S.potions<=0) return;
+  /* --- tu equipo --- */
   a.allies.forEach(function(u,i){
     if(u.hp<=0) return;
-    var t=a.foes.find(function(f){return f.hp>0;}); if(!t) return;
-    var dmg=Math.round(u.atk*(i===0?mult:1)*rnd(.85,1.15));
-    t.hp-=dmg; msgs.push(u.name+" golpea a "+t.name+" por "+dmg+".");
+    if(i===0 && action==="def"){ defending=true; msgs.push("🛡️ Te defiendes: tu equipo recibe la mitad de daño este turno."); return; }
+    if(i===0 && action==="pot"){
+      S.potions--; var heal=Math.round(u.max*0.35);
+      u.hp=Math.min(u.max,u.hp+heal);
+      msgs.push("🧪 Usas una Poción Roja y recuperas "+heal+" de vida."); return;
+    }
+    var t=(a.foes[a.target] && a.foes[a.target].hp>0) ? a.foes[a.target]
+          : a.foes.find(function(f){return f.hp>0;});
+    if(!t) return;
+    var mult=(i===0 && action==="skill") ? 1.9 : 1;
+    var crit=Math.random()<0.12;
+    var dmg=Math.round(u.atk*mult*rnd(.85,1.15)*(crit?1.6:1));
+    t.hp-=dmg;
+    msgs.push(u.name+(mult>1?" usa 💥 Golpe demoledor contra ":" golpea a ")+t.name+" por "+dmg+(crit?" <b style='color:#ffd94d;'>¡CRÍTICO!</b>":"")+".");
+    if(t.hp<=0) msgs.push("💀 "+t.name+" cayó.");
   });
+  if(action==="skill") a.skillCd=3; else if(a.skillCd>0) a.skillCd--;
   if(!a.foes.some(function(f){return f.hp>0;})){
-    a.over=true; S.gold+=150; renderHUD();
-    arenaRender(msgs.join(" ")+"<br><b style='color:#ffd94d;'>🏆 ¡VICTORIA! Tu equipo ganó la Arena. +150 de oro.</b>"); return;
+    a.over=true;
+    S.arenaWins=(S.arenaWins||0)+1; S.arenaStreak=(S.arenaStreak||0)+1;
+    var gold=120+40*(S.arenaStreak-1), xp=60+20*(S.arenaStreak-1);
+    gainGold(gold); gainXp(xp); renderHUD();
+    arenaRender(msgs.join("<br>")+"<br><b style='color:#ffd94d;'>🏆 ¡VICTORIA! Tu equipo ganó la Arena. +"+gold+" de oro y +"+xp+" de experiencia. Racha: "+S.arenaStreak+".</b>");
+    return;
   }
+  /* --- equipo rival: a veces remata al aliado más débil --- */
   a.foes.forEach(function(u){
     if(u.hp<=0) return;
-    var t=a.allies.find(function(f){return f.hp>0;}); if(!t) return;
-    var dmg=Math.round(u.atk*rnd(.8,1.1));
-    t.hp-=dmg; msgs.push(u.name+" golpea a "+t.name+" por "+dmg+".");
+    var alive=a.allies.filter(function(f){return f.hp>0;});
+    if(!alive.length) return;
+    var t=(Math.random()<0.45)
+      ? alive.reduce(function(w,f){return f.hp<w.hp?f:w;},alive[0])
+      : alive[Math.floor(Math.random()*alive.length)];
+    var crit=Math.random()<0.10;
+    var dmg=Math.round(u.atk*rnd(.8,1.1)*(crit?1.6:1)*(defending?0.5:1));
+    t.hp-=dmg;
+    msgs.push(u.name+" golpea a "+t.name+" por "+dmg+(crit?" <b style='color:#f87171;'>¡CRÍTICO!</b>":"")+".");
+    if(t.hp<=0) msgs.push("💀 "+t.name+" cayó.");
   });
   if(!a.allies.some(function(f){return f.hp>0;})){
-    a.over=true;
-    arenaRender(msgs.join(" ")+"<br><b style='color:#f87171;'>Tu equipo cayó. Sube de nivel, equipa mejor y vuelve a la Arena.</b>"); return;
+    a.over=true; S.arenaLosses=(S.arenaLosses||0)+1; S.arenaStreak=0;
+    arenaRender(msgs.join("<br>")+"<br><b style='color:#f87171;'>Tu equipo cayó y la racha se reinicia. Sube de nivel, equipa mejor y vuelve a la Arena.</b>");
+    return;
   }
-  arenaRender(msgs.join(" "));
+  a.turn++;
+  arenaRender(msgs.join("<br>"));
 }
 $("fn-arena").addEventListener("click", function(){
   if(!started || !S) return;
