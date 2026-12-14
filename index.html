@@ -232,7 +232,7 @@ document.addEventListener("DOMContentLoaded", function(){
   }
   .fn-btn:active{ transform:translateY(1px); }
   .fn-btn:focus-visible, .fslot:focus-visible{ outline:2px solid var(--gold); outline-offset:1px; }
-  .eye-btn{ position:absolute; left:10px; top:74px; z-index:9; width:46px; height:46px;
+  .eye-btn{ position:absolute; left:10px; top:74px; z-index:30; width:52px; height:52px; pointer-events:auto; touch-action:manipulation;
     display:flex; align-items:center; justify-content:center; cursor:pointer;
     color:#ffe9a8; border-radius:12px; padding:9px; }
   .eye-btn svg{ width:100%; height:100%; display:block; }
@@ -1776,6 +1776,7 @@ function makeItem(slotKey, tierBase){
   else if(slotKey === "zarcillos"){ atk = Math.round((1 + nameIdx * 0.6) * rar.mult); hp = Math.round((3 + nameIdx + tierBase) * rar.mult); }
   else { def = Math.round((2 + tierBase + nameIdx) * rar.mult); hp = Math.round((6 + tierBase * 3 + nameIdx * 2) * rar.mult); }
   var plus = clamp(nameIdx + rarIdx * 2 + irnd(0, 2) + (tierBase >= 3 ? 1 : 0), 0, 12);
+  if(["casco","pechero","guantes","pantalones","botas","escudo"].indexOf(slotKey) >= 0) plus = 1;
   return { id:++itemSeq, slot:slotKey, name:ITEM_NAMES[slotKey][nameIdx], rarity:rar.key, rarityLabel:rar.label, req:req, atk:atk, def:def, hp:hp, plus:plus, sockets:rollSockets() };
 }
 function starterItem(slotKey, name, atk, def, hp, plus){
@@ -1879,7 +1880,8 @@ function armorSetName(def){
 }
 function makeArmorPart(def, part){
   var it = starterItem(part.slot, part.label + " " + (def.name.indexOf("de la") >= 0 ? "de la " : "del ") + armorSetName(def),
-    Math.round(def.atk * part.atkF), Math.round(def.def * part.defF), Math.round(def.hp * part.hpF), def.req);
+    Math.round(def.atk * part.atkF), Math.round(def.def * part.defF), Math.round(def.hp * part.hpF), 1);
+  it.req = def.req;
   var rar = RARITIES.filter(function(r){ return r.key === def.rarity; })[0] || RARITIES[0];
   it.rarity = rar.key; it.rarityLabel = rar.label;
   it.sockets = rollSockets();
@@ -1982,23 +1984,26 @@ function grantSwordsOnce(){
   log("¡Llegaron dos Espadas de Rayo y 10 Piedras de Rayo a tu baúl! Abre «Objetos», elige una espada y pulsa «Equipar» — o arrástrala a su casilla — y el Titán peleará con las espadas en la mano. Con las Piedras de Rayo las subes de nivel y ves crecer su brillo.", "gold");
 }
 function starterEquipment(){
+  /* Regla de inicio: sin alas, sin armadura y sin armas — solo el short,
+     a punos. Todo se gana/equipa despues desde el baul. */
   return {
-    casco: starterItem("casco", "Casco de Cuero", 0, 2, 6, 1),
-    pechero: starterItem("pechero", "Pechero de Cuero", 0, 3, 10, 2),
-    guantes: starterItem("guantes", "Guantes de Cuero", 1, 1, 4, 1),
-    pantalones: starterItem("pantalones", "Pantalones de Cuero", 0, 2, 8, 1),
-    botas: starterItem("botas", "Botas de Cuero", 0, 1, 4, 1),
-    arco: null,
-    flechas: null,
-    anillo1: starterItem("anillo", "Anillo de Cobre", 1, 0, 2, 1),
-    anillo2: null,
-    collar: starterItem("collar", "Collar de Cuentas", 0, 0, 4, 1),
-    zarcillos: starterItem("zarcillos", "Zarcillos de Cobre", 1, 0, 2, 1),
-    espada1: null,
-    espada2: null,
-    armadura: null,
-    alas: null
+    casco: null, pechero: null, guantes: null, pantalones: null, botas: null,
+    arco: null, flechas: null, anillo1: null, anillo2: null,
+    collar: null, zarcillos: null, espada1: null, espada2: null,
+    armadura: null, alas: null
   };
+}
+function starterChest(){
+  return [
+    starterItem("casco", "Casco de Cuero", 0, 2, 6, 1),
+    starterItem("pechero", "Pechero de Cuero", 0, 3, 10, 1),
+    starterItem("guantes", "Guantes de Cuero", 1, 1, 4, 1),
+    starterItem("pantalones", "Pantalones de Cuero", 0, 2, 8, 1),
+    starterItem("botas", "Botas de Cuero", 0, 1, 4, 1),
+    starterItem("anillo", "Anillo de Cobre", 1, 0, 2, 1),
+    starterItem("collar", "Collar de Cuentas", 0, 0, 4, 1),
+    starterItem("zarcillos", "Zarcillos de Cobre", 1, 0, 2, 1)
+  ];
 }
 function equipTotals(){
   var t = { atk:0, def:0, hp:0 };
@@ -2201,6 +2206,7 @@ function itemIconHTML(it, slotKey){
   if(typeKey === "alas") return '<span class="item-icon' + ghost + '"><img class="wicon" src="assets/equipment/alas-demonicas_s.png" alt=""></span>';
   if(typeKey === "montura") return '<span class="item-icon' + ghost + '"><img class="wicon" src="assets/mounts/corcel_e.png" alt=""></span>';
   var partDef = ARMOR_PARTS.filter(function(pp){ return pp.slot === typeKey; })[0];
+  if(partDef && it) return '<span class="item-icon"><img class="wicon piece" src="assets/equipment/piezas/' + genericMaterial(it) + '-' + typeKey + '.png" alt="' + it.name + '"></span>';
   if(partDef) return '<span class="item-icon' + ghost + '"><img class="wicon piece" src="assets/equipment/piezas/titan-' + typeKey + '.png" alt=""></span>';
   var artItem = it || { name: typeKey === "espada" ? "Espada de Rayo" : "Pieza Dorada" };
   return '<span class="item-icon' + ghost + '">' + itemIconSVG(artItem, typeKey) + '</span>';
@@ -2241,7 +2247,7 @@ function renderEquipActions(){
   var info = "", showEq = false, showUn = false, eqDisabled = false, showUp = false, upDisabled = false, upText = "";
   if(sel){
     var it = sel.item;
-    info = "<b>" + it.name + (it.plus ? " +" + it.plus : "") + "</b> · " + SLOT_LABELS[sel.where === "slot" ? sel.key : it.slot] + " · " + it.rarityLabel + (classBlocked(it) ? ' · <span class="class-red">' + classBlocked(it) + "</span>" : "") + "<br>" + itemStatsLine(it) + " · Pide nivel " + it.req;
+    info = "<b>" + it.name + (it.plus ? " +" + it.plus : "") + "</b> · " + SLOT_LABELS[sel.where === "slot" ? sel.key : it.slot] + " · " + it.rarityLabel + (itemClass(it) ? ' · <span class="class-red">' + itemClass(it) + "</span>" : "") + "<br>" + itemStatsLine(it) + " · Pide nivel " + it.req;
     if(isSword(it)){
       var idx = swordStepIdx(it);
       info += "<br>Nivel de la espada: <b>+" + SWORD_STEPS[idx] + "</b>" + (idx < SWORD_STEPS.length - 1 ? (" · Una Piedra de Rayo la lleva a <b>+" + SWORD_STEPS[idx + 1] + "</b> y su brillo crece") : " · Está al máximo (+100): remolino de rayos");
@@ -2267,7 +2273,7 @@ function renderEquipActions(){
       var bar = document.createElement("div");
       bar.className = "ea-pop";
       bar.innerHTML = '<span class="ea-inline-info"><b>' + it.name + (it.plus ? " +" + it.plus : "") + "</b> · " +
-        (classBlocked(it) ? '<span class="class-red">' + classBlocked(it) + "</span> · " : "") +
+        (itemClass(it) ? '<span class="class-red">' + itemClass(it) + "</span> · " : "") +
         itemStatsLine(it) + " · Pide nivel " + it.req + "</span>" +
         (showEq ? '<button type="button" class="go ea-equip"' + (eqDisabled ? " disabled" : "") + ">Equipar</button>" : "") +
         (showUn ? '<button type="button" class="go ea-unequip">Desequipar</button>' : "") +
@@ -2630,7 +2636,7 @@ function init(){
     level:5, xp:0, gold:0, diamonds:0, rayoStones:0, potions:3,
     tx:null, ty:null, target:null, punchT:0, skillCd:0, skillQueued:false,
     multiCd:0, multiQueued:false,
-    equipment: starterEquipment(), chest: [],
+    equipment: starterEquipment(), chest: starterChest(),
     gemBag: [makeGem("fuego"), makeGem("hielo")],
     face:1, up:false, moving:false, dead:false, deadT:0,
     walkPhase:0, dustT:0, hurtT:0, punchAnimT:0, dir8:"s",
@@ -3484,7 +3490,7 @@ var BootScene = {
     /* Atlas por pieza de cada set (casco/pechero/guantes/pantalones/
        botas recortados de su render 3D): NO se cargan al arrancar, se
        piden solo cuando una pieza de ese set está equipada. */
-    ["titan","titana","arcano","cazador","cazadora"].forEach(function(setKey){
+    ["titan","titana","arcano","arcana","cazador","cazadora","cuero","hierro"].forEach(function(setKey){
       anims.concat(eanims.map(function(a){ return "esp_" + a; })).forEach(function(an){
         for(var pdi = 0; pdi < SHEET_DIRS.length; pdi++){
           var pkey = "pz-" + setKey + "-" + an + "-" + SHEET_DIRS[pdi];
@@ -3536,6 +3542,9 @@ var BootScene = {
         var mu = "assets/mounts/" + mid + "_" + d + ".png";
         reg(mk, "image", mu);
         sc.load.image(mk, mu);
+        /* Ciclo de pasos al trote (8 fotogramas): se pide al montar */
+        reg("mntw-" + mid + "-" + d, "sheet",
+            "assets/mounts/" + mid + "_walk_" + d + ".webp", true);
       });
     });
     /* Armas con diseño real: un render por dirección (256×256) */
@@ -3917,9 +3926,11 @@ var BootScene = {
        Dagas ocupan las dos manos) + su brillo si son superiores */
     sc.wpnImgs = [];
     sc.wpnGlows = [];
+    sc.fistImgs = [];
     for(var wi = 0; wi < 4; wi++){
       sc.wpnGlows.push(sc.add.image(0, 0, "glow").setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
       sc.wpnImgs.push(sc.add.image(0, 0, "wpn-martillo-s").setVisible(false));
+      sc.fistImgs.push(sc.add.image(0, 0, "wpn-martillo-s").setVisible(false));
     }
     sc.trails = [];
     sc.trailT = 0;
@@ -3951,7 +3962,7 @@ var BootScene = {
       { zoom:0.155,ox:0,   oy:0,   lx:0.08, ly:0.08 },  /* cenital tipo mapa */
       { zoom:0.92, ox:0,   oy:26,  lx:0.07, ly:0.30 }   /* lateral de perfil */
     ];
-    var camView = 2;
+    var camView = 2; try { var _cv = parseInt(localStorage.getItem('fa-cam-view'), 10); if(_cv >= 0 && _cv < 7) camView = _cv; } catch(e){}
     window.__faCamZoomTarget = CAM_VIEWS[camView].zoom;
     window.__faCamView = function(){ return camView; };
     function applyCamView(){
@@ -3964,11 +3975,21 @@ var BootScene = {
     var eyeBtn = document.getElementById("btn-eye");
     if(eyeBtn && !eyeBtn.__faBound){
       eyeBtn.__faBound = true;
-      eyeBtn.addEventListener("click", function(){
+      var eyeTap = function(ev){
+        if(ev){ ev.preventDefault(); ev.stopPropagation(); }
         camView = (camView + 1) % CAM_VIEWS.length;
+        try { localStorage.setItem('fa-cam-view', String(camView)); } catch(e){}
         applyCamView();
+      };
+      eyeBtn.addEventListener("touchend", eyeTap, { passive:false });
+      eyeBtn.addEventListener("click", function(ev){
+        /* el click tras un touchend ya cambió la vista: no duplicar */
+        if(eyeBtn.__faTouchAt && Date.now() - eyeBtn.__faTouchAt < 600) return;
+        eyeTap(ev);
       });
+      eyeBtn.addEventListener("touchend", function(){ eyeBtn.__faTouchAt = Date.now(); }, { passive:true });
     }
+    applyCamView();
     /* Zoom libre con dos dedos (pinch) sobre el mundo */
     var pinch = { d:0 };
     var holder = document.getElementById("game-holder");
@@ -4263,11 +4284,31 @@ function syncVisuals(sc, now, dt){
       window.__faSparks(S.x + rnd(-26, 26), S.y - rnd(50, 140), [0x4ade80, 0xbbf7d0, 0xffffff], 3, 80, -50, 130);
     }
   }
-  /* --- Montura: un cuadro por dirección; balanceo leve al moverse --- */
+  /* --- Montura: quieta de pie; al moverse DA PASOS (ciclo de trote de
+     8 fotogramas, patas en pares diagonales) y el jinete va sentado --- */
   if(sc.mountImg){
     var mtex = mounted ? ("mnt-" + S.mounted + "-" + dir8) : "";
+    var mwalk = mounted ? ("mntw-" + S.mounted + "-" + dir8) : "";
+    if(mounted && window.__faRepairTex){
+      if(!sc._mntPreload) sc._mntPreload = {};
+      if(sc._mntPreload[S.mounted] !== 1){
+        sc._mntPreload[S.mounted] = 1;
+        SHEET_DIRS.forEach(function(dd){
+          var wk = "mntw-" + S.mounted + "-" + dd;
+          if(!sc.textures.exists(wk)) window.__faRepairTex(wk);
+        });
+      }
+    }
+    var stepping = mounted && S.moving && !S.dead && sc.textures.exists(mwalk);
+    var mframe = stepping ? (Math.floor(now / 115) % 8) : -1;
+    window.__faMountFrame = mframe;
     if(mounted && sc.textures.exists(mtex)){
-      if(sc.curMountKey !== mtex){ sc.curMountKey = mtex; sc.mountImg.setTexture(mtex); }
+      var wantKey = stepping ? mwalk : mtex;
+      if(sc.curMountKey !== wantKey || sc.curMountFrame !== mframe){
+        sc.curMountKey = wantKey; sc.curMountFrame = mframe;
+        if(stepping) sc.mountImg.setTexture(mwalk, mframe);
+        else sc.mountImg.setTexture(mtex);
+      }
       /* Pasos al trote: balanceo, cabeceo y vaivén del cuerpo en cada
          zancada, con polvo bajo las patas. */
       var mbob = trot * 5;
@@ -4284,7 +4325,7 @@ function syncVisuals(sc, now, dt){
         }
       }
       sc.mountImg.setDepth(depth - 0.25);
-      var mshK = silhouetteTex(sc, mtex);
+      var mshK = stepping ? silhouetteTex(sc, mwalk, mframe) : silhouetteTex(sc, mtex);
       if(mshK && sc.mountShadow.texture.key !== mshK) sc.mountShadow.setTexture(mshK);
       sc.mountShadow.setOrigin(0.5, 1);
       sc.mountShadow.setDisplaySize(MOUNT_FRAME_PX * 0.96, MOUNT_FRAME_PX * 0.40);
@@ -4687,12 +4728,22 @@ function armorPieceCanvas(src, cutX, slot, matKey){
   cx.putImageData(out, 0, 0);
   return cv;
 }
-var ARMOR_PIECE_SETS = { titan:1, titana:1, arcano:1, cazador:1, cazadora:1 };
+var ARMOR_PIECE_SETS = { titan:1, titana:1, arcano:1, arcana:1, cazador:1, cazadora:1, cuero:1, hierro:1 };
 var ARMOR_PIECE_ROWS = { casco:0, pechero:1, guantes:2, pantalones:3, botas:4 };
 /* Clase de cada pieza: el Titan solo usa lo del Titan; lo del Arcano o
    del Cazador lleva su clase en letras rojas y no se lo puede poner. */
 function itemClass(it){
-  if(!it || !it.img) return null;
+  if(!it) return null;
+  /* Armas de clase: cetros del Arcano, arcos del Cazador, armas del
+     Titan (martillo/mazo/hoz/hacha/dagas y la Espada de Rayo). Las
+     armas genericas sin diseno de clase quedan libres. */
+  if(it.wkey){
+    if(it.wtype === "staff") return "Arcano";
+    if(it.wtype === "bow") return "Cazador";
+    return "Titán";
+  }
+  if(it.slot === "espada") return "Titán";
+  if(!it.img) return null;
   var img = String(it.img);
   if(img.indexOf("armadura-titan") === 0) return "Titán";
   if(img.indexOf("armadura-arcano") === 0 || img.indexOf("armadura-arcana") === 0) return "Arcano";
@@ -4707,13 +4758,21 @@ function classBlocked(it){
   return c && c !== "Titán" ? c : null;
 }
 function classBadgeHTML(it){
-  var c = classBlocked(it);
+  var c = itemClass(it);
   return c ? '<span class="class-badge">' + c + '</span>' : "";
 }
+function genericMaterial(it){
+  return /Hierro|Reforzad|Escamas|Áure/.test(it && it.name || "") ? "hierro" : "cuero";
+}
 function armorPieceSet(it){
-  if(!it || !it.img) return null;
-  var k = String(it.img).replace(/^armadura-/, "");
-  return ARMOR_PIECE_SETS[k] ? k : null;
+  if(!it) return null;
+  if(it.img){
+    var k = String(it.img).replace(/^armadura-/, "");
+    return ARMOR_PIECE_SETS[k] ? k : null;
+  }
+  /* Pieza generica de cuero/hierro: se ve puesta, pieza por pieza */
+  if(ARMOR_PIECE_ROWS[it.slot] !== undefined) return genericMaterial(it);
+  return null;
 }
 function armorSheetOn(){ return false; } /* v23: ya no hay hoja de set completo */
 /* Armadura EXACTA por piezas: el cuerpo es el Titán base y cada pieza
@@ -4801,6 +4860,47 @@ function silhouetteTex(sc, texKey, frameName){
     return key;
   } catch(e){ return null; }
 }
+function fistTex(sc, hand, handPos){
+  /* Puño cerrado sobre el mango: recorte 36x36 del fotograma real
+     centrado en la mano (guante de la armadura si lo lleva puesto).
+     Se genera una vez por fotograma/mano y se guarda como textura. */
+  if(!sc.player || !sc.player.texture || !handPos) return null;
+  var hi = hand === "R" ? 0 : 3;
+  var srcTex = sc.player.texture, srcFrame = sc.player.frame;
+  var gset = (typeof armorPieceSet === "function" && S && S.equipment)
+    ? armorPieceSet(S.equipment.guantes) : null;
+  if(gset){
+    var tp = sc.player.texture.key.split("-");
+    var atlasAnim = (tp[0] === "esp" || tp[0] === "wep") ? ("esp_" + tp[1]) : tp[1];
+    var frames = ((tp[0] === "esp" || tp[0] === "wep") ? ESP_ANIMS[tp[1]] : SHEET_ANIMS[tp[1]]) || 6;
+    var frIdx = 0;
+    try { frIdx = parseInt(sc.player.frame.name, 10) || 0; } catch(e){}
+    var gk = "pz-" + gset + "-" + atlasAnim + "-" + tp[2];
+    if(sc.textures.exists(gk)){
+      srcTex = sc.textures.get(gk);
+      srcFrame = srcTex.get(ARMOR_PIECE_ROWS.guantes * frames + frIdx);
+    }
+  }
+  var key = "fist-" + srcTex.key + "-" + (srcFrame ? srcFrame.name : "") + "-" + hand;
+  if(sc.textures.exists(key)) return key;
+  try {
+    var src = srcFrame.source.image;
+    var cv = document.createElement("canvas");
+    cv.width = 36; cv.height = 36;
+    var g = cv.getContext("2d");
+    g.drawImage(src, srcFrame.cutX + handPos[hi] - 18, srcFrame.cutY + handPos[hi + 1] - 18,
+      36, 36, 0, 0, 36, 36);
+    /* fundir los bordes del recorte para que no se vea el cuadrado */
+    g.globalCompositeOperation = "destination-in";
+    var grad = g.createRadialGradient(18, 18, 7, 18, 18, 18);
+    grad.addColorStop(0, "rgba(0,0,0,1)");
+    grad.addColorStop(0.72, "rgba(0,0,0,1)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 36, 36);
+    sc.textures.addCanvas(key, cv);
+    return key;
+  } catch(e){ return null; }
+}
 function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
   var imgs = sc.wpnImgs, glows = sc.wpnGlows;
   if(!imgs) return;
@@ -4844,7 +4944,7 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
   if(S && S.punchAnimT > 0 && draws.length) sc.trailT += dt;
   for(var i = 0; i < imgs.length; i++){
     var img = imgs[i], glo = glows[i], dr = draws[i];
-    if(!dr){ img.setVisible(false); glo.setVisible(false); continue; }
+    if(!dr){ img.setVisible(false); glo.setVisible(false); if(sc.fistImgs && sc.fistImgs[i]) sc.fistImgs[i].setVisible(false); continue; }
     var def = WEAPON_BY_KEY[dr.it.wkey];
     var texDir = dir8;
     if(dr.it.wtype === "bow"){
@@ -4856,8 +4956,15 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
     if(!sc.textures.exists(texKey)){ img.setVisible(false); glo.setVisible(false); continue; }
     if(img.texture.key !== texKey) img.setTexture(texKey);
     var o = offs[dr.hand];
-    var disp = 1.42 * def.vlen / def.len;
-    img.setOrigin(0.5, def.oy);
+    /* Escala a la mano: antes 1.42 sobredimensionaba el arma frente al
+       puño y el mango no pasaba por la mano. Agarre por tipo: hacha y
+       martillo se agarran por la parte alta del mango, bajo la cabeza. */
+    var gripScale = dr.it.wtype === "staff" ? 1.15 : dr.it.wtype === "bow" ? 1.05
+      : dr.it.wtype === "daggers" ? 0.95 : 1.18;
+    var disp = gripScale * def.vlen / def.len;
+    var gripOy = dr.it.wtype === "bow" ? 0.50 : dr.it.wtype === "staff" ? 0.60
+      : dr.it.wtype === "daggers" ? 0.56 : 0.58;
+    img.setOrigin(0.5, gripOy);
     img.setDisplaySize(disp, disp);
     var sgn = o[0] >= 0 ? 1 : -1;
     var px, py, rot;
@@ -4867,7 +4974,26 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
       py = sc.player.y + (handPos[hi + 1] - 192 * 0.965) * sc.player.scaleY;
       if(dr.it.wtype === "staff") rot = 0.06 * sgn;
       else if(dr.it.wtype === "bow") rot = 0;
-      else rot = (handPos[hi + 2] + 90) * Math.PI / 180;
+      else {
+        rot = (handPos[hi + 2] + 90) * Math.PI / 180;
+        /* muñeca viva: leve balanceo al caminar, latigazo al atacar */
+        if(S.moving) rot += Math.sin((S.walkPhase || 0) + (dr.hand === "R" ? 0 : Math.PI)) * 0.07 * sgn;
+        if(S.punchAnimT > 0){
+          /* Ataque en 4 etapas (estándar de agarre y combate):
+             preparación (retrocede), ejecución (barre), impacto
+             (pausa breve al final del arco), recuperación. Las armas
+             pesadas (hacha/martillo/mazo) preparan y recuperan más. */
+          var pw = 1 - S.punchAnimT / 1.05;
+          var heavy = (dr.it.wkey === "hacha" || dr.it.wkey === "martillo" || dr.it.wkey === "mazo");
+          var prep = heavy ? 0.30 : 0.18, imp = heavy ? 0.72 : 0.62;
+          var wrist = 0;
+          if(pw < prep) wrist = -0.34 * (pw / prep);
+          else if(pw < imp) wrist = -0.34 + 0.78 * ((pw - prep) / (imp - prep));
+          else if(pw < imp + 0.10) wrist = 0.44;
+          else wrist = 0.44 * (1 - (pw - imp - 0.10) / (1 - imp - 0.10));
+          rot += wrist * sgn;
+        }
+      }
     } else {
       /* Montado (hojas ride de puños): ancla al costado del jinete y
          barre con el golpe, sin espadas fantasma. */
@@ -4887,11 +5013,23 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
     img.setPosition(px, py);
     img.setDepth(back ? depth - 0.12 : depth + 0.3);
     img.setVisible(true);
+    /* El puño cerrado SOBRE el mango: el mango pasa por la mano. */
+    var fist = sc.fistImgs ? sc.fistImgs[i] : null;
+    if(fist){
+      var fk = handPos ? fistTex(sc, dr.hand, handPos) : null;
+      if(fk){
+        fist.setTexture(fk);
+        fist.setDisplaySize(36 * sc.player.scaleX, 36 * sc.player.scaleY);
+        fist.setPosition(px, py);
+        fist.setDepth(back ? depth - 0.11 : depth + 0.31);
+        fist.setVisible(true);
+      } else fist.setVisible(false);
+    }
     if(S.punchAnimT > 0 && sc.trailT > 0.04){
       var tp3 = 1 - S.punchAnimT / 1.05;
       if(tp3 > 0.10 && tp3 < 0.90){
         sc.trailT = 0;
-        var timg = sc.add.image(px, py, texKey).setOrigin(0.5, def.oy).setDisplaySize(disp, disp)
+        var timg = sc.add.image(px, py, texKey).setOrigin(0.5, gripOy).setDisplaySize(disp, disp)
           .setRotation(rot).setTint(wpnTrailColor(dr.it.rarity)).setAlpha(0.38)
           .setBlendMode(Phaser.BlendModes.ADD).setDepth(depth + 0.29).setFlipX(dr.it.wtype === "daggers" && dr.hand === "L");
         sc.trails.push({ img:timg, t:0, life:0.26 });
