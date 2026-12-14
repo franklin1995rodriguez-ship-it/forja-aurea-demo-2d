@@ -3442,6 +3442,24 @@ var BootScene = {
         this.load.spritesheet(ekey, eurl, { frameWidth:192, frameHeight:192 });
       }
     }
+    /* Hojas del Titán CON armadura real (render del modelo 3D con
+       armadura, mismas animaciones y direcciones) */
+    for(var aai = 0; aai < anims.length; aai++){
+      for(var adi = 0; adi < SHEET_DIRS.length; adi++){
+        var akey = "arm-" + anims[aai] + "-" + SHEET_DIRS[adi];
+        var aurl = "assets/characters/titan-armadura/titan_armadura_" + anims[aai] + "_" + SHEET_DIRS[adi] + ".webp";
+        reg(akey, "sheet", aurl);
+        this.load.spritesheet(akey, aurl, { frameWidth:192, frameHeight:192 });
+      }
+    }
+    for(var aei = 0; aei < eanims.length; aei++){
+      for(var aedi = 0; aedi < SHEET_DIRS.length; aedi++){
+        var aekey = "arme-" + eanims[aei] + "-" + SHEET_DIRS[aedi];
+        var aeurl = "assets/characters/titan-armadura-espada/titan_armadura_espada_" + eanims[aei] + "_" + SHEET_DIRS[aedi] + ".webp";
+        reg(aekey, "sheet", aeurl);
+        this.load.spritesheet(aekey, aeurl, { frameWidth:192, frameHeight:192 });
+      }
+    }
     [["slime", "assets/monsters/slime.png"], ["duende", "assets/monsters/duende.png"], ["lobo", "assets/monsters/lobo.png"], ["ent", "assets/monsters/ent.png"]
     ].forEach(function(pair){
       reg(pair[0], "image", pair[1]);
@@ -3818,6 +3836,32 @@ var BootScene = {
       });
     });
 
+    /* Animaciones del Titán con armadura real puesta */
+    Object.keys(SHEET_ANIMS).forEach(function(an){
+      SHEET_DIRS.forEach(function(d){
+        var key = "arm-" + an + "-" + d;
+        if(!sc.textures.exists(key)) return;
+        sc.anims.create({
+          key: key,
+          frames: sc.anims.generateFrameNumbers(key, { start:0, end:SHEET_ANIMS[an] - 1 }),
+          frameRate: SHEET_FPS[an],
+          repeat: (an === "idle" || an === "walk" || an === "ride") ? -1 : 0
+        });
+      });
+    });
+    Object.keys(ESP_ANIMS).forEach(function(an){
+      SHEET_DIRS.forEach(function(d){
+        var key = "arme-" + an + "-" + d;
+        if(!sc.textures.exists(key)) return;
+        sc.anims.create({
+          key: key,
+          frames: sc.anims.generateFrameNumbers(key, { start:0, end:ESP_ANIMS[an] - 1 }),
+          frameRate: ESP_FPS[an],
+          repeat: (an === "idle" || an === "walk" || an === "ride") ? -1 : 0
+        });
+      });
+    });
+
     /* El Titán: a puños usa sus hojas de siempre; con espada(s) puesta(s),
        las hojas con una espada en cada mano */
     var pp = isoPt(S.x, S.y);
@@ -4004,7 +4048,9 @@ function syncVisuals(sc, now, dt){
     else if(animKey === "hit") animKey = "ridehit";
   }
   var dir8 = S.dir8 || "s";
-  var fullKey = ((swordsOn || weaponAttack) ? "esp-" : "tit-") + animKey + "-" + dir8;
+  var armOn = armorSheetOn();
+  var fullKey = (armOn ? ((swordsOn || weaponAttack) ? "arme-" : "arm-")
+                       : ((swordsOn || weaponAttack) ? "esp-" : "tit-")) + animKey + "-" + dir8;
   if(fullKey !== sc.curAnim){
     var playKey = null;
     if(sc.anims.exists(fullKey)) playKey = fullKey;
@@ -4532,7 +4578,19 @@ function armorPieceCanvas(src, cutX, slot, matKey){
   cx.putImageData(out, 0, 0);
   return cv;
 }
+function armorSheetOn(){
+  if(!S || !S.equipment || S.dead) return false;
+  var n = 0;
+  ["casco","pechero","guantes","pantalones","botas"].forEach(function(sl){
+    if(S.equipment[sl]) n++;
+  });
+  return n >= 3;
+}
 function syncArmorLayer(sc, now, pp, depth, dir8, lift, jumpOff, mounted){
+  /* v22: la armadura va en las hojas renderizadas del modelo 3D;
+     la pintura v21 quedó fuera (Franklin: «fue un fallo»). */
+  if(sc.armorImgs) Object.keys(sc.armorImgs).forEach(function(k){ sc.armorImgs[k].setVisible(false); });
+  return;
   var imgs = sc.armorImgs;
   if(!imgs || !sc.player) return;
   var order = ["pantalones", "botas", "pechero", "guantes", "casco"];
@@ -4987,7 +5045,9 @@ $("btn-mount-toggle").addEventListener("click", toggleMount);
   var photo = document.getElementById("doll-photo"), img = document.getElementById("doll-img");
   if(!photo || !img) return;
   function paint(){
-    img.src = "assets/characters/titan/titan_idle_" + dirs[di] + ".png";
+    img.src = (typeof armorSheetOn === "function" && armorSheetOn())
+      ? "assets/characters/titan-armadura/titan_armadura_idle_" + dirs[di] + ".webp"
+      : "assets/characters/titan/titan_idle_" + dirs[di] + ".png";
     img.style.objectPosition = (-frame * 192) + "px 0";
     img.style.transform = "translateX(-50%) scale(0.42)";
     /* Armadura puesta también en el Titán central: misma generación
@@ -5006,6 +5066,7 @@ $("btn-mount-toggle").addEventListener("click", toggleMount);
       var slot = el.getAttribute("data-armor");
       var it = (window.__faState && S && S.equipment) ? S.equipment[slot] : null;
       if(!it || !sheet.complete || !sheet.naturalWidth){ el.style.display = "none"; return; }
+      el.style.display = "none"; return;
       var matKey = armorMatKey(it);
       var ck = d + "|" + frame + "|" + slot + "|" + matKey;
       var url = window.__faDollCache[ck];
