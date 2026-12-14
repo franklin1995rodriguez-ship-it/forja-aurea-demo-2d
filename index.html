@@ -5076,11 +5076,11 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
     /* Escala a la mano: antes 1.42 sobredimensionaba el arma frente al
        puño y el mango no pasaba por la mano. Agarre por tipo: hacha y
        martillo se agarran por la parte alta del mango, bajo la cabeza. */
-    var gripScale = dr.it.wtype === "staff" ? 1.05 : dr.it.wtype === "bow" ? 1.0
-      : dr.it.wtype === "daggers" ? 0.9 : 0.98;
+    var gripScale = dr.it.wtype === "staff" ? 1.0 : dr.it.wtype === "bow" ? 0.96
+      : dr.it.wtype === "daggers" ? 0.86 : 0.90; /* v30: cabeza no tapa el torso */
     var disp = gripScale * def.vlen / def.len;
-    var gripOy = dr.it.wtype === "bow" ? 0.50 : dr.it.wtype === "staff" ? 0.60
-      : dr.it.wtype === "daggers" ? 0.56 : 0.58;
+    var gripOy = dr.it.wtype === "bow" ? 0.50 : dr.it.wtype === "staff" ? 0.62
+      : dr.it.wtype === "daggers" ? 0.58 : 0.62; /* v30: agarre cerca del extremo, cabeza al hombro y poco pomo */
     img.setOrigin(0.5, gripOy);
     img.setDisplaySize(disp, disp);
     var sgn = o[0] >= 0 ? 1 : -1;
@@ -5093,7 +5093,7 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
       else if(dr.it.wtype === "bow") rot = 0;
       else {
         /* v28 porte: cabeza arriba en reposo; el arco de la mano manda al atacar */
-        var carryRot = (dr.it.wtype === "daggers" ? -0.28 : -0.42) * sgn;
+        var carryRot = (dr.it.wtype === "daggers" ? -0.24 : -0.30) * sgn; /* v30 porte más vertical, junto al hombro */
         var handRot = (handPos[hi + 2] + 90) * Math.PI / 180;
         while(handRot > Math.PI) handRot -= Math.PI * 2;
         while(handRot < -Math.PI) handRot += Math.PI * 2;
@@ -5145,7 +5145,7 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
       var fk = handPos ? fistTex(sc, dr.hand, handPos) : null;
       if(fk){
         fist.setTexture(fk);
-        fist.setDisplaySize(36 * sc.player.scaleX, 36 * sc.player.scaleY);
+        fist.setDisplaySize(30 * sc.player.scaleX, 30 * sc.player.scaleY); /* v30 puño sin tapar el mango */
         fist.setPosition(px, py);
         fist.setDepth(back ? depth - 0.11 : depth + 0.31);
         fist.setVisible(true);
