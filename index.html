@@ -3448,7 +3448,7 @@ var BootScene = {
          pedir el archivo como nuevo en vez de repetir el mismo fallo. */
       var url = sp.url + (sp.url.indexOf("data:") === 0 ? "" : ("?r=" + retried[file.key] + "-" + Date.now()));
       try{
-        if(sp.kind === "sheet") sc.load.spritesheet(file.key, url, { frameWidth:192, frameHeight:192 });
+        if(sp.kind === "sheet" || sp.kind === "sheet512") sc.load.spritesheet(file.key, url, { frameWidth: sp.kind === "sheet512" ? 512 : 192, frameHeight: sp.kind === "sheet512" ? 512 : 192 });
         else if(sp.kind === "tilemap") sc.load.tilemapTiledJSON(file.key, url);
         else sc.load.image(file.key, url);
       }catch(e){}
@@ -3503,6 +3503,14 @@ var BootScene = {
         this.load.spritesheet(wkey2, wurl, { frameWidth:192, frameHeight:192 });
       }
     }
+    /* Primera persona real del Titán (caso C): brazos y espadas
+       renderizados de Blender, capa de pantalla en la vista 0. */
+    [["fp-idle", "assets/fp/titan-fp-idle.webp"],
+     ["fp-walk", "assets/fp/titan-fp-walk.webp"],
+     ["fp-slash", "assets/fp/titan-fp-slash.webp"]].forEach(function(pr){
+      reg(pr[0], "sheet512", pr[1]);
+      sc.load.spritesheet(pr[0], pr[1], { frameWidth:512, frameHeight:512 });
+    });
     /* Atlas por pieza de cada set (casco/pechero/guantes/pantalones/
        botas recortados de su render 3D): NO se cargan al arrancar, se
        piden solo cuando una pieza de ese set está equipada. */
@@ -3595,7 +3603,7 @@ var BootScene = {
       sc._repairing[key] = 1;
       var url = sp.url + (sp.url.indexOf("data:") === 0 ? "" : ("?fix=" + Date.now()));
       try{
-        if(sp.kind === "sheet") sc.load.spritesheet(key, url, { frameWidth:192, frameHeight:192 });
+        if(sp.kind === "sheet" || sp.kind === "sheet512") sc.load.spritesheet(key, url, { frameWidth: sp.kind === "sheet512" ? 512 : 192, frameHeight: sp.kind === "sheet512" ? 512 : 192 });
         else if(sp.kind === "tilemap") sc.load.tilemapTiledJSON(key, url);
         else sc.load.image(key, url);
         sc.load.once("complete", function(){ delete sc._repairing[key]; });
@@ -3969,6 +3977,12 @@ var BootScene = {
          });
        });
      });
+    [["fp-idle", 13, 12, -1], ["fp-walk", 13, 12, -1], ["fp-slash", 15, 24, 0]].forEach(function(cfg){
+      if(!sc.textures.exists(cfg[0]) || sc.anims.exists(cfg[0])) return;
+      sc.anims.create({ key: cfg[0],
+        frames: sc.anims.generateFrameNumbers(cfg[0], { start:0, end:cfg[1] - 1 }),
+        frameRate: cfg[2], repeat: cfg[3] });
+    });
     /* El Titán: a puños usa sus hojas de siempre; con espada(s) puesta(s),
        las hojas con una espada en cada mano */
     var pp = isoPt(S.x, S.y);
@@ -4012,6 +4026,10 @@ var BootScene = {
       sc.wpnImgs.push(sc.add.image(0, 0, "wpn-martillo-s").setVisible(false));
       sc.fistImgs.push(sc.add.image(0, 0, "wpn-martillo-s").setVisible(false));
     }
+    sc.fpImg = sc.textures.exists("fp-idle")
+      ? sc.add.sprite(512, 768, "fp-idle").setOrigin(0.5, 1).setScrollFactor(0)
+          .setDepth(85000).setDisplaySize(730, 730).setVisible(false)
+      : null;
     sc.trails = [];
     sc.trailT = 0;
     /* Nombre flotante sobre el Titán (esencial en la réplica) y cuenta
@@ -4450,7 +4468,10 @@ function syncVisuals(sc, now, dt){
   /* --- Armas con diseño real en su capa, ancladas a la mano --- */
   syncWeaponLayer(sc, now, dt, pp, depth, dir8, riderLift + flyLift, jumpOff);
   syncArmorLayer(sc, now, pp, depth, dir8, riderLift + flyLift, jumpOff, mounted);
-  if(camV === 0 && !S.dead){
+  if(camV === 0 && !S.dead && !mounted && sc.fpImg){
+    /* v31 primera persona real: brazos y espadas del caso C como capa
+       de pantalla; el cuerpo, su sombra, el nombre y el arma de la
+       capa 2D se ocultan (nada de cara ni torso). */
     sc.player.setVisible(false);
     if(sc.wingImg) sc.wingImg.setVisible(false);
     if(sc.playerShadow) sc.playerShadow.setVisible(false);
@@ -4458,15 +4479,20 @@ function syncVisuals(sc, now, dt){
     if(sc.wingShadow) sc.wingShadow.setVisible(false);
     if(sc.nameText) sc.nameText.setVisible(false);
     if(sc.armorImgs) for(var _ak in sc.armorImgs) sc.armorImgs[_ak].setVisible(false);
-    if(sc.fistImgs) sc.fistImgs.forEach(function(f,fi){
-      if(fi===0 && f.texture && f.texture.key !== "wpn-martillo-s"){
-        f.setDisplaySize(58,58); f.setPosition(pp.x + 92, pp.y + 34); f.setDepth(depth + 0.6); f.setVisible(true);
-      } else f.setVisible(false);
-    });
-    if(sc.wpnImgs) sc.wpnImgs.forEach(function(w){
-      if(w.visible){ w.setPosition(pp.x + 92, pp.y + 34); w.setScale(w.scaleX * 1.7); w.setRotation(-0.55); }
-    });
-  } else if(!S.dead){ sc.player.setVisible(true); }
+    if(sc.fistImgs) sc.fistImgs.forEach(function(f){ f.setVisible(false); });
+    if(sc.wpnImgs) sc.wpnImgs.forEach(function(w){ w.setVisible(false); });
+    if(sc.wpnGlows) sc.wpnGlows.forEach(function(w){ w.setVisible(false); });
+    var fpKey = S.punchAnimT > 0 ? "fp-slash" : (S.moving ? "fp-walk" : "fp-idle");
+    if(!sc.fpImg.anims.currentAnim || sc.fpImg.anims.currentAnim.key !== fpKey)
+      sc.fpImg.play(fpKey);
+    var _cam = sc.cameras.main, _fpH = 900 / _cam.zoom;
+    sc.fpImg.setDisplaySize(_fpH, _fpH);
+    sc.fpImg.setPosition(_cam.width / 2, _cam.height / 2 + (_cam.height / 2 + 30) / _cam.zoom);
+    sc.fpImg.setVisible(true);
+  } else {
+    if(sc.fpImg) sc.fpImg.setVisible(false);
+    if(!S.dead) sc.player.setVisible(true);
+  }
 
   /* --- Elian --- */
   var bangOn = (S.quest === 0 || S.quest === 3) && S.worldId === "bosque";
