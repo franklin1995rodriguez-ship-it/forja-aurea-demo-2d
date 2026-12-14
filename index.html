@@ -712,12 +712,10 @@ document.addEventListener("DOMContentLoaded", function(){
     min-height:158px;
   }
   #equip-panel .doll-photo img.doll-armor{
-    width:auto; height:82px; object-fit:contain; position:absolute;
-    left:50%; top:81px; transform:translate(-50%,-93.4%);
+    width:192px; height:192px; object-fit:none; object-position:0 0;
+    position:absolute; left:50%; top:-52px;
+    transform:translateX(-50%) scale(0.42);
     pointer-events:none; filter:none;
-  }
-  #equip-panel .doll-photo img.doll-casco{
-    height:auto; width:20px; top:0px; transform:translateX(-50%);
   }
   .doll-photo img{
     width:192px; height:192px; object-fit:none; object-position:0 0;
@@ -3466,18 +3464,7 @@ var BootScene = {
         sc.load.image(wk2, wu2);
       });
     });
-    /* Capas de armadura puesta: una por pieza y juego, sobre el cuerpo */
-    ["armadura-titan","armadura-titana","armadura-arcano","armadura-arcana",
-     "armadura-cazador","armadura-cazadora"].forEach(function(st){
-      ["pechero","guantes","pantalones","botas"].forEach(function(sl){
-        var ck = "capa-" + st + "-" + sl;
-        var cu = "assets/equipment/capas/" + st + "-" + sl + ".png";
-        reg(ck, "image", cu);
-        sc.load.image(ck, cu);
-      });
-    });
-    reg("capa-casco", "image", "assets/equipment/capas/casco-icono.png");
-    sc.load.image("capa-casco", "assets/equipment/capas/casco-icono.png");
+    /* Armadura puesta v21: se genera desde el propio sprite, sin recortes */
     /* Entorno realista procedural (sin créditos): suelos y sprites */
     [["suelo-cesped","assets/terrain/cesped.jpg"],["suelo-arena","assets/terrain/arena.jpg"],
      ["suelo-roca","assets/terrain/roca-nieve.jpg"],["arbol-real","assets/terrain/arbol.png"],
@@ -3845,8 +3832,8 @@ var BootScene = {
     /* Armadura puesta: capa por pieza sobre el cuerpo del Titán */
     sc.armorImgs = {};
     ["pantalones","botas","pechero","guantes","casco"].forEach(function(sl){
-      sc.armorImgs[sl] = sc.add.image(pp.x, pp.y, "capa-casco")
-        .setOrigin(0.5, 239 / 256).setVisible(false);
+      sc.armorImgs[sl] = sc.add.image(pp.x, pp.y, "tit-idle-s")
+        .setOrigin(0.5, 0.965).setVisible(false);
     });
     if(sc.anims.exists("tit-idle-s")) sc.player.play("tit-idle-s");
     /* Efecto de la Espada de Rayo en el mundo, por escalón: resplandor y
@@ -4441,47 +4428,143 @@ function wpnTrailColor(rarity){
   if(rarity === "elite" || rarity === "superior") return 0xff6a4d;
   return 0xffffff;
 }
-/* Armadura puesta en el cuerpo: cada pieza equipada se dibuja sobre el
-   sprite (recorte del render de su juego), angosta de perfil y ancha de
-   frente/espalda, siguiendo vuelo, salto y montura. Sin pieza, no se ve;
-   las genéricas de cuero usan el juego del Titán teñido a cuero. */
+/* Armadura puesta NATURAL (v21): cada pieza se genera desde el propio
+   sprite del Titán en su fotograma actual, pintada sobre su parte del
+   cuerpo (casco en la cabeza, pechero en el torso, guantes en brazos y
+   manos, pantalones en las piernas, botas en los pies) con su material
+   y color. Sigue la silueta y el movimiento cuadro a cuadro: caminar,
+   atacar, volar y montura, en las 8 direcciones. Nada de imagen pegada. */
+var ARMOR_MATS = {
+  "cuero":              [[150, 94, 50],  [86, 52, 26]],
+  "armadura-titan":     [[168, 42, 34],  [216, 170, 58]],
+  "armadura-titana":    [[178, 56, 76],  [226, 182, 92]],
+  "armadura-arcano":    [[52, 74, 170],  [196, 214, 244]],
+  "armadura-arcana":    [[118, 64, 170], [224, 194, 255]],
+  "armadura-cazador":   [[48, 112, 64],  [198, 166, 86]],
+  "armadura-cazadora":  [[30, 130, 112], [224, 202, 122]]
+};
+function armorMatKey(it){
+  return (it && it.img && ARMOR_MATS[it.img]) ? it.img : "cuero";
+}
+function armorPieceCanvas(src, cutX, slot, matKey){
+  var cv = document.createElement("canvas");
+  cv.width = 192; cv.height = 192;
+  var cx = cv.getContext("2d");
+  try { cx.drawImage(src, cutX, 0, 192, 192, 0, 0, 192, 192); } catch(e){ return cv; }
+  var id;
+  try { id = cx.getImageData(0, 0, 192, 192); } catch(e){ return cv; }
+  var d = id.data, top = 192, bot = -1, left = 192, right = -1, x, y, i;
+  for(y = 0; y < 192; y++) for(x = 0; x < 192; x++){
+    if(d[(y * 192 + x) * 4 + 3] > 100){
+      if(y < top) top = y; if(y > bot) bot = y;
+      if(x < left) left = x; if(x > right) right = x;
+    }
+  }
+  if(bot < 0) return cv;
+  var H = bot - top + 1, W = Math.max(1, right - left + 1), ccx = (left + right) / 2;
+  var mask = new Uint8Array(192 * 192), skinM = new Uint8Array(192 * 192);
+  for(y = 0; y < 192; y++) for(x = 0; x < 192; x++){
+    i = (y * 192 + x) * 4;
+    if(d[i + 3] <= 100) continue;
+    var r = d[i], g = d[i + 1], b = d[i + 2];
+    var yn = (y - top) / H, xn = Math.abs(x - ccx) / W;
+    var neutral = Math.abs(r - g) < 22 && Math.abs(g - b) < 22;
+    var skin = r > g + 12 && g > b + 4 && r > 110;
+    var hair = r > g + 38 && r > b + 45;
+    var dark = (r + g + b) < 260;
+    if(skin) skinM[y * 192 + x] = 1;
+    var on = false;
+    if(slot === "casco") on = (hair && yn < 0.15) || yn < 0.07;
+    else if(slot === "pechero") on = (neutral && yn > 0.14 && yn < 0.53) ||
+                                     (skin && yn > 0.19 && yn < 0.31 && xn > 0.20);
+    else if(slot === "guantes") on = skin && yn > 0.32 && yn < 0.60;
+    else if(slot === "pantalones") on = (neutral && yn >= 0.48 && yn < 0.72) ||
+                                        (skin && yn > 0.54 && yn < 0.87);
+    else if(slot === "botas") on = (skin && yn >= 0.82) || (dark && yn > 0.86);
+    if(on) mask[y * 192 + x] = 1;
+  }
+  if(slot === "casco"){
+    /* El casco abraza la cabeza: se expande sobre el pelo sin tapar la cara */
+    var grown = new Uint8Array(mask);
+    for(y = 0; y < 192; y++) for(x = 0; x < 192; x++){
+      if(!mask[y * 192 + x]) continue;
+      for(var dy = -2; dy <= 2; dy++) for(var dx = -2; dx <= 2; dx++){
+        var xx = x + dx, yy = y + dy;
+        if(xx < 0 || yy < 0 || xx > 191 || yy > 191) continue;
+        var j = yy * 192 + xx;
+        if(d[j * 4 + 3] > 100 && (yy - top) / H < 0.17 && !skinM[j]) grown[j] = 1;
+      }
+    }
+    mask = grown;
+  }
+  var mat = ARMOR_MATS[matKey] || ARMOR_MATS.cuero;
+  var base = mat[0], trim = mat[1];
+  var out = cx.createImageData(192, 192), od = out.data;
+  for(y = 0; y < 192; y++) for(x = 0; x < 192; x++){
+    var p = y * 192 + x;
+    if(!mask[p]) continue;
+    i = p * 4;
+    var lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+    var shade = 0.42 + lum * 1.08;
+    var yn2 = (y - top) / H, xn2 = Math.abs(x - ccx) / W;
+    var col = base, f = shade;
+    /* Detalles de pieza: placas, cinturón, rodilleras, vuelta de bota */
+    if(slot === "pechero"){
+      if(((yn2 * H) % 15) < 1.7) f *= 0.72;
+      if(yn2 > 0.465 && yn2 < 0.51){ col = trim; f = 0.55 + lum * 0.8; }
+      if(xn2 < 0.025 && yn2 > 0.20 && yn2 < 0.46) f *= 0.8;
+    } else if(slot === "pantalones"){
+      if(yn2 > 0.68 && yn2 < 0.725){ col = trim; f = 0.5 + lum * 0.75; }
+    } else if(slot === "botas"){
+      if(yn2 < 0.85){ col = trim; f = 0.55 + lum * 0.8; }
+    } else if(slot === "casco"){
+      if(xn2 < 0.035){ col = trim; f = 0.6 + lum * 0.85; }
+    }
+    /* Ribete en el borde de la pieza, como costura/remate */
+    var edge = (x === 0 || !mask[p - 1]) || (x === 191 || !mask[p + 1]) ||
+               (y === 0 || !mask[p - 192]) || (y === 191 || !mask[p + 192]);
+    if(edge){ col = trim; f = 0.5 + lum * 0.75; }
+    od[i] = Math.min(255, col[0] * f);
+    od[i + 1] = Math.min(255, col[1] * f);
+    od[i + 2] = Math.min(255, col[2] * f);
+    od[i + 3] = d[i + 3];
+  }
+  cx.putImageData(out, 0, 0);
+  return cv;
+}
 function syncArmorLayer(sc, now, pp, depth, dir8, lift, jumpOff, mounted){
   var imgs = sc.armorImgs;
-  if(!imgs) return;
-  var sx = (dir8 === "e" || dir8 === "o") ? 0.55 :
-           (dir8 === "s" || dir8 === "n") ? 1 : 0.85;
-  var flip = (dir8 === "o" || dir8 === "so" || dir8 === "no");
-  var frame = 0;
-  try { frame = sc.player.anims.currentFrame.index || 0; } catch(e){}
-  var bob = (S && S.moving && !mounted) ? Math.sin(frame / 8 * Math.PI * 2) * 2 : 0;
-  var order = ["pantalones","botas","pechero","guantes","casco"];
+  if(!imgs || !sc.player) return;
+  var order = ["pantalones", "botas", "pechero", "guantes", "casco"];
+  var texKey = sc.player.texture ? sc.player.texture.key : "";
+  var frameIdx = 0, cutX = 0;
+  try {
+    frameIdx = sc.player.anims.currentFrame.index || 0;
+    cutX = sc.player.frame.cutX || 0;
+  } catch(e){}
   for(var i = 0; i < order.length; i++){
     var slot = order[i], img = imgs[slot];
     var it = (S && S.equipment && !S.dead) ? S.equipment[slot] : null;
-    if(!it){ img.setVisible(false); continue; }
-    if(slot === "casco"){
-      if(!sc.textures.exists("capa-casco")){ img.setVisible(false); continue; }
-      img.setTexture("capa-casco");
-      img.setOrigin(0.5, 0);
-      var hw = (38 * sx + 6) * 176 / 192 * (mounted ? 1.15 : 1);
-      img.setDisplaySize(hw, hw * 296 / 194);
-      img.setPosition(pp.x, pp.y - 160 - lift - jumpOff + bob - (mounted ? 14 : 0));
-      if(it.img) img.clearTint(); else img.setTint(0xc9a06a);
-    } else {
-      var setKey = it.img || "armadura-titan";
-      var texKey = "capa-" + setKey + "-" + slot;
-      if(!sc.textures.exists(texKey)){
-        if(window.__faRepairTex) window.__faRepairTex(texKey);
-        img.setVisible(false); continue;
-      }
-      img.setTexture(texKey);
-      img.setOrigin(0.5, 239 / 256);
-      var ah = 180 * (mounted ? 1.12 : 1);
-      img.setDisplaySize(ah * sx, ah * (mounted ? 0.86 : 1));
-      img.setPosition(pp.x, pp.y + 5 - lift - jumpOff + bob);
-      if(it.img) img.clearTint(); else img.setTint(0xc9a06a);
+    if(!it || !texKey){ img.setVisible(false); continue; }
+    var matKey = armorMatKey(it);
+    var key = "armorv21|" + texKey + "|" + frameIdx + "|" + slot + "|" + matKey;
+    if(!sc.textures.exists(key)){
+      var src = null;
+      try { src = sc.textures.get(texKey).getSourceImage(); } catch(e){}
+      if(!src){ img.setVisible(false); continue; }
+      var piece = armorPieceCanvas(src, cutX, slot, matKey);
+      var tex = sc.textures.createCanvas(key, 192, 192);
+      if(!tex){ img.setVisible(false); continue; }
+      tex.getContext().drawImage(piece, 0, 0);
+      tex.refresh();
     }
-    img.setFlipX(flip);
+    if(img.texture.key !== key) img.setTexture(key);
+    /* Calca al sprite: misma posición, escala y giro, cuadro a cuadro */
+    img.setOrigin(0.5, 0.965);
+    img.setPosition(sc.player.x, sc.player.y);
+    img.setScale(sc.player.scaleX, sc.player.scaleY);
+    img.setFlipX(sc.player.flipX);
+    img.clearTint();
     img.setDepth(depth + 0.10 + i * 0.01);
     img.setVisible(true);
   }
@@ -4907,22 +4990,34 @@ $("btn-mount-toggle").addEventListener("click", toggleMount);
     img.src = "assets/characters/titan/titan_idle_" + dirs[di] + ".png";
     img.style.objectPosition = (-frame * 192) + "px 0";
     img.style.transform = "translateX(-50%) scale(0.42)";
-    /* Armadura puesta también en el Titán central, según lo equipado */
+    /* Armadura puesta también en el Titán central: misma generación
+       desde su sprite, calca su posición y giro al rotarlo */
     var d = dirs[di];
-    var sx = (d === "e" || d === "o") ? 0.55 : (d === "s" || d === "n") ? 1 : 0.85;
-    var flip = (d === "o" || d === "so" || d === "no") ? -1 : 1;
+    if(!window.__faDollImgs) window.__faDollImgs = {};
+    if(!window.__faDollCache) window.__faDollCache = {};
+    var sheet = window.__faDollImgs[d];
+    if(!sheet){
+      sheet = new Image();
+      sheet.onload = function(){ if(equipOpen) paint(); };
+      sheet.src = "assets/characters/titan/titan_idle_" + d + ".png";
+      window.__faDollImgs[d] = sheet;
+    }
     photo.querySelectorAll(".doll-armor").forEach(function(el){
       var slot = el.getAttribute("data-armor");
       var it = (window.__faState && S && S.equipment) ? S.equipment[slot] : null;
-      if(!it){ el.style.display = "none"; return; }
-      var src = slot === "casco" ? "assets/equipment/capas/casco-icono.png"
-        : "assets/equipment/capas/" + (it.img || "armadura-titan") + "-" + slot + ".png";
-      if(el.getAttribute("src") !== src) el.src = src;
+      if(!it || !sheet.complete || !sheet.naturalWidth){ el.style.display = "none"; return; }
+      var matKey = armorMatKey(it);
+      var ck = d + "|" + frame + "|" + slot + "|" + matKey;
+      var url = window.__faDollCache[ck];
+      if(!url){
+        url = armorPieceCanvas(sheet, frame * 192, slot, matKey).toDataURL();
+        window.__faDollCache[ck] = url;
+      }
+      if(el.getAttribute("src") !== url) el.src = url;
       el.style.display = "block";
-      el.style.filter = it.img ? "none" : "sepia(.55) saturate(1.2) hue-rotate(-12deg)";
-      el.style.transform = slot === "casco"
-        ? "translateX(-50%) scaleX(" + (flip * (0.45 + sx * 0.55)) + ")"
-        : "translate(-50%,-93.4%) scaleX(" + (flip * sx) + ")";
+      el.style.filter = "none";
+      el.style.objectPosition = "0 0";
+      el.style.transform = "translateX(-50%) scale(0.42)";
     });
   }
   setInterval(function(){ frame = (frame + 1) % 6; if(equipOpen) paint(); }, 170);
