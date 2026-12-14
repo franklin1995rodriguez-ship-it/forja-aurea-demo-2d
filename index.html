@@ -711,6 +711,14 @@ document.addEventListener("DOMContentLoaded", function(){
     position:relative; background:linear-gradient(180deg, rgba(8,14,20,.25), rgba(8,14,20,.72)), url("assets/terrain/fondo-bosque.webp") center/cover no-repeat, radial-gradient(circle at 50% 30%, #24384a 0%, #0b1219 75%);
     min-height:158px;
   }
+  #equip-panel .doll-photo img.doll-armor{
+    width:auto; height:82px; object-fit:contain; position:absolute;
+    left:50%; top:81px; transform:translate(-50%,-93.4%);
+    pointer-events:none; filter:none;
+  }
+  #equip-panel .doll-photo img.doll-casco{
+    height:auto; width:20px; top:0px; transform:translateX(-50%);
+  }
   .doll-photo img{
     width:192px; height:192px; object-fit:none; object-position:0 0;
     display:block; position:absolute; left:50%; top:2px; transform:translateX(-50%) scale(1.05);
@@ -1390,6 +1398,11 @@ document.addEventListener("DOMContentLoaded", function(){
           <div class="doll-photo" id="doll-photo" role="img" aria-label="Titán: arrastra a los lados para girarlo">
             <span class="doll-hint">Arrastra para girarlo</span>
             <img id="doll-img" src="assets/characters/titan/titan_idle_s.png" alt="">
+            <img class="doll-armor" data-armor="pantalones" alt="">
+            <img class="doll-armor" data-armor="botas" alt="">
+            <img class="doll-armor" data-armor="pechero" alt="">
+            <img class="doll-armor" data-armor="guantes" alt="">
+            <img class="doll-armor doll-casco" data-armor="casco" alt="">
             <span class="doll-tag"><span class="doll-name">TITÁN</span><span class="doll-lvl" id="doll-lvl">Nivel 5</span></span>
           </div>
           <button class="slot montura-slot empty" type="button" data-slot="montura" style="grid-area:montura" aria-label="Montura"></button>
@@ -3453,6 +3466,18 @@ var BootScene = {
         sc.load.image(wk2, wu2);
       });
     });
+    /* Capas de armadura puesta: una por pieza y juego, sobre el cuerpo */
+    ["armadura-titan","armadura-titana","armadura-arcano","armadura-arcana",
+     "armadura-cazador","armadura-cazadora"].forEach(function(st){
+      ["pechero","guantes","pantalones","botas"].forEach(function(sl){
+        var ck = "capa-" + st + "-" + sl;
+        var cu = "assets/equipment/capas/" + st + "-" + sl + ".png";
+        reg(ck, "image", cu);
+        sc.load.image(ck, cu);
+      });
+    });
+    reg("capa-casco", "image", "assets/equipment/capas/casco-icono.png");
+    sc.load.image("capa-casco", "assets/equipment/capas/casco-icono.png");
     /* Entorno realista procedural (sin créditos): suelos y sprites */
     [["suelo-cesped","assets/terrain/cesped.jpg"],["suelo-arena","assets/terrain/arena.jpg"],
      ["suelo-roca","assets/terrain/roca-nieve.jpg"],["arbol-real","assets/terrain/arbol.png"],
@@ -3817,6 +3842,12 @@ var BootScene = {
     /* Alas equipadas: capa detrás del Titán, según dirección, con aleteo */
     sc.wingImg = sc.add.image(pp.x, pp.y - 96, "wing-alas-demonicas-s").setOrigin(0.5, 0.62).setVisible(false);
     sc.curWingKey = "";
+    /* Armadura puesta: capa por pieza sobre el cuerpo del Titán */
+    sc.armorImgs = {};
+    ["pantalones","botas","pechero","guantes","casco"].forEach(function(sl){
+      sc.armorImgs[sl] = sc.add.image(pp.x, pp.y, "capa-casco")
+        .setOrigin(0.5, 239 / 256).setVisible(false);
+    });
     if(sc.anims.exists("tit-idle-s")) sc.player.play("tit-idle-s");
     /* Efecto de la Espada de Rayo en el mundo, por escalón: resplandor y
        aura detrás del Titán, anillo-remolino en +100 y lienzo de rayos */
@@ -4145,6 +4176,7 @@ function syncVisuals(sc, now, dt){
   }
   /* --- Armas con diseño real en su capa, ancladas a la mano --- */
   syncWeaponLayer(sc, now, dt, pp, depth, dir8, riderLift + flyLift, jumpOff);
+  syncArmorLayer(sc, now, pp, depth, dir8, riderLift + flyLift, jumpOff, mounted);
 
   /* --- Elian --- */
   var bangOn = (S.quest === 0 || S.quest === 3) && S.worldId === "bosque";
@@ -4408,6 +4440,51 @@ function wpnTrailColor(rarity){
   if(rarity === "refinado" || rarity === "unico") return 0x6db3ff;
   if(rarity === "elite" || rarity === "superior") return 0xff6a4d;
   return 0xffffff;
+}
+/* Armadura puesta en el cuerpo: cada pieza equipada se dibuja sobre el
+   sprite (recorte del render de su juego), angosta de perfil y ancha de
+   frente/espalda, siguiendo vuelo, salto y montura. Sin pieza, no se ve;
+   las genéricas de cuero usan el juego del Titán teñido a cuero. */
+function syncArmorLayer(sc, now, pp, depth, dir8, lift, jumpOff, mounted){
+  var imgs = sc.armorImgs;
+  if(!imgs) return;
+  var sx = (dir8 === "e" || dir8 === "o") ? 0.55 :
+           (dir8 === "s" || dir8 === "n") ? 1 : 0.85;
+  var flip = (dir8 === "o" || dir8 === "so" || dir8 === "no");
+  var frame = 0;
+  try { frame = sc.player.anims.currentFrame.index || 0; } catch(e){}
+  var bob = (S && S.moving && !mounted) ? Math.sin(frame / 8 * Math.PI * 2) * 2 : 0;
+  var order = ["pantalones","botas","pechero","guantes","casco"];
+  for(var i = 0; i < order.length; i++){
+    var slot = order[i], img = imgs[slot];
+    var it = (S && S.equipment && !S.dead) ? S.equipment[slot] : null;
+    if(!it){ img.setVisible(false); continue; }
+    if(slot === "casco"){
+      if(!sc.textures.exists("capa-casco")){ img.setVisible(false); continue; }
+      img.setTexture("capa-casco");
+      img.setOrigin(0.5, 0);
+      var hw = (38 * sx + 6) * 176 / 192 * (mounted ? 1.15 : 1);
+      img.setDisplaySize(hw, hw * 296 / 194);
+      img.setPosition(pp.x, pp.y - 160 - lift - jumpOff + bob - (mounted ? 14 : 0));
+      if(it.img) img.clearTint(); else img.setTint(0xc9a06a);
+    } else {
+      var setKey = it.img || "armadura-titan";
+      var texKey = "capa-" + setKey + "-" + slot;
+      if(!sc.textures.exists(texKey)){
+        if(window.__faRepairTex) window.__faRepairTex(texKey);
+        img.setVisible(false); continue;
+      }
+      img.setTexture(texKey);
+      img.setOrigin(0.5, 239 / 256);
+      var ah = 180 * (mounted ? 1.12 : 1);
+      img.setDisplaySize(ah * sx, ah * (mounted ? 0.86 : 1));
+      img.setPosition(pp.x, pp.y + 5 - lift - jumpOff + bob);
+      if(it.img) img.clearTint(); else img.setTint(0xc9a06a);
+    }
+    img.setFlipX(flip);
+    img.setDepth(depth + 0.10 + i * 0.01);
+    img.setVisible(true);
+  }
 }
 function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
   var imgs = sc.wpnImgs, glows = sc.wpnGlows;
@@ -4830,6 +4907,23 @@ $("btn-mount-toggle").addEventListener("click", toggleMount);
     img.src = "assets/characters/titan/titan_idle_" + dirs[di] + ".png";
     img.style.objectPosition = (-frame * 192) + "px 0";
     img.style.transform = "translateX(-50%) scale(0.42)";
+    /* Armadura puesta también en el Titán central, según lo equipado */
+    var d = dirs[di];
+    var sx = (d === "e" || d === "o") ? 0.55 : (d === "s" || d === "n") ? 1 : 0.85;
+    var flip = (d === "o" || d === "so" || d === "no") ? -1 : 1;
+    photo.querySelectorAll(".doll-armor").forEach(function(el){
+      var slot = el.getAttribute("data-armor");
+      var it = (window.__faState && S && S.equipment) ? S.equipment[slot] : null;
+      if(!it){ el.style.display = "none"; return; }
+      var src = slot === "casco" ? "assets/equipment/capas/casco-icono.png"
+        : "assets/equipment/capas/" + (it.img || "armadura-titan") + "-" + slot + ".png";
+      if(el.getAttribute("src") !== src) el.src = src;
+      el.style.display = "block";
+      el.style.filter = it.img ? "none" : "sepia(.55) saturate(1.2) hue-rotate(-12deg)";
+      el.style.transform = slot === "casco"
+        ? "translateX(-50%) scaleX(" + (flip * (0.45 + sx * 0.55)) + ")"
+        : "translate(-50%,-93.4%) scaleX(" + (flip * sx) + ")";
+    });
   }
   setInterval(function(){ frame = (frame + 1) % 6; if(equipOpen) paint(); }, 170);
   photo.addEventListener("pointerdown", function(ev){ dragX = ev.clientX; });
