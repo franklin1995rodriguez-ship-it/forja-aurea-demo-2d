@@ -390,6 +390,12 @@ document.addEventListener("DOMContentLoaded", function(){
   .quest .qname{ font-weight:800; font-size:14px; margin:1px 0 2px; }
   .quest .qobj{ font-size:12.5px; color:var(--ink); }
   .quest .qcount{ color:var(--gold); font-weight:800; }
+  /* v29 HUD: misión minimizable, no tapa el centro */
+  #quest-panel{ pointer-events:auto; cursor:pointer; }
+  #quest-panel.min .qname, #quest-panel.min .qobj{ display:none; }
+  #quest-panel .qtitle::after{ content:"  –"; }
+  #quest-panel.min .qtitle::after{ content:"  +"; }
+  .skill small{ font-size:9px; }
   .panel-head{
     display:flex; align-items:center; justify-content:space-between; gap:10px;
   }
@@ -1306,9 +1312,9 @@ document.addEventListener("DOMContentLoaded", function(){
       </div>
       <div class="skills" aria-label="Botones de ataque, salto y poción">
         <div class="skills-label">Ataque</div>
-        <button class="skill main" id="btn-attack" type="button">Atacar<small id="attack-sub">ataca al monstruo más cercano a puños</small></button>
-        <button class="skill" id="btn-jump" type="button">Saltar<small>salto alto</small></button>
-        <button class="skill" id="btn-potion" type="button">Poción roja<small id="potion-count">×3 · cura 50</small></button>
+        <button class="skill main" id="btn-attack" type="button">Atacar<small id="attack-sub">a puños</small></button>
+        <button class="skill" id="btn-jump" type="button">Saltar</button>
+        <button class="skill" id="btn-potion" type="button">Poción<small id="potion-count">×3</small></button>
       </div>
       <div class="xpbar"><i id="ui-xp"></i></div>
       <div class="bar4294" aria-label="Barra inferior: vida, maná, accesos rápidos y funciones">
@@ -2774,18 +2780,18 @@ function renderHUD(){
   if(umw) umw.textContent = curWorld().name.toUpperCase();
   var cd = $("ui-coords");
   if(cd) cd.textContent = "X " + Math.max(0, Math.round(S.x / 64)) + " · Y " + Math.max(0, Math.round(S.y / 64));
-  $("potion-count").textContent = "×" + S.potions + " · cura 50";
+  $("potion-count").textContent = "×" + S.potions;
   var fpc = $("f-potion-count");
   if(fpc) fpc.textContent = "×" + S.potions;
   var asub = $("attack-sub");
   if(asub){
     var aw = S.equipment && (S.equipment.espada1 || S.equipment.espada2);
-    asub.textContent = !aw ? "ataca al monstruo más cercano a puños"
-      : aw.wtype === "daggers" ? "ataca al monstruo más cercano con sus dagas"
-      : aw.wtype === "bow" ? "ataca al monstruo más cercano con su arco"
-      : aw.wtype === "staff" ? "ataca al monstruo más cercano con su cetro"
-      : aw.wkey ? "ataca al monstruo más cercano con su " + String(aw.name || "arma").toLowerCase()
-      : "ataca al monstruo más cercano con sus espadas";
+    asub.textContent = !aw ? "a puños"
+      : aw.wtype === "daggers" ? "con sus dagas"
+      : aw.wtype === "bow" ? "con su arco"
+      : aw.wtype === "staff" ? "con su cetro"
+      : aw.wkey ? "con su " + String(aw.name || "arma").toLowerCase()
+      : "con sus espadas";
   }
   var obj = $("quest-obj");
   if(S.quest === 0) obj.textContent = "Habla con el Anciano Elian, en el pueblo (al sur)";
@@ -3630,8 +3636,68 @@ var BootScene = {
        calcula mal la zona visible en mapas ISOMÉTRICOS y dejaba sin pintar
        una franja entera del terreno (la derecha se veía oscura/vacía en el
        teléfono). Son 2×2400 baldosas: dibujarlas todas no cuesta nada. */
-    if(suelo){ suelo.setDepth(-100); suelo.setSkipCull(true); regW("bosque", suelo); }
-    if(camino){ camino.setDepth(-99); camino.setSkipCull(true); regW("bosque", camino); }
+    /* v29 capas terreno definidas: Ground_Base -100, Ground_Transitions
+       -99.6, Dirt_And_Paths -99.2, Ground_Decals -98.8, objetos/personaje
+       por groundY (x+y). */
+    var LAYER={GROUND_BASE:-100,GROUND_TRANS:-99.6,DIRT_PATHS:-99.2,GROUND_DECALS:-98.8};
+    sc.__faLayers=LAYER;
+    if(suelo){ suelo.setDepth(LAYER.GROUND_BASE); suelo.setSkipCull(true); regW("bosque", suelo); }
+    if(camino){
+      camino.setDepth(LAYER.DIRT_PATHS); camino.setSkipCull(true); regW("bosque", camino);
+      /* Autotiling: máscara de vecinos 8 posiciones sobre la capa camino.
+         La baldosa dura se oculta y el camino se redibuja integrado:
+         rombo de tierra con borde difuminado solo donde el vecino NO es
+         camino, centro más firme y motas deterministas por posición.
+         Sin parches cuadrados ni costuras; el mapa no se rehace. */
+      try{
+        var data=camino.layer.data, rows=data.length, cols=rows?data[0].length:0;
+        var isPath=function(tx,ty){ return ty>=0&&ty<rows&&tx>=0&&tx<cols&&data[ty][tx]&&data[ty][tx].index>0; };
+        var tg=sc.add.graphics(); tg.setDepth(LAYER.GROUND_TRANS); regW("bosque",tg);
+        var pg=sc.add.graphics(); pg.setDepth(LAYER.DIRT_PATHS); regW("bosque",pg);
+        var dg2=sc.add.graphics(); dg2.setDepth(LAYER.GROUND_DECALS); regW("bosque",dg2);
+        var hash=function(a,b){ var h=(a*374761393+b*668265263)^0x5bf03635; h=(h^(h>>13))*1274126177; return ((h^(h>>16))>>>0)/4294967295; };
+        var diamond=function(g,cx,cy,hw,hh){ g.beginPath(); g.moveTo(cx,cy-hh); g.lineTo(cx+hw,cy); g.lineTo(cx,cy+hh); g.lineTo(cx-hw,cy); g.closePath(); g.fillPath(); };
+        var nPath=0;
+        for(var ty=0;ty<rows;ty++)for(var tx=0;tx<cols;tx++){
+          if(!isPath(tx,ty)) continue; nPath++;
+          var t=data[ty][tx], cx=t.pixelX+64, cy=t.pixelY+32;
+          var mask=0, dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+          for(var di=0;di<8;di++) if(isPath(tx+dirs[di][0],ty+dirs[di][1])) mask|=(1<<di);
+          /* transición suave hacia el césped, más ancha si está aislado */
+          tg.fillStyle(0x8a6a42,0.30); diamond(tg,cx,cy,74,37);
+          tg.fillStyle(0x9a7a4c,0.38); diamond(tg,cx,cy,68,34);
+          /* cuerpo del camino integrado */
+          pg.fillStyle(0xa8845a,0.96); diamond(pg,cx,cy,64,32);
+          pg.fillStyle(0xb08d5e,0.55); diamond(pg,cx,cy,50,25);
+          /* borde solo en lados sin vecino camino (autotiling) */
+          pg.lineStyle(5,0x7d5f38,0.35);
+          var corners=[[cx,cy-32],[cx+64,cy],[cx,cy+32],[cx-64,cy]];
+          var edgeNb=[[0,-1],[1,0],[0,1],[-1,0]];
+          for(var e=0;e<4;e++){
+            if(isPath(tx+edgeNb[e][0],ty+edgeNb[e][1])) continue;
+            var a=corners[e], b=corners[(e+1)%4];
+            pg.beginPath(); pg.moveTo(a[0],a[1]); pg.lineTo(b[0],b[1]); pg.strokePath();
+          }
+          /* motas/piedritas deterministas del camino */
+          for(var k=0;k<4;k++){
+            var r1=hash(tx*7+k,ty*13+k), r2=hash(tx*17+k,ty*3+k);
+            dg2.fillStyle(k%2?0x8a6a42:0xc4a06e,0.5);
+            dg2.fillEllipse(cx+(r1-0.5)*84,cy+(r2-0.5)*36,5+r1*8,3+r2*4);
+          }
+          t.__faMask=mask;
+        }
+        /* variaciones de césped deterministas sobre el suelo (decals) */
+        for(var gy=0;gy<rows;gy++)for(var gx=0;gx<cols;gx++){
+          if(isPath(gx,gy)) continue;
+          var gr=hash(gx,gy); if(gr<0.62) continue;
+          var gt=data[gy][gx], gcx=gt.pixelX+64, gcy=gt.pixelY+32;
+          dg2.fillStyle(gr<0.82?0x4e7a34:0x6f9c46,0.20);
+          dg2.fillEllipse(gcx+(gr-0.5)*50,gcy+(hash(gy,gx)-0.5)*22,52+gr*40,20+gr*14);
+        }
+        if(nPath>0) camino.setVisible(false);
+        sc.__faAutotile={pathTiles:nPath,rows:rows,cols:cols};
+      }catch(err){ sc.__faAutotile={error:String(err)}; }
+    }
     sc.tilemap = map;
     if(!suelo){
       var gc1 = isoPt(0, 0), gc2 = isoPt(WORLD_W, 0), gc3 = isoPt(WORLD_W, WORLD_H), gc4 = isoPt(0, WORLD_H);
@@ -3907,6 +3973,10 @@ var BootScene = {
        las hojas con una espada en cada mano */
     var pp = isoPt(S.x, S.y);
     sc.playerShadow = sc.add.image(pp.x, pp.y + 4, "sombra").setOrigin(0.5, 1);
+    /* v29 sombra de contacto independiente del sprite: óvalo bajo los
+       pies (pivote origen 0.5,0.965 = línea del suelo), se achica y
+       aclara al saltar/volar. Profundidad por groundY = S.x+S.y. */
+    sc.contactShadow = sc.add.ellipse(pp.x, pp.y + 6, 74, 24, 0x0a1408, 0.30).setDepth(-1);
     sc.wingShadow = sc.add.image(pp.x, pp.y + 4, "sombra").setOrigin(0.5, 1).setVisible(false);
     /* Halo dorado suave y fijo bajo el Titán: lo hace localizable de un
        vistazo en el mapa, también con el teléfono a pleno sol. */
@@ -4224,6 +4294,15 @@ function syncVisuals(sc, now, dt){
   if(sc.playerShadow.setSkew) sc.playerShadow.setSkew(-0.22, 0);
   sc.playerShadow.setAlpha(flyLift > 4 ? 0.75 : 1);
   sc.playerShadow.setDepth(depth - 0.45);
+  if(sc.contactShadow){
+    var airH = Math.max(0, flyLift + jumpOff + riderLift*0.4);
+    var cs = Math.max(0.45, 1 - airH/260);
+    sc.contactShadow.setPosition(pp.x, pp.y + 6);
+    sc.contactShadow.setSize(74*cs, 24*cs);
+    sc.contactShadow.setAlpha(0.30*cs);
+    sc.contactShadow.setDepth(depth - 0.5);
+    sc.contactShadow.setVisible(!S.dead);
+  }
   sc.playerShadow.setVisible(!mounted || S.dead);
   if(sc.wingShadow){
     var wgSh = equippedWings();
@@ -4375,6 +4454,7 @@ function syncVisuals(sc, now, dt){
     sc.player.setVisible(false);
     if(sc.wingImg) sc.wingImg.setVisible(false);
     if(sc.playerShadow) sc.playerShadow.setVisible(false);
+    if(sc.contactShadow) sc.contactShadow.setVisible(false);
     if(sc.wingShadow) sc.wingShadow.setVisible(false);
     if(sc.nameText) sc.nameText.setVisible(false);
     if(sc.armorImgs) for(var _ak in sc.armorImgs) sc.armorImgs[_ak].setVisible(false);
@@ -5254,6 +5334,7 @@ function orderAttackNearest(){
   if(best){ S.target = best; S.tx = null; log("Orden de ataque: el Titán va hasta " + best.name + " y lo pelea golpe a golpe.", "sys"); }
 }
 $("btn-attack").addEventListener("click", orderAttackNearest);
+  var qp=$("quest-panel"); if(qp) qp.addEventListener("click",function(){ qp.classList.toggle("min"); });
 function usePotion(){
   if(!started || paused || S.dead) return;
   if(S.potions <= 0 || S.hp >= S.maxHp) return;
