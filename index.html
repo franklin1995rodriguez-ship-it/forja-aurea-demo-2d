@@ -1474,6 +1474,11 @@ document.addEventListener("DOMContentLoaded", function(){
           <button type="button" class="hclass" data-hero-class="arcano">Arcano</button>
           <button type="button" class="hclass" data-hero-class="cazador">Cazador</button>
         </div>
+        <div class="class-row" role="group" aria-label="Cambiar de clase femenina" style="margin-top:6px">
+          <button type="button" class="hclass" data-hero-class="titana">Titana</button>
+          <button type="button" class="hclass" data-hero-class="arcana">Arcana</button>
+          <button type="button" class="hclass" data-hero-class="cazadora">Cazadora</button>
+        </div>
         <p class="class-info" id="class-info">Titán: cuerpo a cuerpo con puños y espadas.</p>
       </div>
       <div class="reforge-box" id="reforge-box">
@@ -1484,7 +1489,7 @@ document.addEventListener("DOMContentLoaded", function(){
         <p class="reforge-info" id="reforge-info"></p>
         <div class="reforge-classes" aria-label="Clase al reforjar">
           <button type="button" class="rclass sel" id="rclass-titan">Reforjar como Titán</button>
-          <button type="button" class="rclass" disabled>Cazadora · en camino</button>
+          <button type="button" class="rclass" disabled>Titana, Arcana y Cazadora · jugables en Personaje</button>
           <button type="button" class="rclass" disabled>Arcano · jugable en Personaje</button>
         </div>
         <button type="button" class="reforge-btn" id="btn-reforge">La Reforja</button>
@@ -2819,15 +2824,30 @@ var S, monsters, arrows, floaters, rings, drops, beams, corpses, keys = {}, star
    con maná, Cazador flecha. Habilidad principal por clase con
    enfriamiento y coste de maná visibles en el HUD. */
 var HERO_CLASSES = {
-  titan:   { id:"titan",   name:"Titán",   range:100, cadence:0,    mana:0,
+  titan:   { id:"titan",   name:"Titán",   family:"titan",   familyName:"Titán",   prefix:"tit-",
+             range:100, cadence:0,    mana:0,
              skill:"Golpe Brutal",   skillMana:20, skillCd:6,  skillMult:1.8,
              info:"Titán: cuerpo a cuerpo con puños y espadas. Habilidad: Golpe Brutal." },
-  arcano:  { id:"arcano",  name:"Arcano",  range:430, cadence:0.95, mana:3,
+  arcano:  { id:"arcano",  name:"Arcano",  family:"arcano",  familyName:"Arcano",  prefix:"arc-",
+             range:430, cadence:0.95, mana:3,
              skill:"Bola de fuego",  skillMana:25, skillCd:7,  skillMult:2.1,
              info:"Arcano: proyectil mágico a distancia (3 de maná por disparo), cetros y armadura del Arcano. Habilidad: Bola de fuego." },
-  cazador: { id:"cazador", name:"Cazador", range:470, cadence:0.85, mana:0,
+  cazador: { id:"cazador", name:"Cazador", family:"cazador", familyName:"Cazador", prefix:"caz-",
+             range:470, cadence:0.85, mana:0,
              skill:"Flecha doble",   skillMana:15, skillCd:6,  skillMult:1.15,
-             info:"Cazador: flecha a distancia con su arco y armadura del Cazador. Habilidad: Flecha doble." }
+             info:"Cazador: flecha a distancia con su arco y armadura del Cazador. Habilidad: Flecha doble." },
+  titana:  { id:"titana",  name:"Titana",  family:"titan",   familyName:"Titán",   prefix:"tita-",
+             range:100, cadence:0,    mana:0,
+             skill:"Golpe Brutal",   skillMana:20, skillCd:6,  skillMult:1.8,
+             info:"Titana: cuerpo a cuerpo con puños y espadas, alas demoníacas. Habilidad: Golpe Brutal." },
+  arcana:  { id:"arcana",  name:"Arcana",  family:"arcano",  familyName:"Arcano",  prefix:"arca-",
+             range:430, cadence:0.95, mana:3,
+             skill:"Bola de fuego",  skillMana:25, skillCd:7,  skillMult:2.1,
+             info:"Arcana: proyectil mágico a distancia (3 de maná por disparo), cetros, armadura de la Arcana y alas angelicales. Habilidad: Bola de fuego." },
+  cazadora:{ id:"cazadora",name:"Cazadora",family:"cazador", familyName:"Cazador", prefix:"caza-",
+             range:470, cadence:0.85, mana:0,
+             skill:"Flecha doble",   skillMana:15, skillCd:6,  skillMult:1.15,
+             info:"Cazadora: flecha a distancia con su arco, armadura de la Cazadora y alas de hada. Habilidad: Flecha doble." }
 };
 function heroClassDef(){ return HERO_CLASSES[(S && S.heroClass) || "titan"] || HERO_CLASSES.titan; }
 function syncClassUI(){
@@ -2839,6 +2859,7 @@ function syncClassUI(){
   var ci = $("class-info"); if(ci) ci.textContent = def.info;
   var pn = $("ui-pname"); if(pn) pn.textContent = def.name;
   var dn = document.querySelector(".doll-name"); if(dn) dn.textContent = def.name.toUpperCase();
+  if(window.__faDollPaint) window.__faDollPaint();
   updateSkillButton();
 }
 function updateSkillButton(){
@@ -2854,7 +2875,7 @@ function updateSkillButton(){
     var eye = 2; try { if(window.__faCamView) eye = window.__faCamView(); } catch(e){}
     var show = eye === 0 && def.id !== "titan";
     note.classList.toggle("hidden", !show);
-    if(show) note.textContent = "Primera persona del " + def.name + " en camino: por ahora se ve el cuerpo, sin brazos del Titán.";
+    if(show) note.textContent = "Primera persona de " + def.name + " en camino: por ahora se ve el cuerpo, sin brazos de otro personaje.";
   }
 }
 function setHeroClass(id){
@@ -2873,7 +2894,7 @@ function setHeroClass(id){
   /* Precarga perezosa de las hojas del cuerpo de la clase. */
   if(id !== "titan" && window.__faRepairTex){
     ["idle","walk"].forEach(function(an){
-      SHEET_DIRS.forEach(function(d){ window.__faRepairTex((id === "arcano" ? "arc-" : "caz-") + an + "-" + d); });
+      SHEET_DIRS.forEach(function(d){ window.__faRepairTex(def.prefix + an + "-" + d); });
     });
   }
   log("Ahora juegas como " + def.name + ". " + def.info + (moved.length ? " Volvió al baúl: " + moved.join(", ") + "." : ""), "gold");
@@ -2899,10 +2920,10 @@ function useClassSkill(){
   var dmg = Math.max(1, Math.round(atkTotal() * def.skillMult * rnd(0.9, 1.1)));
   floatText(m.x, m.y - m.h - 34, def.skill + "!", "#ffd94d", true);
   if(S.combatState && S.combatState !== "IDLE") combatReset();
-  if(def.id === "titan"){
+  if(def.family === "titan"){
     rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.5, hex:0xffd94d, maxR:80 });
     beginAttack(m, dmg, true, 0.26, 0.85, "skill");
-  } else if(def.id === "arcano"){
+  } else if(def.family === "arcano"){
     beginAttack(m, dmg, true, 0, 0.95, "ranged");
     arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:true, delay:0, ang:0, kind:"fire", combatId:S.combatId, splash:true });
   } else {
@@ -2939,7 +2960,7 @@ function rangedAttack(dt, freeMove, m, d){
   if(crit) dmg = Math.round(dmg * 1.6);
   beginAttack(m, dmg, crit, 0, def.cadence, "ranged");
   arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:crit, delay:0, ang:0, combatId:S.combatId,
-                kind: def.id === "arcano" ? "magic" : "arrow" });
+                kind: def.family === "arcano" ? "magic" : "arrow" });
   renderHUD();
 }
 var shakeReq = 0;
@@ -3155,8 +3176,8 @@ function renderHUD(){
   var asub = $("attack-sub");
   if(asub){
     var aw = S.equipment && (S.equipment.espada1 || S.equipment.espada2);
-    asub.textContent = S.heroClass === "arcano" ? (aw && aw.wtype === "staff" ? "con su cetro" : "proyectil mágico")
-      : S.heroClass === "cazador" ? "con su arco"
+    asub.textContent = heroClassDef().family === "arcano" ? (aw && aw.wtype === "staff" ? "con su cetro" : "proyectil mágico")
+      : heroClassDef().family === "cazador" ? "con su arco"
       : !aw ? "a puños"
       : aw.wtype === "daggers" ? "con sus dagas"
       : aw.wtype === "bow" ? "con su arco"
@@ -3345,7 +3366,7 @@ function playerAttack(dt, freeMove){
   var m = S.target;
   if(!m || !m.alive){ S.target = null; return; }
   var d = dist(S, m);
-  if(S.heroClass && S.heroClass !== "titan"){ rangedAttack(dt, freeMove, m, d); return; }
+  if(heroClassDef().family !== "titan"){ rangedAttack(dt, freeMove, m, d); return; }
   /* ATAQUE BÁSICO del Titán: su combo de puños (jab con la izquierda +
      cruzado con la derecha), cuerpo a cuerpo. No es un poder ni una
      habilidad especial: es su ataque normal, igual que en la demo 3D.
@@ -4630,7 +4651,7 @@ window.__faShowWarehouse = faShowWarehouse;
   var cur = null;
   var b = document.createElement("button");
   b.type = "button"; b.id = "fa-svc-context";
-  b.style.cssText = "position:fixed;right:186px;bottom:96px;z-index:9000;display:none;background:linear-gradient(180deg,#1d3a52,#122636);color:#ffe9a8;border:2px solid #c9a227;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:800;min-height:44px;box-shadow:0 4px 14px rgba(0,0,0,.5);";
+  b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:58px;z-index:9000;display:none;background:linear-gradient(180deg,#1d3a52,#122636);color:#ffe9a8;border:2px solid #c9a227;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:800;min-height:44px;box-shadow:0 4px 14px rgba(0,0,0,.5);";
   b.addEventListener("click", function(){ if(cur) cur.fn(); });
   (document.getElementById('stage') || document.body).appendChild(b);
   window.__faSvcContext = function(){ return cur ? cur.name : null; };
@@ -5007,9 +5028,10 @@ var BootScene = {
         }
       });
     });
-    /* Cuerpos jugables Arcano/Cazador compuestos de las piezas reales
-       de su set: perezosos, se piden al cambiar de clase. */
-    [["arcano","arc-"],["cazador","caz-"]].forEach(function(pr){
+    /* Cuerpos jugables compuestos de las piezas reales de su set
+       (Arcano/Cazador v38, Titana/Arcana/Cazadora v40): perezosos,
+       se piden al cambiar de clase. */
+    [["arcano","arc-"],["cazador","caz-"],["titana","tita-"],["arcana","arca-"],["cazadora","caza-"]].forEach(function(pr){
       anims.forEach(function(an){
         SHEET_DIRS.forEach(function(dd){
           reg(pr[1] + an + "-" + dd, "sheet",
@@ -5709,15 +5731,15 @@ var BootScene = {
     }
     sc.fpImg = sc.textures.exists("fp-idle")
       ? sc.add.sprite(512, 768, "fp-idle").setOrigin(0.5, 1).setScrollFactor(0)
-          .setDepth(85000).setDisplaySize(730, 730).setVisible(false)
+          .setDepth(98000).setDisplaySize(730, 730).setVisible(false)
       : null;
     /* Mitades izquierda/derecha de la capa FP para llevar los brazos
        abajo a los lados en pantallas anchas, y el arma equipada real
        sobre la mano (mazo/martillo/etc.), sin espadas fantasma. */
-    sc.fpL = sc.fpImg ? sc.add.sprite(0, 0, "fp-idle").setOrigin(0.5, 1).setScrollFactor(0).setDepth(85000).setVisible(false) : null;
-    sc.fpR = sc.fpImg ? sc.add.sprite(0, 0, "fp-idle").setOrigin(0.5, 1).setScrollFactor(0).setDepth(85000).setVisible(false) : null;
-    sc.fpWpnR = sc.add.image(0, 0, "wpn-mazo-s").setOrigin(0.5, 0.72).setScrollFactor(0).setDepth(85010).setVisible(false);
-    sc.fpWpnL = sc.add.image(0, 0, "wpn-dagas-s").setOrigin(0.5, 0.72).setScrollFactor(0).setDepth(85010).setVisible(false);
+    sc.fpL = sc.fpImg ? sc.add.sprite(0, 0, "fp-idle").setOrigin(0.5, 1).setScrollFactor(0).setDepth(98000).setVisible(false) : null;
+    sc.fpR = sc.fpImg ? sc.add.sprite(0, 0, "fp-idle").setOrigin(0.5, 1).setScrollFactor(0).setDepth(98000).setVisible(false) : null;
+    sc.fpWpnR = sc.add.image(0, 0, "wpn-mazo-s").setOrigin(0.5, 0.72).setScrollFactor(0).setDepth(98010).setVisible(false);
+    sc.fpWpnL = sc.add.image(0, 0, "wpn-dagas-s").setOrigin(0.5, 0.72).setScrollFactor(0).setDepth(98010).setVisible(false);
     sc.trails = [];
     sc.trailT = 0;
     /* Nombre flotante sobre el Titán (esencial en la réplica) y cuenta
@@ -5941,12 +5963,12 @@ function syncVisuals(sc, now, dt){
   }
   var prefix = (mounted && !S.dead) ? (swordsOn ? "esp-" : "tit-")
              : wepOn ? "wep-" : swordsOn ? "esp-" : "tit-";
-  if(S.heroClass === "arcano" || S.heroClass === "cazador"){
-    prefix = S.heroClass === "arcano" ? "arc-" : "caz-";
-    if(animKey === "attack") animKey = "punch";
+  if(S.heroClass && S.heroClass !== "titan"){
+    prefix = heroClassDef().prefix;
+    if(animKey === "attack" || animKey === "rideattack") animKey = mounted && !S.dead ? "ridepunch" : "punch";
   }
   var fullKey = prefix + animKey + "-" + dir8;
-  if((prefix === "arc-" || prefix === "caz-") && !sc.anims.exists(fullKey)){
+  if(prefix !== "tit-" && prefix !== "esp-" && prefix !== "wep-" && !sc.anims.exists(fullKey)){
     if(sc.textures.exists(fullKey)){
       sc.anims.create({ key: fullKey,
         frames: sc.anims.generateFrameNumbers(fullKey, { start:0, end:(SHEET_ANIMS[animKey] || 6) - 1 }),
@@ -6214,36 +6236,35 @@ function syncVisuals(sc, now, dt){
       return [_cam.width / 2 + (sx - _cam.width / 2) / _z,
               _cam.height / 2 + (sy - _cam.height / 2) / _z];
     }
-    var _dispH = _cam.height * 0.78;
+    var _dispH = _cam.height * 1.70;
     var _dispW = _dispH;                        /* marco cuadrado */
-    var _botY = _cam.height * 0.75; /* medido en captura 2340x1080 */
+    var _botY = _cam.height * 1.45; /* contenido FP abajo en esquinas, sin recorte arriba (video Franklin 21:36) */
     if(_handsOnly){
       var _hKey = "fp-hands-" + fpKey.slice(3);
-      if(sc.textures.exists(_hKey)){
-        if(!sc.fpImg.anims.currentAnim || sc.fpImg.anims.currentAnim.key !== _hKey)
-          sc.fpImg.play(_hKey);
-        sc.fpImg.setCrop();
-        sc.fpImg.setDisplaySize(_dispW / _z, _dispH / _z);
-        var _ph = _obj(_cam.width / 2, _botY);
-        sc.fpImg.setPosition(_ph[0], _ph[1]);
-        sc.fpImg.setVisible(true);
-      } else sc.fpImg.setVisible(false);
-      if(sc.fpL) sc.fpL.setVisible(false);
-      if(sc.fpR) sc.fpR.setVisible(false);
+      sc.fpImg.setVisible(false);
+      [[sc.fpL, 0, _cam.width * 0.36], [sc.fpR, 256, _cam.width * 0.64]].forEach(function(cfg){
+        var spr = cfg[0]; if(!spr) return;
+        if(!spr.anims.currentAnim || spr.anims.currentAnim.key !== _hKey) spr.play(_hKey);
+        spr.setCrop(cfg[1], 0, 256, 512);
+        spr.setDisplaySize((_dispW / 2) / _z, _dispH / _z);
+        var p = _obj(cfg[2], _botY);
+        spr.setPosition(p[0], p[1]);
+        spr.setVisible(sc.textures.exists(_hKey));
+      });
       var _showW2 = !!_wkey && sc.textures.exists("wpn-" + _wkey + "-s");
       if(_showW2){
-        var _wSize2 = _cam.height * (_wkey === "dagas" ? 0.30 : 0.38);
+        var _wSize2 = _cam.height * (_wkey === "dagas" ? 0.52 : 0.70);
         sc.fpWpnR.setTexture("wpn-" + _wkey + "-s");
         sc.fpWpnR.setDisplaySize(_wSize2 / _z, _wSize2 / _z);
         sc.fpWpnR.setAngle(18);
-        var _pr2 = _obj(_cam.width * 0.60, _cam.height * 0.50);
+        var _pr2 = _obj(_cam.width * 0.64, _cam.height * 0.86);
         sc.fpWpnR.setPosition(_pr2[0], _pr2[1]);
         sc.fpWpnR.setVisible(true);
         if(_wkey === "dagas"){
           sc.fpWpnL.setTexture("wpn-dagas-s");
           sc.fpWpnL.setDisplaySize(_wSize2 / _z, _wSize2 / _z);
           sc.fpWpnL.setAngle(-18); sc.fpWpnL.setFlipX(true);
-          var _pl2 = _obj(_cam.width * 0.40, _cam.height * 0.50);
+          var _pl2 = _obj(_cam.width * 0.36, _cam.height * 0.86);
           sc.fpWpnL.setPosition(_pl2[0], _pl2[1]);
           sc.fpWpnL.setVisible(true);
         } else sc.fpWpnL.setVisible(false);
@@ -6263,7 +6284,7 @@ function syncVisuals(sc, now, dt){
       sc.fpImg.setVisible(false);
       var _cropY = _handsOnly ? 270 : 0, _cropH = 512 - _cropY;
       var _sideH = _dispH * (_cropH / 512);
-      [[sc.fpL, 0, _cam.width * (_handsOnly ? 0.20 : 0.22)], [sc.fpR, 256, _cam.width * (_handsOnly ? 0.80 : 0.78)]].forEach(function(cfg){
+      [[sc.fpL, 0, _cam.width * 0.36], [sc.fpR, 256, _cam.width * 0.64]].forEach(function(cfg){
         var spr = cfg[0]; if(!spr) return;
         if(!spr.anims.currentAnim || spr.anims.currentAnim.key !== fpKey) spr.play(fpKey);
         spr.setCrop(cfg[1], _cropY, 256, _cropH);
@@ -6279,14 +6300,14 @@ function syncVisuals(sc, now, dt){
         sc.fpWpnR.setTexture("wpn-" + _wkey + "-s");
         sc.fpWpnR.setDisplaySize(_wSize / _z, _wSize / _z);
         sc.fpWpnR.setAngle(18);
-        var _pr = _obj(_cam.width * 0.76, _cam.height * 0.55);
+        var _pr = _obj(_cam.width * 0.82, _cam.height * 0.80);
         sc.fpWpnR.setPosition(_pr[0], _pr[1]);
         sc.fpWpnR.setVisible(true);
         if(_wkey === "dagas"){
           sc.fpWpnL.setTexture("wpn-dagas-s");
           sc.fpWpnL.setDisplaySize(_wSize / _z, _wSize / _z);
           sc.fpWpnL.setAngle(-18); sc.fpWpnL.setFlipX(true);
-          var _pl = _obj(_cam.width * 0.24, _cam.height * 0.55);
+          var _pl = _obj(_cam.width * 0.18, _cam.height * 0.80);
           sc.fpWpnL.setPosition(_pl[0], _pl[1]);
           sc.fpWpnL.setVisible(true);
         } else sc.fpWpnL.setVisible(false);
@@ -6769,7 +6790,7 @@ function itemClass(it){
 }
 function classBlocked(it){
   var c = itemClass(it);
-  return c && c !== heroClassDef().name ? c : null;
+  return c && c !== heroClassDef().familyName ? c : null;
 }
 function classBadgeHTML(it){
   var c = itemClass(it);
@@ -7472,8 +7493,13 @@ $("btn-mount-toggle").addEventListener("click", toggleMount);
   var photo = document.getElementById("doll-photo"), img = document.getElementById("doll-img");
   if(!photo || !img) return;
   var shownDi = -1;
+  function bodyUrl(d){
+    var hc = (window.__faState && S && S.heroClass) || "titan";
+    return hc === "titan" ? "assets/characters/titan/titan_idle_" + d + ".png"
+      : "assets/characters/" + hc + "/" + hc + "_idle_" + d + ".webp";
+  }
   function urlsFor(d){
-    var urls = ["assets/characters/titan/titan_idle_" + d + ".png"];
+    var urls = [bodyUrl(d)];
     photo.querySelectorAll(".doll-armor").forEach(function(el){
       var slot = el.getAttribute("data-armor");
       var it = (window.__faState && S && S.equipment) ? S.equipment[slot] : null;
@@ -7506,7 +7532,7 @@ $("btn-mount-toggle").addEventListener("click", toggleMount);
     });
     if(!ready && shownDi >= 0) d = dirs[shownDi];
     else shownDi = di;
-    img.src = "assets/characters/titan/titan_idle_" + d + ".png";
+    img.src = bodyUrl(d);
     img.style.objectPosition = (-frame * 192) + "px 0";
     img.style.transform = "translateX(-50%) scale(0.42)";
     photo.querySelectorAll(".doll-armor").forEach(function(el){
@@ -7522,6 +7548,7 @@ $("btn-mount-toggle").addEventListener("click", toggleMount);
       el.style.transform = "translateX(-50%) scale(0.42)";
     });
   }
+  window.__faDollPaint = paint;
   setInterval(function(){ frame = (frame + 1) % 6; if(equipOpen) paint(); }, 170);
   photo.addEventListener("pointerdown", function(ev){ dragX = ev.clientX; });
   photo.addEventListener("pointermove", function(ev){
