@@ -394,6 +394,13 @@ document.addEventListener("DOMContentLoaded", function(){
   #quest-panel{ pointer-events:auto; cursor:pointer; }
   #quest-panel.min .qname, #quest-panel.min .qobj{ display:none; }
   #quest-panel .qtitle::after{ content:"  –"; }
+  /* v39: minimapa minimizable aparte del mapa grande */
+  #minimap-panel{ position:relative; }
+  #minimap-min{ position:absolute; top:2px; right:2px; z-index:2; width:26px; height:26px;
+    min-height:26px; padding:0; border-radius:7px; border:1.5px solid var(--panel-line);
+    background:rgba(0,0,0,.55); color:var(--gold); font-size:15px; font-weight:800; line-height:1; }
+  #minimap-panel.min #minimap, #minimap-panel.min .mname{ display:none; }
+  #minimap-panel.min{ width:40px; height:40px; min-width:40px; padding:0; }
   #quest-panel.min .qtitle::after{ content:"  +"; }
   .skill small{ font-size:9px; }
   .panel-head{
@@ -1294,6 +1301,7 @@ document.addEventListener("DOMContentLoaded", function(){
           <span id="btn-fs-txt">Pantalla completa</span>
         </button>
         <div class="minimap panel" id="minimap-panel" role="button" tabindex="0" aria-label="Abrir el mapa grande del Bosque Verde">
+          <button type="button" id="minimap-min" aria-label="Minimizar el minimapa">–</button>
           <canvas id="minimap" width="96" height="96"></canvas>
           <div class="mname" id="ui-minimap-world">BOSQUE VERDE</div>
         </div>
@@ -1476,8 +1484,8 @@ document.addEventListener("DOMContentLoaded", function(){
         <p class="reforge-info" id="reforge-info"></p>
         <div class="reforge-classes" aria-label="Clase al reforjar">
           <button type="button" class="rclass sel" id="rclass-titan">Reforjar como Titán</button>
-          <button type="button" class="rclass" disabled>Cazadora · no disponible en esta demo</button>
-          <button type="button" class="rclass" disabled>Arcano · no disponible en esta demo</button>
+          <button type="button" class="rclass" disabled>Cazadora · en camino</button>
+          <button type="button" class="rclass" disabled>Arcano · jugable en Personaje</button>
         </div>
         <button type="button" class="reforge-btn" id="btn-reforge">La Reforja</button>
         <div class="reforge-confirm hidden" id="reforge-confirm1">
@@ -1529,6 +1537,7 @@ document.addEventListener("DOMContentLoaded", function(){
           <p class="ea-info" id="mount-info"></p>
           <div class="ea-btns">
             <button type="button" class="go" id="btn-mount-toggle">Montar</button>
+            <button type="button" id="btn-mount-upgrade">Subir de nivel</button>
             <button type="button" id="btn-mount-close">Cerrar</button>
           </div>
         </div>
@@ -2075,10 +2084,40 @@ function grantWeaponsOnce(){
    leve balanceo al moverse. back = altura del lomo en metros (medida en
    su modelo); oy = fracción del cuadro donde pisa el suelo. */
 var MOUNTS = {
-  corcel:  { name:"Corcel",        back:1.4947, oy:0.7282 },
-  pantera: { name:"Pantera Oscura", back:1.249,  oy:0.6996 },
-  lobo:    { name:"Lobo",           back:1.2501, oy:0.6978 }
+  corcel:  { name:"Corcel",        back:1.4947, oy:0.7282, fx4:"Estela dorada",  fx5:"Galope áureo",    fx:0xffd94d, fxCss:"#ffd94d" },
+  pantera: { name:"Pantera Oscura", back:1.249,  oy:0.6996, fx4:"Velo de sombra", fx5:"Eclipse felino",  fx:0x8b5cf6, fxCss:"#a78bfa" },
+  lobo:    { name:"Lobo",           back:1.2501, oy:0.6978, fx4:"Aullido áureo",  fx5:"Cacería lunar",   fx:0x93c5fd, fxCss:"#93c5fd" }
 };
+/* v39: niveles de montura 1-5 por montura, guardados en la partida.
+   Efecto propio SOLO en niveles 4 y 5; 1-3 sin efecto. Se sube con
+   oro en la herreria de cualquier capital. */
+function mountLevel(id){
+  if(!S || !MOUNTS[id]) return 1;
+  if(!S.mountLevels) S.mountLevels = { corcel:1, pantera:1, lobo:1 };
+  var n = S.mountLevels[id] || 1;
+  return Math.max(1, Math.min(5, n));
+}
+function mountFxName(id){
+  var n = mountLevel(id);
+  return n >= 5 ? MOUNTS[id].fx5 : (n === 4 ? MOUNTS[id].fx4 : null);
+}
+function mountUpgradeCost(id){ return mountLevel(id) * 300; }
+function upgradeMount(id){
+  if(!S || !MOUNTS[id]) return false;
+  var n = mountLevel(id);
+  if(n >= 5){ log(MOUNTS[id].name + " ya está en el nivel 5, el máximo.", "sys"); return false; }
+  var cost = mountUpgradeCost(id);
+  if(S.gold < cost){ log("Te faltan " + (cost - S.gold) + " de oro para subir " + MOUNTS[id].name + " al nivel " + (n + 1) + ".", "bad"); return false; }
+  S.gold -= cost; S.mountLevels[id] = n + 1;
+  var fx = mountFxName(id);
+  log("¡" + MOUNTS[id].name + " subió al nivel " + (n + 1) + "!" + (fx ? " Efecto propio: " + fx + "." : ""), "gold");
+  banner("¡" + MOUNTS[id].name.toUpperCase() + " NIVEL " + (n + 1) + "!" + (fx ? "<small>" + fx + "</small>" : ""));
+  renderHUD();
+  if(window.__faSaveSoon) window.__faSaveSoon();
+  return true;
+}
+window.__faMountLevel = mountLevel;
+window.__faMountFx = mountFxName;
 var MOUNT_ORDER = ["corcel", "pantera", "lobo"];
 var MOUNT_FRAME_PX = 430; /* lado del cuadro de la montura en el mundo */
 function mountSitPx(id){
@@ -2657,7 +2696,7 @@ function renderMounts(){
     b.className = "mount-item" + (selMount === id ? " selected" : "") + (S.mounted === id ? " mounted" : "");
     b.setAttribute("data-mount", id);
     b.setAttribute("aria-label", m.name + (S.mounted === id ? ", montada ahora. Toca para elegirla" : ", toca para elegirla"));
-    b.innerHTML = '<img src="assets/mounts/' + id + '_e.png" alt="' + m.name + '"><span class="mname2">' + m.name + '</span><span class="mstate">' + (S.mounted === id ? "Montada" : "A pie") + '</span>';
+    b.innerHTML = '<img src="assets/mounts/' + id + '_e.png" alt="' + m.name + '"><span class="mname2">' + m.name + ' · Nivel ' + mountLevel(id) + '</span><span class="mstate">' + (S.mounted === id ? "Montada" : "A pie") + (mountFxName(id) ? " · " + mountFxName(id) : "") + '</span>';
     grid.appendChild(b);
   });
   var bar = $("mount-bar");
@@ -2667,7 +2706,15 @@ function renderMounts(){
     bar.classList.remove("hidden");
     var mm = MOUNTS[selMount];
     var isM = S.mounted === selMount;
-    $("mount-info").innerHTML = "<b>" + mm.name + "</b> · Lomo de " + String(mm.back).replace(".", ",") + " m · Montado corres casi al doble (×1,9) y peleas igual que a pie.";
+    var _ml = mountLevel(selMount), _fx = mountFxName(selMount);
+    $("mount-info").innerHTML = "<b>" + mm.name + " · Nivel " + _ml + "</b> · Lomo de " + String(mm.back).replace(".", ",") + " m · Montado corres casi al doble (×1,9) y peleas igual que a pie." +
+      (_fx ? " Efecto propio: <b>" + _fx + "</b>." : " Sin efecto propio hasta el nivel 4 (" + mm.fx4 + ").") +
+      " Se sube de nivel con oro en la herrería.";
+    var _up = $("btn-mount-upgrade");
+    if(_up){
+      _up.disabled = _ml >= 5 || S.gold < mountUpgradeCost(selMount);
+      _up.textContent = _ml >= 5 ? "Nivel máximo" : ("Subir a nivel " + (_ml + 1) + " · " + mountUpgradeCost(selMount) + " oro");
+    }
     $("btn-mount-toggle").textContent = isM ? "Desmontar" : (S.mounted ? "Cambiar a esta montura" : "Montar");
   }
 }
@@ -2851,19 +2898,17 @@ function useClassSkill(){
   S.mp -= def.skillMana; S.skillCd = def.skillCd; S.punchAnimT = 0.7;
   var dmg = Math.max(1, Math.round(atkTotal() * def.skillMult * rnd(0.9, 1.1)));
   floatText(m.x, m.y - m.h - 34, def.skill + "!", "#ffd94d", true);
+  if(S.combatState && S.combatState !== "IDLE") combatReset();
   if(def.id === "titan"){
     rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.5, hex:0xffd94d, maxR:80 });
-    floatText(m.x + rnd(-12, 12), m.y - m.h - 10, "" + dmg, "#ffd94d", true);
-    damageMonster(m, dmg);
+    beginAttack(m, dmg, true, 0.26, 0.85, "skill");
   } else if(def.id === "arcano"){
-    arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:true, delay:0, ang:0, kind:"fire" });
-    /* Bola de fuego: salpica a los enemigos pegados al objetivo. */
-    monsters.slice().forEach(function(o){
-      if(o !== m && o.alive && dist(o, m) < 120) damageMonster(o, Math.max(1, Math.round(dmg * 0.45)));
-    });
+    beginAttack(m, dmg, true, 0, 0.95, "ranged");
+    arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:true, delay:0, ang:0, kind:"fire", combatId:S.combatId, splash:true });
   } else {
-    arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:false, delay:0, ang:0, kind:"arrow" });
-    arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:false, delay:0.22, ang:0, kind:"arrow" });
+    beginAttack(m, dmg, false, 0, 0.95, "ranged");
+    arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:false, delay:0, ang:0, kind:"arrow", combatId:S.combatId });
+    arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:false, delay:0.22, ang:0, kind:"arrow", combatId:S.combatId, second:true });
   }
   updateSkillButton(); renderHUD();
   if(window.__faSaveSoon) window.__faSaveSoon();
@@ -2879,7 +2924,7 @@ function rangedAttack(dt, freeMove, m, d){
   }
   S.tx = null; S.ty = null;
   setDir8(m.x - S.x, m.y - S.y);
-  S.punchT -= dt;
+  if(S.combatState && S.combatState !== "IDLE") return;
   if(S.punchT > 0) return;
   if(def.mana > 0 && S.mp < def.mana){
     S.punchT = 0.4;
@@ -2892,7 +2937,8 @@ function rangedAttack(dt, freeMove, m, d){
   var dmg = Math.max(1, Math.round(atkTotal() * rnd(0.85, 1.15)));
   var crit = Math.random() < 0.12;
   if(crit) dmg = Math.round(dmg * 1.6);
-  arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:crit, delay:0, ang:0,
+  beginAttack(m, dmg, crit, 0, def.cadence, "ranged");
+  arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:crit, delay:0, ang:0, combatId:S.combatId,
                 kind: def.id === "arcano" ? "magic" : "arrow" });
   renderHUD();
 }
@@ -2925,7 +2971,7 @@ function init(){
     face:1, up:false, moving:false, dead:false, deadT:0,
     walkPhase:0, dustT:0, hurtT:0, punchAnimT:0, dir8:"s",
     quest:0, kills:0, bossSpawned:false, bossDead:false,
-    mounted:null, jumpT:0, worldId:"bosque", portalCd:0,
+    mounted:null, mountLevels:{ corcel:1, pantera:1, lobo:1 }, jumpT:0, worldId:"bosque", portalCd:0,
     reforjas:0, classHistory:["titan"], pureClass:true, signaturePowers:[], heroClass:"titan"
     /* quest: 0 habla con Elian · 1 mata 5 slimes · 2 guarida · 3 regresa · 4 libre */
   };
@@ -3240,7 +3286,61 @@ function gainXp(n){
 }
 function gainGold(n){ S.gold += n; if(window.__faSaveSoon) window.__faSaveSoon(); }
 
-/* ================= Combate ================= */
+/* ================= Combate =================
+   v39 maquina de estados explicita: IDLE -> ATTACK -> HIT -> RECOVERY
+   -> IDLE. Cada ataque tiene id propio y registro de enemigos ya
+   impactados: un solo dano por impacto aunque se mantenga atacar.
+   La ventana HIT coincide con el impacto visual (melee: al llegar el
+   golpe de la animacion; distancia: al llegar el proyectil). */
+var combatSeq = 0;
+function combatReset(){
+  if(!S) return;
+  S.combatState = "IDLE"; S.combatT = 0; S.combatHitAt = 0; S.combatDur = 0;
+  S.combatTarget = null; S.combatDmg = 0; S.combatCrit = false;
+  S.combatKind = null; S.combatHitDone = false; S.combatHitSet = null;
+}
+function beginAttack(m, dmg, crit, hitAt, dur, kind){
+  if(!S || !m) return false;
+  if(S.combatState && S.combatState !== "IDLE") return false;
+  S.combatId = ++combatSeq;
+  S.combatState = "ATTACK"; S.combatT = 0;
+  S.combatHitAt = hitAt; S.combatDur = dur;
+  S.combatTarget = m; S.combatDmg = dmg; S.combatCrit = !!crit;
+  S.combatKind = kind; S.combatHitDone = false; S.combatHitSet = {};
+  return true;
+}
+function combatRegisterHit(m){
+  if(!m || !m.alive || !S.combatHitSet) return false;
+  var key = m.bossKey || (m.name + "@" + Math.round(m.hx) + "," + Math.round(m.hy));
+  if(S.combatHitSet[key]) return false;
+  S.combatHitSet[key] = 1;
+  return true;
+}
+function applyCombatHit(){
+  var m = S.combatTarget;
+  S.combatState = "HIT";
+  if(!m || !m.alive || S.combatHitDone) return;
+  /* Ventana de impacto: si el objetivo ya salio del alcance, el golpe
+     pasa de largo sin dano. */
+  if(S.combatKind === "melee" && dist(S, m) > 135) return;
+  if(!combatRegisterHit(m)) return;
+  S.combatHitDone = true;
+  var dmg = S.combatDmg, crit = S.combatCrit;
+  if(crit) shakeReq = 1;
+  floatText(m.x + rnd(-12, 12), m.y - m.h - 10, (crit ? "¡" : "") + dmg + (crit ? "!" : ""), crit ? "#e9b949" : "#ffffff", crit);
+  rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.4, hex:0xffd88a, maxR:46 });
+  if(window.__faSparks) window.__faSparks(m.x, m.y - m.h * 0.45, [0xffffff, 0xffd88a], 5, 100, 20, 240);
+  damageMonster(m, dmg);
+  renderHUD();
+}
+function updateCombat(dt){
+  if(!S || !S.combatState || S.combatState === "IDLE") return;
+  S.combatT += dt;
+  if(S.combatState === "ATTACK" && S.combatKind !== "ranged" && S.combatT >= S.combatHitAt) applyCombatHit();
+  if(S.combatState === "HIT" && S.combatT >= S.combatHitAt + 0.12) S.combatState = "RECOVERY";
+  if(S.combatT >= S.combatDur) combatReset();
+}
+window.__faCombat = function(){ return S ? { state:S.combatState || "IDLE", id:S.combatId || 0, hitDone:!!S.combatHitDone } : null; };
 function playerAttack(dt, freeMove){
   var m = S.target;
   if(!m || !m.alive){ S.target = null; return; }
@@ -3258,7 +3358,7 @@ function playerAttack(dt, freeMove){
   if(d > range){ if(!freeMove){ S.tx = m.x; S.ty = m.y; } return; }
   S.tx = null; S.ty = null;
   setDir8(m.x - S.x, m.y - S.y);
-  S.punchT -= dt;
+  if(S.combatState && S.combatState !== "IDLE") return;
   if(S.punchT <= 0){
     /* Ritmo NATURAL del combo, como en la Demo 3D: cada golpe dura lo que
        tarda su animación completa (preparación, golpe y recuperación) más
@@ -3272,12 +3372,8 @@ function playerAttack(dt, freeMove){
     var pdmg = Math.max(1, Math.round(atkTotal() * rnd(0.85, 1.15)));
     var pcrit = Math.random() < 0.12;
     if(pcrit) pdmg = Math.round(pdmg * 1.6);
-    /* dano aplicado abajo con damageMonster (aggro/division) */
-    if(pcrit) shakeReq = 1;
-    floatText(m.x + rnd(-12, 12), m.y - m.h - 10, (pcrit ? "¡" : "") + pdmg + (pcrit ? "!" : ""), pcrit ? "#e9b949" : "#ffffff", pcrit);
-    rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.4, hex:0xffd88a, maxR:46 });
-    if(window.__faSparks) window.__faSparks(m.x, m.y - m.h * 0.45, [0xffffff, 0xffd88a], 5, 100, 20, 240);
-    damageMonster(m, pdmg);
+    /* ATTACK ahora; el dano entra en la ventana HIT de la animacion */
+    beginAttack(m, pdmg, pcrit, swordsNow ? 0.44 : 0.40, S.punchT, "melee");
     renderHUD();
   }
 }
@@ -3774,6 +3870,8 @@ function updateRootZones(dt){
   }
 }
 function killMonster(m){
+  if(!m.alive || m.rewardGiven) return;
+  m.rewardGiven = true;
   m.alive = false;
   m.respawnT = (m.mini || m.guard) ? 9999 : m.bossKey === "rey-slime" ? 300 : (m.boss ? 240 : m.spotId ? spotDefOf(m).respawn : 6);
   if(S.target === m) S.target = null;
@@ -3891,6 +3989,8 @@ function moveTowardM(m, tx, ty, speed, dt){
 /* Velocidad del jugador: a pie 265; montado ≈ ×1,9 (504) */
 function moveSpeed(){ var base = S.mounted ? 504 : 265; if(S.slowT > 0) base = Math.round(base * 0.45); return equippedWings() ? Math.round(base * 1.15) : base; }
 function update(dt){
+  if(S.punchT > 0) S.punchT -= dt;
+  updateCombat(dt);
   if(S.skillCd > 0) S.skillCd -= dt;
   if(S.multiCd > 0) S.multiCd -= dt;
   if(S.hurtT > 0) S.hurtT -= dt;
@@ -4161,7 +4261,18 @@ function update(dt){
         for(var k = 0; k < 6; k++) cols.push(bowSparkColor(k, t));
         window.__faSparks(txp, typ, cols, 6, 110, 30, 260);
       }
+      if(ar.combatId && S.combatId === ar.combatId && S.combatState === "ATTACK"){
+        S.combatState = "HIT"; S.combatHitAt = S.combatT;
+        combatRegisterHit(t);
+        if(!ar.second) S.combatHitDone = true;
+      }
       damageMonster(t, ar.dmg);
+      if(ar.splash){
+        monsters.slice().forEach(function(o){
+          if(o !== t && o.alive && dist(o, t) < 120 && combatRegisterHit(o))
+            damageMonster(o, Math.max(1, Math.round(ar.dmg * 0.45)));
+        });
+      }
       renderHUD();
     } else {
       ar.x += dx / d * step; ar.y += dy / d * step;
@@ -4183,7 +4294,7 @@ function updateFx(dt){
    almacenes saves/backups/metadata, 5 respaldos rotativos, checksum,
    recuperación de la última copia válida y nunca partida vacía ante
    error. Solo datos por ID, nunca sprites. */
-var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v38";
+var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v39";
 var faSaveReady = false, faSaveTimer = null, faLastSnap = "";
 function faChecksum(str){ var h = 0x811c9dc5; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ("0000000" + h.toString(16)).slice(-8); }
 function faSnapshot(){
@@ -4204,7 +4315,7 @@ function faSnapshot(){
     worldCompleted: !!S.worldCompleted,
     bossHp: (function(){ var o = {}; if(monsters) monsters.forEach(function(m){
       if(m.boss && m.alive && m.hp < m.maxHp) o[m.bossKey] = Math.ceil(m.hp); }); return o; })(),
-    mounted: S.mounted, reforjas: S.reforjas || 0, heroClass: S.heroClass || "titan",
+    mounted: S.mounted, mountLevels: S.mountLevels || { corcel:1, pantera:1, lobo:1 }, reforjas: S.reforjas || 0, heroClass: S.heroClass || "titan",
     classHistory: S.classHistory || ["titan"], pureClass: !!S.pureClass,
     signaturePowers: S.signaturePowers || [], pkMode: !!S.pkMode,
     arenaWins: S.arenaWins || 0, arenaLosses: S.arenaLosses || 0, arenaStreak: S.arenaStreak || 0,
@@ -4270,7 +4381,7 @@ function faApplySave(d){
   ["x","y","worldId","hp","mp","level","xp","gold","diamonds","rayoStones","potions",
    "equipment","chest","warehouse","gemBag","quest","kills","bossSpawned","bossDead",
    "reySlimeSplit","reySlimeHp",
-   "bossKills","portalsVisited","portalDesierto","portalMontana","worldCompleted","bossHp","mounted","reforjas","classHistory","pureClass",
+   "bossKills","portalsVisited","portalDesierto","portalMontana","worldCompleted","bossHp","mounted","mountLevels","reforjas","classHistory","pureClass",
    "signaturePowers","pkMode","arenaWins","arenaLosses","arenaStreak","heroClass"].forEach(function(k){
     if(d[k] !== undefined) S[k] = d[k];
   });
@@ -4392,6 +4503,12 @@ function faShowShop(){
 function faUpgradeCost(it){ return 40 + (it.plus || 0) * 15; }
 function faShowSmith(){
   var html = faGoldLine() + "<div style='margin-bottom:6px;'>Mejora armas y armaduras. A +15 brilla.</div>";
+  html += "<div style='margin:8px 0 4px;font-weight:800;color:#ffd94d;'>Monturas · niveles 1 a 5 (efecto propio en 4 y 5)</div>";
+  MOUNT_ORDER.forEach(function(id){
+    var n = mountLevel(id), fx = mountFxName(id), cost = mountUpgradeCost(id);
+    html += faRow("<b>" + MOUNTS[id].name + " · Nivel " + n + "</b>" + (fx ? "<br><small>" + fx + "</small>" : "<br><small>Sin efecto hasta el nivel 4</small>"),
+      n >= 5 ? "<b>Nivel máximo</b>" : faBtn("Subir a " + (n + 1) + " · " + cost + " oro", "mountup", id, S.gold < cost));
+  });
   var list = [];
   for(var k in S.equipment) if(S.equipment[k]) list.push({ it: S.equipment[k], where: "puesto" });
   S.chest.forEach(function(it){ list.push({ it: it, where: "baúl" }); });
@@ -4462,6 +4579,8 @@ function faWire(){
         recalcEquipStats();
         log(item.name + " subió a +" + item.plus + (item.plus === 15 ? ". ¡Ahora brilla!" : "."), "gold");
         renderHUD(); faSaveNow(); faShowSmith();
+      } else if(act === "mountup"){
+        if(upgradeMount(arg)){ renderMounts(); faSaveNow(); faShowSmith(); }
       } else if(act === "store"){
         var st = S.chest[+arg]; if(!st) return;
         S.warehouse = S.warehouse || [];
@@ -6010,7 +6129,19 @@ function syncVisuals(sc, now, dt){
       var mbob = trot * 5;
       sc.mountImg.setVisible(true);
       sc.mountImg.setOrigin(0.5, MOUNTS[S.mounted].oy);
-      var _ms = MOUNT_FRAME_PX * (1 + Math.abs(trot) * 0.006); sc.mountImg.setDisplaySize(_ms, _ms);
+      var _mlvl = mountLevel(S.mounted);
+      var _ms = MOUNT_FRAME_PX * (1 + (_mlvl - 1) * 0.02) * (1 + Math.abs(trot) * 0.006); sc.mountImg.setDisplaySize(_ms, _ms);
+      if(sc.mountImg.setTint){ if(_mlvl >= 4) sc.mountImg.setTint(0xffffff); else sc.mountImg.clearTint && sc.mountImg.clearTint(); }
+      window.__faMountFxOn = _mlvl >= 4 ? mountFxName(S.mounted) : null;
+      if(_mlvl >= 4 && S.moving && window.__faSparks){
+        sc.mountFxT = (sc.mountFxT || 0) + dt;
+        if(sc.mountFxT > (_mlvl >= 5 ? 0.05 : 0.11)){
+          sc.mountFxT = 0;
+          var _fc = MOUNTS[S.mounted].fx;
+          window.__faSparks(S.x + rnd(-52, 52), S.y - rnd(0, 70), [_fc, 0xffffff], _mlvl >= 5 ? 4 : 2, 60, -30, 160);
+          if(_mlvl >= 5) rings.push({ id:++fxSeq, x:S.x, y:S.y + 4, t:0, life:0.45, hex:_fc, maxR:86 });
+        }
+      }
       sc.mountImg.setAngle(trot * 1.6);
       sc.mountImg.setPosition(pp.x + trot * 3, pp.y + 6 - jumpOff + mbob);
       if(S.moving && window.__faSparks){
@@ -6030,6 +6161,7 @@ function syncVisuals(sc, now, dt){
       sc.mountShadow.setPosition(pp.x + 16, pp.y + 6);
       sc.mountShadow.setDepth(depth - 0.45);
     } else {
+      window.__faMountFxOn = null;
       sc.mountImg.setVisible(false);
       sc.mountImg.setAngle(0);
       sc.mountShadow.setVisible(false);
@@ -7062,7 +7194,17 @@ function closeBigMap(){
   $("bigmap").classList.add("hidden");
   paused = mapWasPaused;
 }
-$("minimap-panel").addEventListener("click", openBigMap);
+$("minimap-panel").addEventListener("click", function(ev){
+  var p = $("minimap-panel");
+  if(p.classList.contains("min")){ p.classList.remove("min"); $("minimap-min").textContent = "–"; return; }
+  openBigMap();
+});
+$("minimap-min").addEventListener("click", function(ev){
+  ev.stopPropagation();
+  var p = $("minimap-panel");
+  p.classList.toggle("min");
+  this.textContent = p.classList.contains("min") ? "+" : "–";
+});
 $("minimap-panel").addEventListener("keydown", function(ev){
   if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); openBigMap(); }
 });
@@ -7403,6 +7545,9 @@ document.addEventListener("click", function(e){
   if(mz) mz.scrollIntoView({ behavior:"smooth", block:"center" });
 });
 $("btn-mount-close").addEventListener("click", function(){ selMount = null; renderMounts(); });
+$("btn-mount-upgrade").addEventListener("click", function(){
+  if(selMount && upgradeMount(selMount)){ renderMounts(); if(window.__faSaveNow) window.__faSaveNow(); }
+});
 
 /* ================= Esferita (joystick) de movimiento ================= */
 var joy = { active:false, id:null, x:0, y:0 };
@@ -7417,7 +7562,9 @@ function joyMove(ev){
   joyKnob.style.transform = "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px))";
   joy.x = dx / max; joy.y = dy / max;
 }
-function joyEnd(){
+function joyEnd(ev){
+  /* v39 multitactil: soltar otro dedo no cancela el joystick */
+  if(ev && joy.active && ev.pointerId !== undefined && ev.pointerId !== joy.id) return;
   joy.active = false; joy.id = null; joy.x = 0; joy.y = 0;
   joyKnob.style.transform = "translate(-50%,-50%)";
 }
