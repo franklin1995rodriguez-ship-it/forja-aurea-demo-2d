@@ -1307,6 +1307,7 @@ document.addEventListener("DOMContentLoaded", function(){
         <span class="sysmsg-badge hidden" id="sysmsg-badge">0</span>
       </button>
 
+      <button class="eye-btn panel" id="btn-sound" type="button" aria-label="Sonido" style="right:118px;font-size:18px">🔊</button>
       <button class="eye-btn panel" id="btn-eye" type="button" aria-label="Cambiar vista">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12C5 7.8 8.4 5.6 12 5.6s7 2.2 9.5 6.4c-2.5 4.2-5.9 6.4-9.5 6.4S5 16.2 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
       </button>
@@ -3323,7 +3324,7 @@ function gainXp(n){
   }
   if(S.level >= MAX_LEVEL) S.xp = 0;
 }
-function gainGold(n){ S.gold += n; if(window.__faSaveSoon) window.__faSaveSoon(); }
+function gainGold(n){ S.gold += n; if(n>0&&window.__faSound)__faSound.gold(); if(window.__faSaveSoon) window.__faSaveSoon(); }
 
 /* ================= Combate =================
    v39 maquina de estados explicita: IDLE -> ATTACK -> HIT -> RECOVERY
@@ -3417,7 +3418,7 @@ function playerAttack(dt, freeMove){
   }
 }
 /* Dano central a monstruos: aggro de grupo del spot y division del jefe. */
-function damageMonster(m, dmg){
+function damageMonster(m, dmg){ if(window.__faSound)__faSound.hit();
   if(!m.alive) return;
   m.hp -= dmg; m.flash = 0.08;
   if(m.state !== "chase") m.state = "chase";
@@ -3988,7 +3989,7 @@ function killMonster(m){
   }
   renderHUD();
 }
-function hurtPlayer(dmg){
+function hurtPlayer(dmg){ if(window.__faSound)__faSound.hurt();
   if(S.dead) return;
   if(inSafeCity(S.x, S.y)) return; /* ciudad segura: sin daño */
   /* La defensa efectiva incluye el bono de Reforja (+3% por vuelta, tope +60%). */
@@ -4333,7 +4334,7 @@ function updateFx(dt){
    almacenes saves/backups/metadata, 5 respaldos rotativos, checksum,
    recuperación de la última copia válida y nunca partida vacía ante
    error. Solo datos por ID, nunca sprites. */
-var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v39";
+var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v47";
 var faSaveReady = false, faSaveTimer = null, faLastSnap = "";
 function faChecksum(str){ var h = 0x811c9dc5; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ("0000000" + h.toString(16)).slice(-8); }
 function faSnapshot(){
@@ -7852,15 +7853,55 @@ document.addEventListener("pointercancel", function(){
   dragState = null;
 });
 
+
+/* fa-sound-v47: sonido propio generado (WebAudio, sin archivos ni créditos) */
+var FA_SOUND=(function(){
+ var ctx=null,master=null,muted=false,amb=null,ambWorld="";
+ try{muted=localStorage.getItem("fa-sound-muted")==="1";}catch(e){}
+ function ensure(){ if(ctx) { if(ctx.state==="suspended")ctx.resume(); return true; }
+  try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); master=ctx.createGain(); master.gain.value=muted?0:0.5; master.connect(ctx.destination); return true; }catch(e){ return false; } }
+ function tone(f0,f1,dur,type,vol,when){ if(!ensure())return; var t=ctx.currentTime+(when||0),o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  g.gain.setValueAtTime(vol||0.15,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur); o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+0.02); }
+ function noise(dur,vol,freq){ if(!ensure())return; var n=Math.floor(ctx.sampleRate*dur),buf=ctx.createBuffer(1,n,ctx.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n); var src=ctx.createBufferSource(); src.buffer=buf;
+  var f=ctx.createBiquadFilter(); f.type="bandpass"; f.frequency.value=freq||900; var g=ctx.createGain(); g.gain.value=vol||0.12;
+  src.connect(f); f.connect(g); g.connect(master); src.start(); }
+ function ambient(world){ if(world===ambWorld&&amb)return; ambWorld=world; if(!ensure())return;
+  if(amb){try{amb.g.gain.linearRampToValueAtTime(0.001,ctx.currentTime+0.8); amb.o.stop(ctx.currentTime+0.9);}catch(e){} amb=null;}
+  var base={bosque:196,desierto:147,montana:110}[world]||196;
+  var o=ctx.createOscillator(),g=ctx.createGain(),lfo=ctx.createOscillator(),lg=ctx.createGain();
+  o.type="triangle"; o.frequency.value=base; g.gain.value=0.018; lfo.frequency.value=0.07; lg.gain.value=0.008;
+  lfo.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(master); o.start(); lfo.start(); amb={o:o,g:g}; }
+ return {
+  start:function(){ ensure(); },
+  toggle:function(){ muted=!muted; try{localStorage.setItem("fa-sound-muted",muted?"1":"0");}catch(e){}
+    if(ensure())master.gain.value=muted?0:0.5; return muted; },
+  isMuted:function(){return muted;},
+  ambient:ambient,
+  hit:function(){ noise(0.09,0.16,700); tone(180,70,0.1,"square",0.05); },
+  hurt:function(){ tone(220,90,0.18,"sawtooth",0.09); },
+  gold:function(){ tone(1320,1760,0.09,"sine",0.08); tone(1760,2340,0.12,"sine",0.06,0.06); },
+  level:function(){ [523,659,784,1046].forEach(function(f,i){tone(f,f,0.22,"triangle",0.12,i*0.11);}); },
+  portal:function(){ tone(300,1200,0.5,"sine",0.1); tone(450,1800,0.5,"triangle",0.05,0.08); },
+  click:function(){ tone(700,900,0.05,"sine",0.04); }
+ };
+})();
+window.__faSound=FA_SOUND;
+
 /* ================= Arranque ================= */
 /* Sin tutorial: al empezar se entra directo al juego, sin ninguna
    tarjeta de texto encima. */
 $("btn-start").addEventListener("click", function(){
+  if(window.__faSound){__faSound.start(); __faSound.ambient((typeof S!=="undefined"&&S.worldId)||"bosque");}
+  var bs=$("btn-sound"); if(bs)bs.textContent=(window.__faSound&&__faSound.isMuted())?"🔇":"🔊";
   $("start-screen").classList.add("hidden");
   $("hud").classList.remove("hidden");
   started = true; paused = false;
 });
 
+document.addEventListener("click",function(e){ if(e.target&&e.target.id==="btn-sound"&&window.__faSound){ e.target.textContent=__faSound.toggle()?"🔇":"🔊"; }});
+setInterval(function(){ if(window.__faSound&&typeof S!=="undefined"&&S.worldId)__faSound.ambient(S.worldId); },4000);
 /* El juego en Phaser 3: base 1024×768 en modo EXPAND — el lienzo llena
    todo el hueco y la cámara muestra más mundo hacia los lados cuando la
    pantalla es más ancha que 4:3 (el teléfono acostado), en vez de dejar
