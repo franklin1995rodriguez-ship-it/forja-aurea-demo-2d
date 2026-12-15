@@ -2900,7 +2900,7 @@ function gainXp(n){
   }
   if(S.level >= MAX_LEVEL) S.xp = 0;
 }
-function gainGold(n){ S.gold += n; }
+function gainGold(n){ S.gold += n; if(window.__faSaveSoon) window.__faSaveSoon(); }
 
 /* ================= Combate ================= */
 function playerAttack(dt, freeMove){
@@ -2978,6 +2978,7 @@ function killMonster(m){
     log("¡" + m.name + " soltó una " + GEM_DEFS[gType].name + "! Pasa cerca y se recoge sola.", "gold", true);
   }
   gainXp(m.xp);
+  if(m.boss){ S.bossKills = S.bossKills || {}; S.bossKills[m.bossKey] = (S.bossKills[m.bossKey] || 0) + 1; }
   if(m.bossKey === "rey-slime"){
     S.bossDead = true; S.quest = 3;
     banner("¡REY SLIME DERROTADO!<small>Regresa con el Anciano Elian</small>");
@@ -3088,7 +3089,7 @@ function update(dt){
       var po = PORTALS[pi];
       if(Math.abs(S.x - po.x) < 55 && Math.abs(S.y - po.y) < 55 && worldOf(po.x).id === S.worldId){
         S.x = po.toX; S.y = po.toY; S.tx = null; S.ty = null; S.target = null;
-        S.worldId = po.to;
+        S.worldId = po.to; S.portalsVisited = S.portalsVisited || {}; S.portalsVisited[po.to] = true;
         S.portalCd = 2.5;
         var wNow = curWorld();
         banner(wNow.name.toUpperCase() + "<small>" + wNow.lv + "</small>");
@@ -3276,7 +3277,323 @@ function updateFx(dt){
   for(var ci = corpses.length - 1; ci >= 0; ci--){ corpses[ci].t += dt; if(corpses[ci].t > corpses[ci].life) corpses.splice(ci, 1); }
   if(destMarker){ destMarker.t += dt; if(destMarker.t > 0.55) destMarker = null; }
 }
+
+/* ================= v33: Raíz Clara funcional + guardado IndexedDB =================
+   Servicios solo dentro de la ciudad segura. Guardado: IndexedDB con
+   almacenes saves/backups/metadata, 5 respaldos rotativos, checksum,
+   recuperación de la última copia válida y nunca partida vacía ante
+   error. Solo datos por ID, nunca sprites. */
+var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v33";
+var faSaveReady = false, faSaveTimer = null, faLastSnap = "";
+function faChecksum(str){ var h = 0x811c9dc5; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ("0000000" + h.toString(16)).slice(-8); }
+function faSnapshot(){
+  if(!S) return null;
+  var eye = 2; try { if(window.__faCamView) eye = window.__faCamView(); } catch(e){}
+  return {
+    saveVersion: FA_SAVE_VERSION, gameVersion: FA_GAME_VERSION, savedAt: Date.now(),
+    x: S.x, y: S.y, worldId: S.worldId, hp: S.hp, mp: S.mp,
+    level: S.level, xp: S.xp, gold: S.gold, diamonds: S.diamonds || 0,
+    rayoStones: S.rayoStones || 0, potions: S.potions,
+    equipment: S.equipment, chest: S.chest, warehouse: S.warehouse || [],
+    gemBag: S.gemBag, quest: S.quest, kills: S.kills,
+    bossSpawned: !!S.bossSpawned, bossDead: !!S.bossDead,
+    bossKills: S.bossKills || {}, portalsVisited: S.portalsVisited || {},
+    mounted: S.mounted, reforjas: S.reforjas || 0,
+    classHistory: S.classHistory || ["titan"], pureClass: !!S.pureClass,
+    signaturePowers: S.signaturePowers || [], pkMode: !!S.pkMode,
+    arenaWins: S.arenaWins || 0, arenaLosses: S.arenaLosses || 0, arenaStreak: S.arenaStreak || 0,
+    eyeView: eye, itemSeq: itemSeq
+  };
+}
+function faPack(snap){ var body = JSON.stringify(snap); return { body: body, checksum: faChecksum(body), savedAt: snap.savedAt }; }
+function faUnpack(rec){
+  if(!rec || !rec.body || faChecksum(rec.body) !== rec.checksum) return null;
+  try { var d = JSON.parse(rec.body); return (d && d.level >= 1 && d.equipment && d.chest) ? d : null; } catch(e){ return null; }
+}
+function faDb(){
+  return new Promise(function(res, rej){
+    if(!window.indexedDB) return rej(new Error("sin IndexedDB"));
+    var rq = indexedDB.open("forja-aurea", 1);
+    rq.onupgradeneeded = function(){
+      var db = rq.result;
+      if(!db.objectStoreNames.contains("saves")) db.createObjectStore("saves");
+      if(!db.objectStoreNames.contains("backups")) db.createObjectStore("backups");
+      if(!db.objectStoreNames.contains("metadata")) db.createObjectStore("metadata");
+    };
+    rq.onsuccess = function(){ res(rq.result); };
+    rq.onerror = function(){ rej(rq.error); };
+  });
+}
+function faTx(db, stores, mode, fn){
+  return new Promise(function(res, rej){
+    var tx = db.transaction(stores, mode), out;
+    tx.oncomplete = function(){ res(out); };
+    tx.onerror = function(){ rej(tx.error); };
+    fn(tx, function(v){ out = v; });
+  });
+}
+function faSaveNow(){
+  if(!faSaveReady || !S || !started) return Promise.resolve(false);
+  var snap = faSnapshot(), packed = faPack(snap);
+  if(packed.body === faLastSnap) return Promise.resolve(false);
+  return faDb().then(function(db){
+    return faTx(db, ["saves", "backups", "metadata"], "readwrite", function(tx){
+      var saves = tx.objectStore("saves"), backups = tx.objectStore("backups");
+      var get = saves.get("main");
+      get.onsuccess = function(){
+        if(get.result && get.result.body !== packed.body)
+          backups.put(get.result, "b" + (get.result.savedAt || Date.now()));
+        saves.put(packed, "main");
+        tx.objectStore("metadata").put({ savedAt: snap.savedAt, saveVersion: FA_SAVE_VERSION, gameVersion: FA_GAME_VERSION }, "main");
+        var keys = backups.getAllKeys();
+        keys.onsuccess = function(){
+          var ks = keys.result.slice().sort();
+          while(ks.length > 5) backups.delete(ks.shift());
+        };
+      };
+    }).then(function(){ faLastSnap = packed.body; return true; });
+  }).catch(function(){ return false; });
+}
+window.__faSaveNow = faSaveNow;
+window.__faSaveSoon = function(){
+  if(faSaveTimer) return;
+  faSaveTimer = setTimeout(function(){ faSaveTimer = null; faSaveNow(); }, 1200);
+};
+function faApplySave(d){
+  if(!d || !S) return false;
+  ["x","y","worldId","hp","mp","level","xp","gold","diamonds","rayoStones","potions",
+   "equipment","chest","warehouse","gemBag","quest","kills","bossSpawned","bossDead",
+   "bossKills","portalsVisited","mounted","reforjas","classHistory","pureClass",
+   "signaturePowers","pkMode","arenaWins","arenaLosses","arenaStreak"].forEach(function(k){
+    if(d[k] !== undefined) S[k] = d[k];
+  });
+  S.baseMaxHp = baseHpForLevel(S.level); S.maxMp = baseMpForLevel(S.level);
+  S.dead = false; S.target = null; S.tx = null; S.ty = null;
+  if(S.hp <= 0){ S.x = ELAN.x; S.y = ELAN.y + 60; S.worldId = "bosque"; }
+  itemSeq = Math.max(itemSeq, d.itemSeq || 0);
+  recalcEquipStats();
+  S.hp = Math.min(S.maxHp, Math.max(1, S.hp)); S.mp = Math.min(S.maxMp, Math.max(0, S.mp));
+  elianTalked = S.quest > 0;
+  if(d.eyeView >= 0 && d.eyeView < 7){
+    try { localStorage.setItem("fa-cam-view", String(d.eyeView)); } catch(e){}
+    var tries = 0, iv = setInterval(function(){
+      if(window.__faSetCamView){ window.__faSetCamView(d.eyeView); clearInterval(iv); }
+      else if(++tries > 10) clearInterval(iv);
+    }, 600);
+  }
+  renderHUD();
+  faLastSnap = JSON.stringify(faSnapshot());
+  return true;
+}
+function faLoadSave(){
+  return faDb().then(function(db){
+    return faTx(db, ["saves", "backups"], "readonly", function(tx, done){
+      var g = tx.objectStore("saves").get("main");
+      g.onsuccess = function(){
+        var d = faUnpack(g.result);
+        if(d) return done(d);
+        var all = tx.objectStore("backups").getAll();
+        all.onsuccess = function(){
+          var recs = (all.result || []).slice().sort(function(a, b){ return (b.savedAt || 0) - (a.savedAt || 0); });
+          for(var i = 0; i < recs.length; i++){ var dd = faUnpack(recs[i]); if(dd) return done(dd); }
+          done(null);
+        };
+        all.onerror = function(){ done(null); };
+      };
+      g.onerror = function(){ done(null); };
+    });
+  }).then(function(d){
+    faSaveReady = true;
+    if(d && faApplySave(d)) log("Partida cargada. Nivel " + S.level + " · " + S.gold + " de oro. Tu progreso se guarda solo.", "gold");
+    if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
+    return !!d;
+  }).catch(function(){ faSaveReady = true; return false; });
+}
+window.__faLoadSave = faLoadSave;
+window.__faSaveExport = function(){ return JSON.stringify(faPack(faSnapshot())); };
+window.__faSaveImport = function(text){
+  var d = null;
+  try { d = faUnpack(JSON.parse(text)); } catch(e){}
+  if(!d){ try { var raw = JSON.parse(text); if(raw && raw.level >= 1) d = raw; } catch(e){} }
+  if(!d) return false;
+  faSaveReady = true;
+  var ok = faApplySave(d);
+  if(ok){ faLastSnap = ""; faSaveNow(); }
+  return ok;
+};
+setInterval(function(){ if(started && faSaveReady) faSaveNow(); }, 4000);
+document.addEventListener("visibilitychange", function(){ if(document.hidden) faSaveNow(); });
+window.addEventListener("pagehide", function(){ faSaveNow(); });
+
+/* ---- Servicios de Raíz Clara ---- */
+var FA_SHOP = [
+  { id:"pocion", name:"Poción roja", desc:"Cura 50 de vida", price:30 },
+  { id:"piedra", name:"Piedra de Rayo", desc:"Sube tu Espada de Rayo", price:120 },
+  { id:"casco-hierro", name:"Casco de Hierro +1", desc:"Defensa +4 · Vida +8", price:180, slot:"casco", atk:0, def:4, hp:8 },
+  { id:"pechero-hierro", name:"Pechero de Hierro +1", desc:"Defensa +6 · Vida +16", price:260, slot:"pechero", atk:0, def:6, hp:16 },
+  { id:"botas-cuero", name:"Botas de Cuero +1", desc:"Defensa +2 · Vida +6", price:90, slot:"botas", atk:0, def:2, hp:6 }
+];
+function faEsc(t){ return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function faBtn(label, act, arg, disabled){
+  return "<button type='button' data-fa-act='" + act + "' data-fa-arg='" + (arg === undefined ? "" : arg) + "'" +
+    (disabled ? " disabled" : "") +
+    " style='background:" + (disabled ? "#334155" : "linear-gradient(180deg,#f3cd6b,#d9a521)") +
+    ";color:" + (disabled ? "#94a3b8" : "#3a2c00") +
+    ";border:1px solid #c9a227;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:800;min-height:52px;margin:4px;'>" +
+    label + "</button>";
+}
+function faRow(left, right){
+  return "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(201,162,39,.35);'>" +
+    "<div style='font-size:16px;'>" + left + "</div><div>" + right + "</div></div>";
+}
+function faGoldLine(){ return "<div style='font-size:17px;margin-bottom:6px;'>🪙 Oro: <b style='color:#ffd94d;'>" + S.gold + "</b> · Pociones: <b>" + S.potions + "</b></div>"; }
+function faShowShop(){
+  var html = faGoldLine();
+  FA_SHOP.forEach(function(it){
+    html += faRow("<b>" + it.name + "</b><br><small>" + it.desc + "</small>",
+      faBtn(it.price + " oro", "buy", it.id, S.gold < it.price));
+  });
+  html += "<div style='margin-top:10px;font-weight:800;color:#ffd94d;'>Vender del baúl</div>";
+  if(!S.chest.length) html += "<div>Baúl vacío.</div>";
+  S.chest.slice(0, 12).forEach(function(it, i){
+    var price = Math.max(5, Math.round(((it.atk || 0) * 4 + (it.def || 0) * 4 + (it.hp || 0)) * 0.6) + (it.plus || 0) * 10);
+    html += faRow("<b>" + faEsc(it.name) + (it.plus ? " +" + it.plus : "") + "</b>",
+      faBtn("Vender " + price, "sell", i, false));
+  });
+  window.__fnShow("Tienda de Raíz Clara", html);
+  faWire();
+}
+function faUpgradeCost(it){ return 40 + (it.plus || 0) * 15; }
+function faShowSmith(){
+  var html = faGoldLine() + "<div style='margin-bottom:6px;'>Mejora armas y armaduras. A +15 brilla.</div>";
+  var list = [];
+  for(var k in S.equipment) if(S.equipment[k]) list.push({ it: S.equipment[k], where: "puesto" });
+  S.chest.forEach(function(it){ list.push({ it: it, where: "baúl" }); });
+  list = list.filter(function(e){ return e.it.slot !== "alas" && (e.it.plus || 0) < 100; }).slice(0, 14);
+  if(!list.length) html += "<div>Sin piezas para mejorar.</div>";
+  list.forEach(function(e){
+    var it = e.it, cost = faUpgradeCost(it);
+    html += faRow("<b>" + faEsc(it.name) + " +" + (it.plus || 0) + "</b> <small>(" + e.where + ")</small>",
+      faBtn("Mejorar " + cost, "upgrade", it.id, S.gold < cost));
+  });
+  window.__fnShow("Herrería de Raíz Clara", html);
+  faWire();
+}
+function faShowWarehouse(){
+  S.warehouse = S.warehouse || [];
+  var html = faGoldLine() + "<div style='font-weight:800;color:#ffd94d;'>Guardar del baúl</div>";
+  if(!S.chest.length) html += "<div>Baúl vacío.</div>";
+  S.chest.slice(0, 12).forEach(function(it, i){
+    html += faRow("<b>" + faEsc(it.name) + (it.plus ? " +" + it.plus : "") + "</b>",
+      faBtn("Guardar", "store", i, false));
+  });
+  html += "<div style='margin-top:10px;font-weight:800;color:#ffd94d;'>En el almacén (" + S.warehouse.length + ")</div>";
+  if(!S.warehouse.length) html += "<div>Nada guardado.</div>";
+  S.warehouse.slice(0, 12).forEach(function(it, i){
+    html += faRow("<b>" + faEsc(it.name) + (it.plus ? " +" + it.plus : "") + "</b>",
+      faBtn("Retirar", "take", i, S.chest.length >= CHEST_MAX));
+  });
+  html += "<div style='margin-top:12px;'>" + faBtn("Exportar partida", "export", "", false) +
+          faBtn("Importar partida", "import", "", false) +
+          "<input type='file' id='fa-import-file' accept='.json,application/json' style='display:none;'></div>";
+  window.__fnShow("Almacén de Raíz Clara", html);
+  faWire();
+}
+function faFindItem(id){
+  for(var k in S.equipment) if(S.equipment[k] && S.equipment[k].id === id) return S.equipment[k];
+  for(var i = 0; i < S.chest.length; i++) if(S.chest[i].id === id) return S.chest[i];
+  return null;
+}
+function faWire(){
+  var body = document.getElementById("fn-body");
+  if(!body) return;
+  body.querySelectorAll("[data-fa-act]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var act = b.getAttribute("data-fa-act"), arg = b.getAttribute("data-fa-arg");
+      if(act === "buy"){
+        var def = FA_SHOP.filter(function(x){ return x.id === arg; })[0];
+        if(!def || S.gold < def.price) return;
+        if(def.slot && S.chest.length >= CHEST_MAX){ log("Baúl lleno.", "bad"); return; }
+        S.gold -= def.price;
+        if(def.id === "pocion") S.potions++;
+        else if(def.id === "piedra") S.rayoStones = (S.rayoStones || 0) + 1;
+        else S.chest.push(starterItem(def.slot, def.name.replace(/ \+1$/, ""), def.atk, def.def, def.hp, 1));
+        log("Compraste " + def.name + " por " + def.price + " de oro.", "gold");
+        renderHUD(); faSaveNow(); faShowShop();
+      } else if(act === "sell"){
+        var it = S.chest[+arg]; if(!it) return;
+        var price = Math.max(5, Math.round(((it.atk || 0) * 4 + (it.def || 0) * 4 + (it.hp || 0)) * 0.6) + (it.plus || 0) * 10);
+        S.chest.splice(+arg, 1); S.gold += price;
+        log("Vendiste " + it.name + " por " + price + " de oro.", "gold");
+        renderHUD(); faSaveNow(); faShowShop();
+      } else if(act === "upgrade"){
+        var item = faFindItem(+arg); if(!item) return;
+        var cost = faUpgradeCost(item);
+        if(S.gold < cost || (item.plus || 0) >= 100) return;
+        S.gold -= cost; item.plus = (item.plus || 0) + 1;
+        if(item.slot === "espada" || item.slot === "arco") item.atk = (item.atk || 0) + 2;
+        else { item.def = (item.def || 0) + 1; item.hp = (item.hp || 0) + 2; }
+        recalcEquipStats();
+        log(item.name + " subió a +" + item.plus + (item.plus === 15 ? ". ¡Ahora brilla!" : "."), "gold");
+        renderHUD(); faSaveNow(); faShowSmith();
+      } else if(act === "store"){
+        var st = S.chest[+arg]; if(!st) return;
+        S.warehouse = S.warehouse || [];
+        S.chest.splice(+arg, 1); S.warehouse.push(st);
+        log(st.name + " guardado en el almacén.", "gold");
+        renderHUD(); faSaveNow(); faShowWarehouse();
+      } else if(act === "take"){
+        S.warehouse = S.warehouse || [];
+        var tk = S.warehouse[+arg]; if(!tk || S.chest.length >= CHEST_MAX) return;
+        S.warehouse.splice(+arg, 1); S.chest.push(tk);
+        log(tk.name + " volvió a tu baúl.", "gold");
+        renderHUD(); faSaveNow(); faShowWarehouse();
+      } else if(act === "export"){
+        var blob = new Blob([window.__faSaveExport()], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "forja-aurea-partida.json";
+        document.body.appendChild(a); a.click(); a.remove();
+        log("Partida exportada.", "gold");
+      } else if(act === "import"){
+        var f = document.getElementById("fa-import-file");
+        if(f){
+          f.onchange = function(){
+            if(!f.files || !f.files[0]) return;
+            f.files[0].text().then(function(t){
+              log(window.__faSaveImport(t) ? "Partida importada." : "Archivo no válido.", "gold");
+              renderHUD(); faShowWarehouse();
+            });
+          };
+          f.click();
+        }
+      }
+    });
+  });
+}
+window.__faShowShop = faShowShop;
+window.__faShowSmith = faShowSmith;
+window.__faShowWarehouse = faShowWarehouse;
+/* Barra de servicios: solo dentro de Raíz Clara, botones grandes */
+(function(){
+  var bar = document.createElement("div");
+  bar.id = "fa-services";
+  bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:74px;z-index:9000;display:none;gap:8px;";
+  [["Tienda", faShowShop], ["Herrería", faShowSmith], ["Almacén", faShowWarehouse]].forEach(function(sv){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = sv[0]; b.id = "fa-svc-" + sv[0].toLowerCase();
+    b.style.cssText = "background:linear-gradient(180deg,#1d3a52,#122636);color:#ffe9a8;border:2px solid #c9a227;border-radius:12px;padding:14px 20px;font-size:17px;font-weight:800;min-height:56px;box-shadow:0 4px 14px rgba(0,0,0,.5);";
+    b.addEventListener("click", sv[1]);
+    bar.appendChild(b);
+  });
+  (document.getElementById('stage') || document.body).appendChild(bar);
+  setInterval(function(){
+    var show = !!(started && S && S.worldId === "bosque" && inRaizClara(S.x, S.y));
+    bar.style.display = show ? "flex" : "none";
+  }, 500);
+})();
+
 init();
+faLoadSave();
 window.__faState = function(){ return { S:S, monsters:monsters, drops:drops, WORLDS:WORLDS, PORTALS:PORTALS }; };
 
 /* ================= Motor: Phaser 3 =================
