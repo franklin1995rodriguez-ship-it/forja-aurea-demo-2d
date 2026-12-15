@@ -423,10 +423,10 @@ document.addEventListener("DOMContentLoaded", function(){
   .hud.all-collapsed .plate{ padding-right:7px; }
   .bossbar{
     position:absolute; top:52px; left:50%; transform:translateX(-50%);
-    width:min(430px,52vw); padding:7px 12px 9px; text-align:center;
+    width:min(500px,58vw); padding:8px 14px 10px; text-align:center;
   }
-  .bossbar .bname{ font-family:"Cinzel", Georgia, serif; font-weight:800; font-size:15px; color:#ffb3a3; letter-spacing:.5px; }
-  .bossbar .bar{ height:13px; }
+  .bossbar .bname{ font-family:"Cinzel", Georgia, serif; font-weight:800; font-size:17px; color:#ffb3a3; letter-spacing:.5px; }
+  .bossbar .bar{ height:16px; }
   .bossbar .bar i{ background:linear-gradient(180deg,#ff8a70,#c22e1d); }
   .chat{
     position:absolute; left:10px; bottom:252px; width:min(350px,64vw);
@@ -1640,19 +1640,19 @@ var MON_TYPES = {
   dragon:    { name:"Dragón Pequeño · Nv. 57", img:"dragon-pequeno", hp:1150,atk:55, xp:780, goldMin:460, goldMax:650, h:132, speed:160, aggro:230 }
 };
 var BOSSES = {
-  "rey-slime":     { name:"Rey Slime · Nv. 5",        img:"slime",          hp:300,  atk:17, xp:90,   goldMin:60,   goldMax:90,   h:168, speed:104, aggro:340 },
+  "rey-slime":     { name:"Rey Slime · Nv. 5",        img:"jefe-rey-slime",          hp:300,  atk:17, xp:90,   goldMin:60,   goldMax:90,   h:252, speed:104, aggro:340 },
   /* Jefes intermedios: el monstruo base escalado, cada uno en su mundo */
-  "rey-duende":    { name:"Rey Duende · Nv. 10",      img:"duende",         hp:420,  atk:20, xp:220,  goldMin:160,  goldMax:240,  h:168, speed:118, aggro:340 },
-  "lobo-alfa":     { name:"Lobo Alfa · Nv. 15",       img:"lobo",           hp:560,  atk:24, xp:340,  goldMin:240,  goldMax:360,  h:150, speed:172, aggro:350 },
-  "rey-escorpion": { name:"Rey Escorpión · Nv. 25",   img:"escorpion-fuego",hp:900,  atk:34, xp:800,  goldMin:560,  goldMax:820,  h:158, speed:126, aggro:350 },
-  "rey-esqueleto": { name:"Rey Esqueleto · Nv. 30",   img:"esqueleto",      hp:1100, atk:38, xp:1000, goldMin:700,  goldMax:1000, h:186, speed:104, aggro:350 },
-  "serpiente-gigante":{ name:"Serpiente Gigante · Nv. 35", img:"serpiente-arena", hp:1350, atk:42, xp:1250, goldMin:880, goldMax:1250, h:172, speed:146, aggro:360 },
-  "murcielago-rey":{ name:"Murciélago Rey · Nv. 45",  img:"murcielago",     hp:1750, atk:50, xp:1900, goldMin:1300, goldMax:1850, h:164, speed:182, aggro:360 },
-  "comandante":    { name:"Comandante Sin Alma · Nv. 50", img:"caballero-caido", hp:2050, atk:54, xp:2300, goldMin:1550, goldMax:2200, h:200, speed:116, aggro:360 },
-  "demonio-mayor": { name:"Demonio Mayor · Nv. 55",   img:"demonio",        hp:2400, atk:58, xp:2700, goldMin:1800, goldMax:2550, h:216, speed:130, aggro:370 },
-  "ent-anciano":   { name:"Ent Anciano · Nv. 20",     img:"ent-anciano",    hp:900,  atk:30, xp:700,  goldMin:500,  goldMax:750,  h:210, speed:76,  aggro:340 },
-  "golem-anciano": { name:"Golem Anciano · Nv. 40",   img:"golem-anciano",  hp:1700, atk:45, xp:1600, goldMin:1100, goldMax:1600, h:220, speed:80,  aggro:360 },
-  "dragon-montana":{ name:"Dragón de la Montaña · Nv. 60", img:"dragon-montana", hp:2600, atk:60, xp:3000, goldMin:2000, goldMax:3000, h:230, speed:120, aggro:380 }
+  "rey-duende":    { name:"Rey Duende · Nv. 10",      img:"jefe-rey-duende",         hp:420,  atk:20, xp:220,  goldMin:160,  goldMax:240,  h:252, speed:118, aggro:340 },
+  "lobo-alfa":     { name:"Lobo Alfa · Nv. 15",       img:"jefe-lobo-alfa",           hp:560,  atk:24, xp:340,  goldMin:240,  goldMax:360,  h:228, speed:172, aggro:350 },
+  "rey-escorpion": { name:"Rey Escorpión · Nv. 25",   img:"jefe-rey-escorpion",hp:900,  atk:34, xp:800,  goldMin:560,  goldMax:820,  h:240, speed:126, aggro:350 },
+  "rey-esqueleto": { name:"Rey Esqueleto · Nv. 30",   img:"jefe-rey-esqueleto",      hp:1100, atk:38, xp:1000, goldMin:700,  goldMax:1000, h:282, speed:104, aggro:350 },
+  "serpiente-gigante":{ name:"Serpiente Gigante · Nv. 35", img:"jefe-serpiente-gigante", hp:1350, atk:42, xp:1250, goldMin:880, goldMax:1250, h:258, speed:146, aggro:360 },
+  "murcielago-rey":{ name:"Murciélago Rey · Nv. 45",  img:"jefe-murcielago-rey",     hp:1750, atk:50, xp:1900, goldMin:1300, goldMax:1850, h:246, speed:182, aggro:360 },
+  "comandante":    { name:"Comandante Sin Alma · Nv. 50", img:"jefe-comandante", hp:2050, atk:54, xp:2300, goldMin:1550, goldMax:2200, h:300, speed:116, aggro:360 },
+  "demonio-mayor": { name:"Demonio Mayor · Nv. 55",   img:"jefe-demonio-mayor",        hp:2400, atk:58, xp:2700, goldMin:1800, goldMax:2550, h:324, speed:130, aggro:370 },
+  "ent-anciano":   { name:"Ent Anciano · Nv. 20",     img:"jefe-ent-anciano",    hp:900,  atk:30, xp:700,  goldMin:500,  goldMax:750,  h:318, speed:76,  aggro:340 },
+  "golem-anciano": { name:"Golem Anciano · Nv. 40",   img:"jefe-golem-anciano",  hp:1700, atk:45, xp:1600, goldMin:1100, goldMax:1600, h:330, speed:80,  aggro:360 },
+  "dragon-montana":{ name:"Dragón de la Montaña · Nv. 60", img:"jefe-dragon-montana", hp:2600, atk:60, xp:3000, goldMin:2000, goldMax:3000, h:348, speed:120, aggro:380 }
 };
 var BOSS = BOSSES["rey-slime"];
 /* Los lobos quedan LEJOS del inicio, en la esquina noroeste del bosque:
@@ -3437,7 +3437,7 @@ function checkSlimeSplit(m){
   var stages = [0.70, 0.40, 0.15];
   while(m.splitStage < stages.length && m.hp > 0 && m.hp <= m.maxHp * stages[m.splitStage]){
     m.splitStage++;
-    m.h = [168, 150, 134, 118][m.splitStage];
+    m.h = [252, 226, 200, 178][m.splitStage];
     var n = m.splitStage === 3 ? 4 : 3;
     var aliveMinis = monsters.filter(function(o){ return o.mini && o.alive; }).length;
     for(var i = 0; i < n && aliveMinis < 10; i++, aliveMinis++){
@@ -4165,7 +4165,7 @@ function update(dt){
   if(S.quest === 2 && !S.bossSpawned && dist(S, LAIR) < 105){
     S.bossSpawned = true;
     var b = makeMonster("slime", LAIR.x, LAIR.y, true);
-    if(S.reySlimeSplit){ b.splitStage = S.reySlimeSplit; b.h = [168, 150, 134, 118][b.splitStage]; }
+    if(S.reySlimeSplit){ b.splitStage = S.reySlimeSplit; b.h = [252, 226, 200, 178][b.splitStage]; }
     if(S.reySlimeHp > 0) b.hp = Math.min(b.maxHp, S.reySlimeHp);
     monsters.push(b);
     banner("REY SLIME · NV. 5<small>Se divide al perder vida: derrota a sus pequeños</small>");
@@ -4191,7 +4191,7 @@ function update(dt){
       if(m.respawnT <= 0 && !m.mini){
         m.alive = true; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.state = "idle";
         m.mechState = null; m.telegraph = 0; m.mechT = 2; m.burrow = false; m.airH = 0; m.auxT = 3;
-        if(m.bossKey === "rey-slime"){ m.splitStage = 0; m.h = 168; S.reySlimeSplit = 0;
+        if(m.bossKey === "rey-slime"){ m.splitStage = 0; m.h = 252; S.reySlimeSplit = 0;
           log("El Rey Slime ha vuelto a su guarida, al norte del bosque.", "sys"); }
       }
       return;
@@ -4442,7 +4442,7 @@ function faApplySave(d){
     var _rey = makeMonster("slime", LAIR.x, LAIR.y, true);
     if(S.quest === 2){
       _rey.splitStage = S.reySlimeSplit || 0;
-      _rey.h = [168, 150, 134, 118][_rey.splitStage];
+      _rey.h = [252, 226, 200, 178][_rey.splitStage];
       if(S.reySlimeHp > 0) _rey.hp = Math.min(_rey.maxHp, S.reySlimeHp);
     }
     monsters.push(_rey);
@@ -5069,6 +5069,14 @@ var BootScene = {
       var mu2 = "assets/monsters/" + k + ".png";
       reg(k, "image", mu2);
       sc.load.image(k, mu2);
+    });
+    /* Jefes v44: sprite propio con aura por jefe */
+    ["rey-slime","rey-duende","lobo-alfa","ent-anciano","rey-escorpion",
+     "rey-esqueleto","serpiente-gigante","golem-anciano","murcielago-rey",
+     "comandante","demonio-mayor","dragon-montana"].forEach(function(k){
+      var ju = "assets/monsters/jefes/" + k + ".png";
+      reg("jefe-" + k, "image", ju);
+      sc.load.image("jefe-" + k, ju);
     });
     /* Alas equipables: un render por dirección, detrás del Titán */
     WING_DEFS.forEach(function(wd){
@@ -6328,7 +6336,7 @@ function syncVisuals(sc, now, dt){
       v = {
         shadow: sc.add.image(mp0.x, mp0.y + 4, "sombra"),
         img: sc.add.image(mp0.x, mp0.y + 5, m.img).setOrigin(0.5, 1),
-        name: sc.add.text(mp0.x, mp0.y - m.h - 22, m.name, { fontFamily:"system-ui, sans-serif", fontSize:"13.5px", fontStyle:"bold", color: m.boss ? "#ffb3a3" : "#ffffff", stroke:"#000000", strokeThickness:4 }).setOrigin(0.5, 1),
+        name: sc.add.text(mp0.x, mp0.y - m.h - 22, m.name, { fontFamily:"system-ui, sans-serif", fontSize:(m.boss ? "16px" : "13.5px"), fontStyle:"bold", color: m.boss ? "#ffb3a3" : "#ffffff", stroke:"#000000", strokeThickness:4 }).setOrigin(0.5, 1),
         crown: m.boss ? sc.add.image(mp0.x, mp0.y - m.h - 12, "corona").setOrigin(0.5, 1) : null,
         warn: sc.add.text(mp0.x, mp0.y - m.h - 54, "!", { fontFamily:"system-ui, sans-serif", fontSize:"34px", fontStyle:"bold", color:"#ff2d1e", stroke:"#2b0000", strokeThickness:6 }).setOrigin(0.5, 1).setVisible(false),
         w: w0, ratio: tw / th, flashed: false
@@ -6364,14 +6372,14 @@ function syncVisuals(sc, now, dt){
     var msh2 = silhouetteTex(sc, m.img);
     if(msh2 && v.shadow.texture.key !== msh2) v.shadow.setTexture(msh2);
     v.shadow.setOrigin(0.5, 1);
-    v.shadow.setDisplaySize(v.w * 1.02, m.h * 0.40);
+    v.shadow.setDisplaySize(v.w * (m.boss ? 1.22 : 1.02), m.h * (m.boss ? 0.48 : 0.40));
     v.shadow.setFlipX(flip0(m));
     if(v.shadow.setSkew) v.shadow.setSkew(-0.20, 0);
     v.shadow.setPosition(mp.x + v.w * 0.07, mp.y + 6);
     v.shadow.setAlpha(airY > 4 ? Math.max(0.35, 1 - airY / 220) : 1);
     v.shadow.setDepth(md - 0.45);
     /* El Slime rebota (se estira y se aplasta); el Ent se balancea */
-    if(!REDUCED && m.img === "slime"){
+    if(!REDUCED && (m.img === "slime" || m.bossKey === "rey-slime")){
       var sq = Math.sin(now / 260 + m.phase);
       v.img.setDisplaySize(v.w * (1 + sq * 0.07), m.h * (1 - sq * 0.07));
       v.img.setY(mp.y + 5 - airY);
@@ -6385,8 +6393,7 @@ function syncVisuals(sc, now, dt){
     if(m.flash > 0 && !v.flashed){ v.img.setTintFill(0xffffff); v.flashed = true; }
     else if(m.flash <= 0 && v.flashed){ v.img.clearTint(); v.flashed = false; }
     if(m.flash <= 0){
-      if(m.bossKey === "rey-slime") v.img.setTint(0x5da244);
-      else if(m.mini) v.img.setTint(0xc4ff9e);
+      if(m.mini) v.img.setTint(0xc4ff9e);
       else if(m.guard && m.guardOf === "comandante") v.img.setTint(0x9fd8ff);
       else if(m.guard && m.guardOf === "murcielago-rey") v.img.setTint(0xb8a8ff);
     }
@@ -6859,8 +6866,8 @@ function syncArmorLayer(sc, now, pp, depth, dir8, lift, jumpOff, mounted){
    textura; en vivo solo se dibuja aplastada sobre el suelo. Sin calculo
    por fotograma: rendimiento de telefono intacto. */
 function flip0(m){
-  if(m.img === "lobo") return (m.face || 1) < 0;
-  if(m.img === "duende") return (m.face || 1) > 0;
+  if(m.img === "lobo" || m.bossKey === "lobo-alfa") return (m.face || 1) < 0;
+  if(m.img === "duende" || m.bossKey === "rey-duende") return (m.face || 1) > 0;
   return false;
 }
 function silhouetteTex(sc, texKey, frameName){
