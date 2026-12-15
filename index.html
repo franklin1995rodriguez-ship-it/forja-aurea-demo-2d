@@ -470,9 +470,9 @@ document.addEventListener("DOMContentLoaded", function(){
      alto y en 30vw/70vw, puntas al 49%, centro despejado. */
   #fp-layer{ position:absolute; inset:0; z-index:4; pointer-events:none; overflow:hidden; display:none; }
   #fp-layer.on{ display:block; }
-  .fp-arm{ position:absolute; bottom:-18vh; height:120vh; background-repeat:no-repeat; }
-  #fp-arm-l{ left:calc(32vw - 32.82vh); width:49.21vh; transform-origin:66.7% 58.7%; transform:rotate(8deg); }
-  #fp-arm-r{ left:calc(65vw - 37.97vh); width:70.78vh; transform-origin:53.6% 58.7%; transform:rotate(-7deg); }
+  .fp-arm{ position:absolute; bottom:-23vh; height:108vh; background-repeat:no-repeat; }
+  #fp-arm-l{ left:calc(32vw - 32.82vh); width:49.21vh; transform-origin:66.7% 58.7%; transform:rotate(3deg); filter:drop-shadow(0 1vh 1.2vh rgba(0,0,0,.45)); }
+  #fp-arm-r{ left:calc(65vw - 37.97vh); width:70.78vh; transform-origin:53.6% 58.7%; transform:rotate(-3deg); filter:drop-shadow(0 1vh 1.2vh rgba(0,0,0,.45)); }
   .fp-wpn{ position:absolute; width:95vh; height:95vh; object-fit:contain; transform-origin:50% 68.4%; }
   #fp-wpn-r{ left:calc(65vw - 50.5vh); bottom:2vh; }
   #fp-wpn-l{ left:calc(32vw - 47.5vh); bottom:2vh; }
@@ -2025,6 +2025,7 @@ var WEAPON_DEFS = [
 ];
 var WEAPON_BY_KEY = {};
 WEAPON_DEFS.forEach(function(d){ WEAPON_BY_KEY[d.key] = d; });
+WEAPON_BY_KEY["espada-rayo"] = { key:"espada-rayo", name:"Espada de Rayo", type:"titan", len:0.96, vlen:156, oy:0.62 }; /* v48 misma calidad que demas armas */
 function makeWeaponItem(def){
   var it = starterItem("espada", def.name, def.atk, 0, 0, 0);
   var rar = RARITIES.filter(function(r){ return r.key === def.rarity; })[0] || RARITIES[0];
@@ -4334,7 +4335,7 @@ function updateFx(dt){
    almacenes saves/backups/metadata, 5 respaldos rotativos, checksum,
    recuperación de la última copia válida y nunca partida vacía ante
    error. Solo datos por ID, nunca sprites. */
-var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v47";
+var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v48";
 var faSaveReady = false, faSaveTimer = null, faLastSnap = "";
 function faChecksum(str){ var h = 0x811c9dc5; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ("0000000" + h.toString(16)).slice(-8); }
 function faSnapshot(){
@@ -5114,7 +5115,7 @@ var BootScene = {
       });
     });
     /* Armas con diseño real: un render por dirección (256×256) */
-    WEAPON_DEFS.forEach(function(wd){
+    WEAPON_DEFS.concat([{key:"espada-rayo"}]).forEach(function(wd){
       SHEET_DIRS.forEach(function(d){
         var wk = "wpn-" + wd.key + "-" + d;
         var wu = "assets/weapons/" + wd.key + "_" + d + ".webp";
@@ -6266,7 +6267,7 @@ function syncVisuals(sc, now, dt){
     var _frame = _state === "slash" ? Math.min(14, Math.floor(_pw * 15))
                                     : Math.floor(now / 83.3) % 13;
     var _cls = S.heroClass || "titan";
-    var _sheet = "assets/fp/" + _cls + "-fp-" + ((_swords && (_cls === "titan" || _cls === "titana")) ? "" : "hands-") + _state + ".webp";
+    var _sheet = "assets/fp/" + _cls + "-fp-hands-" + _state + ".webp"; /* v48 manos + armas reales duales */
     var _layer = document.getElementById("fp-layer");
     if(_layer){
       _layer.classList.add("on");
@@ -6278,36 +6279,30 @@ function syncVisuals(sc, now, dt){
         if(el.dataset.fpKey !== key){
           el.dataset.fpKey = key;
           el.style.backgroundImage = "url(" + _sheet + ")";
-          el.style.backgroundSize = (_frames * 120) + "vh 120vh";
-          el.style.backgroundPosition = "-" + (_frame * 120 + cfg[1]).toFixed(2) + "vh 0";
+          el.style.backgroundSize = (_frames * 108) + "vh 108vh";
+          el.style.backgroundPosition = "-" + (_frame * 108 + cfg[1] * 0.9).toFixed(2) + "vh 0";
         }
       });
       var _swing = _state === "slash" ? Math.sin(Math.PI * _pw) : 0;
-      var _wr = document.getElementById("fp-wpn-r");
-      var _wl = document.getElementById("fp-wpn-l");
-      if(_wr){
-        if(_wkey && !(_swords && (_cls === "titan" || _cls === "titana"))){
-          var _src = "assets/weapons/" + _wkey + "_s.webp";
-          if(_wr.dataset.src !== _src){ _wr.dataset.src = _src; _wr.src = _src; }
-          _wr.style.display = "block";
-          var _bow = ["espinas-de-fuego","rayo-verde-colosal","alas-de-escarcha","hueso-venenoso","doble-curva-dorada","enredadera-morada"].indexOf(_wkey) >= 0;
-          _wr.style.width = _bow ? "150vh" : "95vh"; _wr.style.height = _bow ? "150vh" : "95vh";
-          _wr.style.left = _bow ? "calc(65vw - 79vh)" : "calc(65vw - 50.5vh)";
-          _wr.style.bottom = _bow ? "-16vh" : "2vh";
-          _wr.style.transform = "translate(" + (-16 * _swing).toFixed(2) + "vh," +
-            (-11 * _swing).toFixed(2) + "vh) rotate(" + (16 - 62 * _swing).toFixed(1) + "deg)";
-        } else _wr.style.display = "none";
-      }
-      if(_wl){
-        if(_wkey === "dagas"){
-          if(_wl.dataset.src !== "assets/weapons/dagas_s.webp"){
-            _wl.dataset.src = "assets/weapons/dagas_s.webp";
-            _wl.src = "assets/weapons/dagas_s.webp";
-          }
-          _wl.style.display = "block";
-          _wl.style.transform = "scaleX(-1) rotate(" + (14 - 30 * _swing).toFixed(1) + "deg)";
-        } else _wl.style.display = "none";
-      }
+      var _bows = ["espinas-de-fuego","rayo-verde-colosal","alas-de-escarcha","hueso-venenoso","doble-curva-dorada","enredadera-morada"];
+      [["fp-wpn-r", _eq1, 1], ["fp-wpn-l", _eq2, -1]].forEach(function(cfg){
+        var el = document.getElementById(cfg[0]), it = cfg[1], sgn = cfg[2];
+        if(!el) return;
+        var key = it ? (it.wkey || "espada-rayo") : null;
+        if(!key){ el.style.display = "none"; return; }
+        var src = "assets/weapons/" + key + "_s.webp";
+        if(el.dataset.src !== src){ el.dataset.src = src; el.src = src; }
+        var bow = _bows.indexOf(key) >= 0;
+        el.style.display = "block";
+        el.style.width = bow ? "150vh" : "95vh"; el.style.height = bow ? "150vh" : "95vh";
+        el.style.left = sgn > 0 ? (bow ? "calc(65vw - 79vh)" : "calc(65vw - 50.5vh)")
+                                : "calc(32vw - 47.5vh)";
+        var _short = ["martillo","mazo","hacha","hoz","dagas"].indexOf(key) >= 0;
+        el.style.bottom = bow ? "-16vh" : (key === "espada-rayo" ? "7vh" : (_short ? "-13vh" : "2vh")); /* v48 mango dentro del puno */
+        el.style.transform = "translate(" + (-16 * _swing * sgn).toFixed(2) + "vh," +
+          (-11 * _swing).toFixed(2) + "vh) scaleX(" + sgn + ") rotate(" +
+          ((sgn > 0 ? 16 : 14) - 62 * _swing).toFixed(1) + "deg)";
+      });
     }
   } else {
     var _fpLayerOff = document.getElementById("fp-layer");
@@ -6939,17 +6934,13 @@ function syncWeaponLayer(sc, now, dt, pp, depth, dir8, lift, jumpOff){
     var cand = [];
     [S.equipment.espada1, S.equipment.espada2].forEach(function(it){
       if(it && it.wkey && WEAPON_BY_KEY[it.wkey]) cand.push(it);
+      else if(it && isSword(it)) cand.push({ wkey:"espada-rayo", wtype:"titan", rarity:it.rarity });
     });
     cand.sort(function(a, b){
       var prio = { bow:0, daggers:1, staff:2, titan:2 };
       return (prio[a.wtype] || 2) - (prio[b.wtype] || 2);
     });
-    /* v28: arma pesada/larga = dos manos, va sola (sin segunda colgando) */
-    var twoHand = cand.filter(function(it){
-      return it.wtype === "bow" || it.wtype === "staff" ||
-        ["martillo","mazo","hacha","hoz"].indexOf(it.wkey) >= 0;
-    })[0];
-    if(twoHand) cand = [twoHand];
+    /* v48: equipamiento dual real, dos armas a la vez en cada mano */
     var usedR = false, usedL = false;
     cand.forEach(function(it){
       if(it.wtype === "bow"){ if(!usedL){ draws.push({ it:it, hand:"L" }); usedL = true; } }
