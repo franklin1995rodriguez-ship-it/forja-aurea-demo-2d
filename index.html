@@ -1657,6 +1657,13 @@ var PORTALS = [
 ];
 var LAIR = { x:1920, y:430 };
 var ELAN = { x:1920, y:2190 };
+/* Raíz Clara: ciudad segura del Bosque Verde (lista maestra fase 6).
+   Dentro de este rectángulo no aparecen ni entran monstruos, ninguno
+   persigue y el jugador no recibe daño. */
+var RAIZ_CLARA = { x1:1500, y1:1900, x2:2340, y2:2500 };
+function inRaizClara(x, y){ return x >= RAIZ_CLARA.x1 && x <= RAIZ_CLARA.x2 && y >= RAIZ_CLARA.y1 && y <= RAIZ_CLARA.y2; }
+var wasInRaizClara = false;
+window.__faSafe = function(){ return { zone: RAIZ_CLARA, inside: !!(typeof S !== "undefined" && S && inRaizClara(S.x, S.y)) }; };
 var DIALOG_QUEST = "«¡Aventurero, necesitamos tu ayuda!<br>Los Slimes están atacando nuestros campos.<br>Su rey se ha vuelto demasiado poderoso.<br>Debes eliminar a sus criaturas y derrotarlo.<br>Encuentra su guarida al norte del bosque.<br>¡Protege nuestro pueblo!»";
 var DIALOG_DONE  = "«¡Lo has conseguido, valiente aventurero!<br>El pueblo está a salvo gracias a ti.<br>Tu nombre será recordado.<br>¡Acepta esta recompensa!»";
 
@@ -2794,10 +2801,10 @@ function renderHUD(){
       : "con sus espadas";
   }
   var obj = $("quest-obj");
-  if(S.quest === 0) obj.textContent = "Habla con el Anciano Elian, en el pueblo (al sur)";
+  if(S.quest === 0) obj.textContent = "Habla con el Anciano Elian, en Raíz Clara (al sur)";
   else if(S.quest === 1) obj.innerHTML = "Derrota a 5 Slimes <span class='qcount'>(" + S.kills + " / 5)</span>";
   else if(S.quest === 2) obj.textContent = S.bossSpawned ? "¡Derrota al Rey Slime!" : "Entra a la guarida del Rey Slime, al norte del bosque";
-  else if(S.quest === 3) obj.textContent = "Regresa al pueblo y habla con el Anciano Elian";
+  else if(S.quest === 3) obj.textContent = "Regresa a Raíz Clara y habla con el Anciano Elian";
   else obj.textContent = "El bosque está en paz. Sigue cazando Duendes, Lobos y Ents si quieres.";
   $("btn-potion").disabled = S.potions <= 0 || S.hp >= S.maxHp;
   var boss = monsters ? monsters.find(function(m){ return m.boss && m.alive && (S.target === m || (m.state === "chase" && dist(S, m) < 520)); }) : null;
@@ -2974,7 +2981,7 @@ function killMonster(m){
   if(m.bossKey === "rey-slime"){
     S.bossDead = true; S.quest = 3;
     banner("¡REY SLIME DERROTADO!<small>Regresa con el Anciano Elian</small>");
-    log("¡Derrotaste al Rey Slime! Regresa al pueblo y habla con el Anciano Elian.", "gold");
+    log("¡Derrotaste al Rey Slime! Regresa a Raíz Clara y habla con el Anciano Elian.", "gold");
   } else if(m.boss){
     banner("¡" + m.name.split(" · ")[0].toUpperCase() + " DERROTADO!<small>Jefe de " + worldOf(m.hx).name + "</small>");
     log("¡Derrotaste a " + m.name + ", jefe de " + worldOf(m.hx).name + "!", "gold");
@@ -2990,6 +2997,7 @@ function killMonster(m){
 }
 function hurtPlayer(dmg){
   if(S.dead) return;
+  if(inRaizClara(S.x, S.y)) return; /* Raíz Clara: zona segura, sin daño */
   /* La defensa efectiva incluye el bono de Reforja (+3% por vuelta, tope +60%). */
   var effDef = equipTotals().def * (1 + reforgeBonusPct() / 100);
   dmg = Math.max(1, dmg - Math.floor(effDef / 3));
@@ -3141,6 +3149,11 @@ function update(dt){
     renderHUD();
   }
   /* Hablar con Elian al llegar al pueblo */
+  var _safeNow = inRaizClara(S.x, S.y);
+  if(_safeNow && !wasInRaizClara) log("Raíz Clara · zona segura. Aquí ningún monstruo puede entrar.", "gold");
+  if(!_safeNow && wasInRaizClara) log("Sales de Raíz Clara. El bosque ya no es seguro.", "sys");
+  wasInRaizClara = _safeNow;
+  if(_safeNow && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + 5 * dt);
   if((S.quest === 0 || S.quest === 3) && dist(S, ELAN) < 95 && !paused){
     talkElian();
   }
@@ -3159,7 +3172,7 @@ function update(dt){
        responden (estado "chase") cuando el jugador los ataca primero,
        por orden suya: tocarlos o pulsar «Atacar». */
     if(m.state === "chase"){
-      if(S.dead || dH > 560){ m.state = "return"; if(S.target === m) S.target = null; }
+      if(S.dead || dH > 560 || inRaizClara(S.x, S.y)){ m.state = "return"; if(S.target === m) S.target = null; }
       else if(dP > (m.boss ? 62 : 48)){
         var a = Math.atan2(S.y - m.y, S.x - m.x);
         m.x += Math.cos(a) * m.speed * dt; m.y += Math.sin(a) * m.speed * dt;
@@ -3192,6 +3205,14 @@ function update(dt){
       if(m.state === "chase"){ m.state = "return"; if(S.target === m) S.target = null; }
     } else if(m.state === "chase" && (S.x < zn.x1 - 160 || S.x > zn.x2 + 160 || S.y < zn.y1 - 160 || S.y > zn.y2 + 160)){
       m.state = "return"; if(S.target === m) S.target = null;
+    }
+    /* Raíz Clara: ningún monstruo entra en la ciudad segura. */
+    if(inRaizClara(m.x, m.y)){
+      var _dl = m.x - RAIZ_CLARA.x1, _dr = RAIZ_CLARA.x2 - m.x, _du = m.y - RAIZ_CLARA.y1, _dd = RAIZ_CLARA.y2 - m.y;
+      var _min = Math.min(_dl, _dr, _du, _dd);
+      if(_min === _dl) m.x = RAIZ_CLARA.x1 - 2; else if(_min === _dr) m.x = RAIZ_CLARA.x2 + 2;
+      else if(_min === _du) m.y = RAIZ_CLARA.y1 - 2; else m.y = RAIZ_CLARA.y2 + 2;
+      if(m.state === "chase"){ m.state = "return"; if(S.target === m) S.target = null; }
     }
   });
 
@@ -3925,7 +3946,34 @@ var BootScene = {
       regW(wid, sc.add.image(pp2.x, pp2.y - 40, "glow").setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd94d).setAlpha(0.35).setDisplaySize(190, 190).setDepth(po.x + po.y - 1));
     });
 
-    /* Elian y el letrero del pueblo */
+    /* Raíz Clara: plaza segura con servicios señalizados */
+    (function(){
+      var c1 = isoPt(RAIZ_CLARA.x1, RAIZ_CLARA.y1), c2 = isoPt(RAIZ_CLARA.x2, RAIZ_CLARA.y1),
+          c3 = isoPt(RAIZ_CLARA.x2, RAIZ_CLARA.y2), c4 = isoPt(RAIZ_CLARA.x1, RAIZ_CLARA.y2);
+      var pg = sc.add.graphics();
+      pg.fillStyle(0xd8c49a, 0.20); pg.lineStyle(3, 0xe9b949, 0.55);
+      pg.beginPath(); pg.moveTo(c1.x, c1.y); pg.lineTo(c2.x, c2.y); pg.lineTo(c3.x, c3.y); pg.lineTo(c4.x, c4.y); pg.closePath();
+      pg.fillPath(); pg.strokePath(); pg.setDepth(RAIZ_CLARA.x1 + RAIZ_CLARA.y1 - 500);
+      regW("bosque", pg);
+      var plaza = isoPt(1920, 2190);
+      var pg2 = sc.add.graphics();
+      pg2.fillStyle(0xe8dcc0, 0.30); pg2.lineStyle(2, 0xe9b949, 0.7);
+      pg2.beginPath();
+      [[0,-150],[300,0],[0,150],[-300,0]].forEach(function(pt, i){
+        if(i === 0) pg2.moveTo(plaza.x + pt[0], plaza.y + pt[1]); else pg2.lineTo(plaza.x + pt[0], plaza.y + pt[1]);
+      });
+      pg2.closePath(); pg2.fillPath(); pg2.strokePath(); pg2.setDepth(1920 + 2030 - 400);
+      regW("bosque", pg2);
+      [["Tienda", 1630, 2060], ["Herrería", 2210, 2060], ["Almacén", 1630, 2370],
+       ["Portal · Ent Anciano Nv.20", 2210, 2370]].forEach(function(sv){
+        var q = isoPt(sv[1], sv[2]);
+        regW("bosque", sc.add.image(q.x, q.y, "letrero").setOrigin(0.5, 1).setDepth(sv[1] + sv[2]));
+        regW("bosque", sc.add.text(q.x, q.y - 24, sv[0], { fontFamily:"system-ui, sans-serif", fontSize:"17px", fontStyle:"bold", color:"#ffe9a8", stroke:"#000000", strokeThickness:4 }).setOrigin(0.5, 1).setDepth(sv[1] + sv[2] + 900));
+      });
+      var gate = isoPt(1920, 1915);
+      regW("bosque", sc.add.text(gate.x, gate.y - 30, "Raíz Clara", { fontFamily:"Cinzel, Georgia, serif", fontSize:"20px", fontStyle:"bold", color:"#ffe9a8", stroke:"#000000", strokeThickness:5 }).setOrigin(0.5, 1).setDepth(1920 + 1915 + 900));
+    })();
+    /* Elian y el letrero de Raíz Clara */
     var ep = isoPt(ELAN.x, ELAN.y);
     regW("bosque", sc.add.image(ep.x, ep.y + 4, "sombra").setDisplaySize(62, 31).setDepth(ELAN.x + ELAN.y - 0.45));
     sc.elianImg = sc.add.image(ep.x, ep.y + 3, "elian").setOrigin(0.5, 1).setDepth(ELAN.x + ELAN.y);
@@ -3933,7 +3981,7 @@ var BootScene = {
     sc.elianBang = sc.add.text(ep.x, ep.y - 92, "!", { fontFamily:"system-ui, sans-serif", fontSize:"25px", fontStyle:"bold", color:"#e9b949", stroke:"#000000", strokeThickness:5 }).setOrigin(0.5, 1).setDepth(ELAN.x + ELAN.y + 901);
     var sp = isoPt(ELAN.x - 120, ELAN.y + 26);
     regW("bosque", sc.add.image(sp.x, sp.y, "letrero").setOrigin(0.5, 1).setDepth(ELAN.x - 120 + ELAN.y + 26));
-    regW("bosque", sc.add.text(sp.x, sp.y - 24, "Pueblo del Bosque Verde", { fontFamily:"system-ui, sans-serif", fontSize:"11.5px", fontStyle:"bold", color:"#ffe9a8", stroke:"rgba(0,0,0,.45)", strokeThickness:2 }).setOrigin(0.5, 0.5).setDepth(ELAN.x + ELAN.y + 900));
+    regW("bosque", sc.add.text(sp.x, sp.y - 24, "Raíz Clara", { fontFamily:"system-ui, sans-serif", fontSize:"11.5px", fontStyle:"bold", color:"#ffe9a8", stroke:"rgba(0,0,0,.45)", strokeThickness:2 }).setOrigin(0.5, 0.5).setDepth(ELAN.x + ELAN.y + 900));
     regW("bosque", sc.elianImg); regW("bosque", sc.elianName); regW("bosque", sc.elianBang);
 
     /* Animaciones del Titán: 5 × 8 direcciones con sus hojas reales.
