@@ -450,6 +450,14 @@ document.addEventListener("DOMContentLoaded", function(){
     display:flex; flex-wrap:wrap; gap:8px; pointer-events:auto;
     justify-content:flex-end; max-width:172px;
   }
+  .class-box{ margin:6px 0; }
+  .class-title{ margin:0 0 4px; font-weight:700; color:#e9b949; }
+  .class-row{ display:flex; gap:6px; }
+  .hclass{ flex:1; padding:9px 4px; border-radius:9px; border:1px solid #52748f; background:#1d3a52; color:#dde8f1; font-weight:700; }
+  .hclass.sel{ background:#8a6a14; border-color:#e9b949; color:#fff; }
+  .class-info{ margin:4px 0 0; font-size:12px; color:#c8d6e4; }
+  .fp-note{ position:absolute; left:50%; bottom:118px; transform:translateX(-50%); background:rgba(10,16,24,.82); color:#ffe9a8; padding:7px 12px; border-radius:9px; font-size:13px; z-index:60; pointer-events:none; text-align:center; }
+  #btn-skill:disabled{ opacity:.45; }
   .skills-label{
     flex:1 1 100%; text-align:right; font-size:10px; font-weight:800; letter-spacing:1.2px;
     color:var(--gold); text-transform:uppercase; text-shadow:0 1px 4px rgba(0,0,0,.9);
@@ -1313,6 +1321,7 @@ document.addEventListener("DOMContentLoaded", function(){
       <div class="skills" aria-label="Botones de ataque, salto y poción">
         <div class="skills-label">Ataque</div>
         <button class="skill main" id="btn-attack" type="button">Atacar<small id="attack-sub">a puños</small></button>
+        <button class="skill" id="btn-skill" type="button">Golpe Brutal<small id="skill-sub">20 maná</small></button>
         <button class="skill" id="btn-jump" type="button">Saltar</button>
         <button class="skill" id="btn-potion" type="button">Poción<small id="potion-count">×3</small></button>
       </div>
@@ -1323,7 +1332,7 @@ document.addEventListener("DOMContentLoaded", function(){
             <div class="orb hp" role="img" aria-label="Vida"><i id="ui-hp"></i><b id="ui-hp-t"></b></div>
             <div class="orb mp" role="img" aria-label="Maná"><i id="ui-mp"></i><b id="ui-mp-t"></b></div>
             <div class="bar-who">
-              <div class="pname">Titán <span class="lvl" id="ui-lvl">Nv. 5</span><span class="flame" id="ui-flame" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12.6 1.8c.9 4.2-4.4 6.4-4.4 11.2a4.9 4.9 0 0 0 9.8 0c0-2.1-1.1-3.8-2.2-5.4-.3 1.3-1.1 2.3-2.2 2.9.4-3-.1-6.1-1-8.7z" fill="#e9b949" stroke="#b8860b" stroke-width="1"/><path d="M13 12.6c.4 2-1.7 2.8-1.7 4.7a2.3 2.3 0 0 0 4.6 0c0-1.4-1.2-2.2-2.9-4.7z" fill="#ff8a3c"/></svg></span></div>
+              <div class="pname"><span id="ui-pname">Titán</span> <span class="lvl" id="ui-lvl">Nv. 5</span><span class="flame" id="ui-flame" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12.6 1.8c.9 4.2-4.4 6.4-4.4 11.2a4.9 4.9 0 0 0 9.8 0c0-2.1-1.1-3.8-2.2-5.4-.3 1.3-1.1 2.3-2.2 2.9.4-3-.1-6.1-1-8.7z" fill="#e9b949" stroke="#b8860b" stroke-width="1"/><path d="M13 12.6c.4 2-1.7 2.8-1.7 4.7a2.3 2.3 0 0 0 4.6 0c0-1.4-1.2-2.2-2.9-4.7z" fill="#ff8a3c"/></svg></span></div>
               <div class="reforge-line hidden" id="ui-reforge"></div>
             </div>
           </div>
@@ -1357,6 +1366,7 @@ document.addEventListener("DOMContentLoaded", function(){
       </div>
     </div>
 
+    <div class="fp-note hidden" id="fp-note"></div>
     <div class="banner hidden" id="banner"><div class="btext" id="banner-text"></div></div>
 
     <div class="dialog-wrap hidden" id="dialog-wrap">
@@ -1448,6 +1458,15 @@ document.addEventListener("DOMContentLoaded", function(){
           <button type="button" class="hidden ea-upgrade">Subir con Piedra de Rayo</button>
           <button type="button" class="ea-close">Cerrar</button>
         </div>
+      </div>
+      <div class="class-box" id="class-box">
+        <p class="class-title">Clase</p>
+        <div class="class-row" role="group" aria-label="Cambiar de clase">
+          <button type="button" class="hclass sel" data-hero-class="titan">Titán</button>
+          <button type="button" class="hclass" data-hero-class="arcano">Arcano</button>
+          <button type="button" class="hclass" data-hero-class="cazador">Cazador</button>
+        </div>
+        <p class="class-info" id="class-info">Titán: cuerpo a cuerpo con puños y espadas.</p>
       </div>
       <div class="reforge-box" id="reforge-box">
         <div class="reforge-head">
@@ -1747,15 +1766,14 @@ var rootZones = [];
 /* Portal frontera: al Desierto solo tras derrotar al Ent Anciano Nv.20.
    Desbloqueo permanente y persistido; regresar siempre permitido. */
 function portalDesiertoUnlocked(){
-  return !!(typeof S !== "undefined" && S &&
-    (S.portalDesierto || (S.bossKills && S.bossKills["ent-anciano"] > 0)));
+  /* Demo de pruebas (Franklin 14 dic): los portales estan ABIERTOS para
+     probar los tres mundos sin derrotar jefes frontera. El registro de
+     jefes derrotados y la progresion se conservan igual. */
+  return true;
 }
 /* Portal frontera: a Montana Oscura solo tras derrotar al Golem
    Anciano Nv.40. Desbloqueo permanente y persistido. */
-function portalMontanaUnlocked(){
-  return !!(typeof S !== "undefined" && S &&
-    (S.portalMontana || (S.bossKills && S.bossKills["golem-anciano"] > 0)));
-}
+function portalMontanaUnlocked(){ return true; } /* abierto en la demo */
 function portalLockOpen(po){
   if(!po.lock) return true;
   if(po.lock === "ent-anciano") return portalDesiertoUnlocked();
@@ -2589,7 +2607,7 @@ function equipFromChest(idx, targetKey){
   if(!it) return;
   var claseAjena = classBlocked(it);
   if(claseAjena){
-    equipMsg(it.name + " es del " + claseAjena + ": el Titán no se lo puede poner.", true);
+    equipMsg(it.name + " es del " + claseAjena + ": el " + heroClassDef().name + " no se lo puede poner.", true);
     return;
   }
   if(S.level < it.req){
@@ -2750,6 +2768,134 @@ function applyReforge(){
 
 /* ================= Estado ================= */
 var S, monsters, arrows, floaters, rings, drops, beams, corpses, keys = {}, started = false, paused = true;
+/* v38 clases jugables: Titán cuerpo a cuerpo, Arcano proyectil mágico
+   con maná, Cazador flecha. Habilidad principal por clase con
+   enfriamiento y coste de maná visibles en el HUD. */
+var HERO_CLASSES = {
+  titan:   { id:"titan",   name:"Titán",   range:100, cadence:0,    mana:0,
+             skill:"Golpe Brutal",   skillMana:20, skillCd:6,  skillMult:1.8,
+             info:"Titán: cuerpo a cuerpo con puños y espadas. Habilidad: Golpe Brutal." },
+  arcano:  { id:"arcano",  name:"Arcano",  range:430, cadence:0.95, mana:3,
+             skill:"Bola de fuego",  skillMana:25, skillCd:7,  skillMult:2.1,
+             info:"Arcano: proyectil mágico a distancia (3 de maná por disparo), cetros y armadura del Arcano. Habilidad: Bola de fuego." },
+  cazador: { id:"cazador", name:"Cazador", range:470, cadence:0.85, mana:0,
+             skill:"Flecha doble",   skillMana:15, skillCd:6,  skillMult:1.15,
+             info:"Cazador: flecha a distancia con su arco y armadura del Cazador. Habilidad: Flecha doble." }
+};
+function heroClassDef(){ return HERO_CLASSES[(S && S.heroClass) || "titan"] || HERO_CLASSES.titan; }
+function syncClassUI(){
+  if(!S) return;
+  var def = heroClassDef();
+  document.querySelectorAll("[data-hero-class]").forEach(function(b){
+    b.classList.toggle("sel", b.getAttribute("data-hero-class") === def.id);
+  });
+  var ci = $("class-info"); if(ci) ci.textContent = def.info;
+  var pn = $("ui-pname"); if(pn) pn.textContent = def.name;
+  var dn = document.querySelector(".doll-name"); if(dn) dn.textContent = def.name.toUpperCase();
+  updateSkillButton();
+}
+function updateSkillButton(){
+  var b = $("btn-skill"); if(!b || !S) return;
+  var def = heroClassDef();
+  var cd = Math.max(0, S.skillCd || 0);
+  b.firstChild.textContent = def.skill;
+  var sub = $("skill-sub");
+  if(sub) sub.textContent = cd > 0 ? ("espera " + Math.ceil(cd) + " s") : (def.skillMana + " maná");
+  b.disabled = cd > 0 || S.mp < def.skillMana;
+  var note = $("fp-note");
+  if(note){
+    var eye = 2; try { if(window.__faCamView) eye = window.__faCamView(); } catch(e){}
+    var show = eye === 0 && def.id !== "titan";
+    note.classList.toggle("hidden", !show);
+    if(show) note.textContent = "Primera persona del " + def.name + " en camino: por ahora se ve el cuerpo, sin brazos del Titán.";
+  }
+}
+function setHeroClass(id){
+  if(!S || !HERO_CLASSES[id] || S.heroClass === id){ syncClassUI(); return; }
+  S.heroClass = id;
+  var def = heroClassDef();
+  /* Lo que no es de la clase nueva vuelve al baúl: nada se pierde y el
+     progreso (nivel, oro, misión, jefes, portales) queda intacto. */
+  var moved = [];
+  for(var k in S.equipment){
+    var it = S.equipment[k];
+    if(it && classBlocked(it)){ S.equipment[k] = null; S.chest.push(it); moved.push(it.name); }
+  }
+  S.target = null; S.punchT = 0; S.skillCd = 0;
+  recalcEquipStats();
+  /* Precarga perezosa de las hojas del cuerpo de la clase. */
+  if(id !== "titan" && window.__faRepairTex){
+    ["idle","walk"].forEach(function(an){
+      SHEET_DIRS.forEach(function(d){ window.__faRepairTex((id === "arcano" ? "arc-" : "caz-") + an + "-" + d); });
+    });
+  }
+  log("Ahora juegas como " + def.name + ". " + def.info + (moved.length ? " Volvió al baúl: " + moved.join(", ") + "." : ""), "gold");
+  banner("¡" + def.name.toUpperCase() + "!<small>" + def.info + "</small>");
+  syncClassUI(); renderEquip(); renderHUD();
+  if(window.__faSaveSoon) window.__faSaveSoon();
+}
+function useClassSkill(){
+  if(!S || S.dead || paused) return;
+  var def = heroClassDef();
+  if((S.skillCd || 0) > 0){ log(def.skill + " está en enfriamiento (" + Math.ceil(S.skillCd) + " s).", "sys"); return; }
+  if(S.mp < def.skillMana){ log("Sin maná para " + def.skill + " (pide " + def.skillMana + ").", "sys"); return; }
+  var m = (S.target && S.target.alive) ? S.target : null;
+  if(!m){
+    var best = null, bd = 1e9;
+    monsters.forEach(function(o){ if(o.alive){ var d = dist(S, o); if(d < bd){ bd = d; best = o; } } });
+    if(best && bd <= def.range + 120) m = best;
+  }
+  if(!m || dist(S, m) > def.range + 120){ log(def.skill + ": acércate a un enemigo primero.", "sys"); return; }
+  S.target = m;
+  setDir8(m.x - S.x, m.y - S.y);
+  S.mp -= def.skillMana; S.skillCd = def.skillCd; S.punchAnimT = 0.7;
+  var dmg = Math.max(1, Math.round(atkTotal() * def.skillMult * rnd(0.9, 1.1)));
+  floatText(m.x, m.y - m.h - 34, def.skill + "!", "#ffd94d", true);
+  if(def.id === "titan"){
+    rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.5, hex:0xffd94d, maxR:80 });
+    floatText(m.x + rnd(-12, 12), m.y - m.h - 10, "" + dmg, "#ffd94d", true);
+    damageMonster(m, dmg);
+  } else if(def.id === "arcano"){
+    arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:true, delay:0, ang:0, kind:"fire" });
+    /* Bola de fuego: salpica a los enemigos pegados al objetivo. */
+    monsters.slice().forEach(function(o){
+      if(o !== m && o.alive && dist(o, m) < 120) damageMonster(o, Math.max(1, Math.round(dmg * 0.45)));
+    });
+  } else {
+    arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:false, delay:0, ang:0, kind:"arrow" });
+    arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:false, delay:0.22, ang:0, kind:"arrow" });
+  }
+  updateSkillButton(); renderHUD();
+  if(window.__faSaveSoon) window.__faSaveSoon();
+}
+function rangedAttack(dt, freeMove, m, d){
+  var def = heroClassDef();
+  if(d > def.range){
+    if(!freeMove){
+      var ux = (S.x - m.x) / (d || 1), uy = (S.y - m.y) / (d || 1);
+      S.tx = m.x + ux * def.range * 0.88; S.ty = m.y + uy * def.range * 0.88;
+    }
+    return;
+  }
+  S.tx = null; S.ty = null;
+  setDir8(m.x - S.x, m.y - S.y);
+  S.punchT -= dt;
+  if(S.punchT > 0) return;
+  if(def.mana > 0 && S.mp < def.mana){
+    S.punchT = 0.4;
+    floatText(S.x, S.y - 170, "Sin maná", "#7dd3fc", false);
+    return;
+  }
+  if(def.mana > 0) S.mp -= def.mana;
+  S.punchT = def.cadence;
+  S.punchAnimT = 0.55;
+  var dmg = Math.max(1, Math.round(atkTotal() * rnd(0.85, 1.15)));
+  var crit = Math.random() < 0.12;
+  if(crit) dmg = Math.round(dmg * 1.6);
+  arrows.push({ x:S.x, y:S.y - 92, tx:m, dmg:dmg, crit:crit, delay:0, ang:0,
+                kind: def.id === "arcano" ? "magic" : "arrow" });
+  renderHUD();
+}
 var shakeReq = 0;
 var destMarker = null, elianTalked = false;
 var fxSeq = 0;
@@ -2780,7 +2926,7 @@ function init(){
     walkPhase:0, dustT:0, hurtT:0, punchAnimT:0, dir8:"s",
     quest:0, kills:0, bossSpawned:false, bossDead:false,
     mounted:null, jumpT:0, worldId:"bosque", portalCd:0,
-    reforjas:0, classHistory:["titan"], pureClass:true, signaturePowers:[]
+    reforjas:0, classHistory:["titan"], pureClass:true, signaturePowers:[], heroClass:"titan"
     /* quest: 0 habla con Elian · 1 mata 5 slimes · 2 guarida · 3 regresa · 4 libre */
   };
   monsters = SPAWNS.map(function(s){ return makeMonster(s[0], s[1], s[2], false); });
@@ -2956,13 +3102,16 @@ function renderHUD(){
   if(umw) umw.textContent = curWorld().name.toUpperCase();
   var cd = $("ui-coords");
   if(cd) cd.textContent = "X " + Math.max(0, Math.round(S.x / 64)) + " · Y " + Math.max(0, Math.round(S.y / 64));
+  updateSkillButton();
   $("potion-count").textContent = "×" + S.potions;
   var fpc = $("f-potion-count");
   if(fpc) fpc.textContent = "×" + S.potions;
   var asub = $("attack-sub");
   if(asub){
     var aw = S.equipment && (S.equipment.espada1 || S.equipment.espada2);
-    asub.textContent = !aw ? "a puños"
+    asub.textContent = S.heroClass === "arcano" ? (aw && aw.wtype === "staff" ? "con su cetro" : "proyectil mágico")
+      : S.heroClass === "cazador" ? "con su arco"
+      : !aw ? "a puños"
       : aw.wtype === "daggers" ? "con sus dagas"
       : aw.wtype === "bow" ? "con su arco"
       : aw.wtype === "staff" ? "con su cetro"
@@ -2978,13 +3127,7 @@ function renderHUD(){
       : "Entra a la guarida del Rey Slime, al norte del bosque";
   }
   else if(S.quest === 3) obj.textContent = "Regresa a Raíz Clara y habla con el Anciano Elian";
-  else obj.textContent = !portalDesiertoUnlocked()
-    ? "Derrota al Ent Anciano (Nv. 20), al noreste, para abrir el portal al Desierto de Fuego."
-    : !portalMontanaUnlocked()
-      ? (S.worldId === "desierto"
-          ? "Oasis de Zahra es seguro. Derrota al Gólem Anciano (Nv. 40), al este, para abrir el portal a la Montaña Oscura."
-          : "Portal al Desierto de Fuego abierto: entra al anillo dorado del este del bosque.")
-      : S.worldCompleted
+  else obj.textContent = S.worldCompleted
         ? "¡Mundo completado! El Dragón de la Montaña cayó. Sigue cazando, entra a la Arena y reforja al nivel 60."
         : S.worldId === "montana"
           ? "Refugio del Faro es seguro. Derrota al Dragón de la Montaña (Nv. 60), al este, jefe final del mundo."
@@ -3102,6 +3245,7 @@ function playerAttack(dt, freeMove){
   var m = S.target;
   if(!m || !m.alive){ S.target = null; return; }
   var d = dist(S, m);
+  if(S.heroClass && S.heroClass !== "titan"){ rangedAttack(dt, freeMove, m, d); return; }
   /* ATAQUE BÁSICO del Titán: su combo de puños (jab con la izquierda +
      cruzado con la derecha), cuerpo a cuerpo. No es un poder ni una
      habilidad especial: es su ataque normal, igual que en la demo 3D.
@@ -3792,6 +3936,18 @@ function update(dt){
   } else if(S.tx !== null && S.tx !== undefined){
     if(moveToward(S.tx, S.ty, moveSpeed(), dt)){ S.tx = null; S.ty = null; }
   }
+  /* Edificios fisicos: no se atraviesan (salvo volando con alas). */
+  if(!S.flying && typeof CITY_SOLIDS !== "undefined"){
+    for(var ci = 0; ci < CITY_SOLIDS.length; ci++){
+      var cb = CITY_SOLIDS[ci];
+      if(S.x > cb.x1 && S.x < cb.x2 && S.y > cb.y1 && S.y < cb.y2){
+        var dl = S.x - cb.x1, dr = cb.x2 - S.x, dtp = S.y - cb.y1, db = cb.y2 - S.y;
+        var mn = Math.min(dl, dr, dtp, db);
+        if(mn === dl) S.x = cb.x1; else if(mn === dr) S.x = cb.x2;
+        else if(mn === dtp) S.y = cb.y1; else S.y = cb.y2;
+      }
+    }
+  }
   /* Borde cerrado del mundo actual: imposible caminar a otro mundo. */
   S.x = clampToWorld(S.x);
   S.y = clamp(S.y, MARGIN + 30, WORLD_H - 55);
@@ -3805,10 +3961,10 @@ function update(dt){
         if(po.lock && !portalLockOpen(po)){
           S.portalCd = 2.5;
           if(po.lock === "golem-anciano"){
-            banner("PORTAL BLOQUEADO<small>Derrota al Gólem Anciano · Nv. 40</small>");
+            banner("PORTAL<small>Montaña Oscura</small>");
             log("El portal a la Montaña Oscura está bloqueado: primero derrota al Gólem Anciano (Nv. 40), el jefe frontera al este del Desierto de Fuego.", "bad");
           } else {
-            banner("PORTAL BLOQUEADO<small>Derrota al Ent Anciano · Nv. 20</small>");
+            banner("PORTAL<small>Desierto de Fuego</small>");
             log("El portal al Desierto de Fuego esta bloqueado: primero derrota al Ent Anciano (Nv. 20), el jefe frontera al noreste del Bosque Verde.", "bad");
           }
           break;
@@ -4027,7 +4183,7 @@ function updateFx(dt){
    almacenes saves/backups/metadata, 5 respaldos rotativos, checksum,
    recuperación de la última copia válida y nunca partida vacía ante
    error. Solo datos por ID, nunca sprites. */
-var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v37";
+var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v38";
 var faSaveReady = false, faSaveTimer = null, faLastSnap = "";
 function faChecksum(str){ var h = 0x811c9dc5; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ("0000000" + h.toString(16)).slice(-8); }
 function faSnapshot(){
@@ -4048,7 +4204,7 @@ function faSnapshot(){
     worldCompleted: !!S.worldCompleted,
     bossHp: (function(){ var o = {}; if(monsters) monsters.forEach(function(m){
       if(m.boss && m.alive && m.hp < m.maxHp) o[m.bossKey] = Math.ceil(m.hp); }); return o; })(),
-    mounted: S.mounted, reforjas: S.reforjas || 0,
+    mounted: S.mounted, reforjas: S.reforjas || 0, heroClass: S.heroClass || "titan",
     classHistory: S.classHistory || ["titan"], pureClass: !!S.pureClass,
     signaturePowers: S.signaturePowers || [], pkMode: !!S.pkMode,
     arenaWins: S.arenaWins || 0, arenaLosses: S.arenaLosses || 0, arenaStreak: S.arenaStreak || 0,
@@ -4115,7 +4271,7 @@ function faApplySave(d){
    "equipment","chest","warehouse","gemBag","quest","kills","bossSpawned","bossDead",
    "reySlimeSplit","reySlimeHp",
    "bossKills","portalsVisited","portalDesierto","portalMontana","worldCompleted","bossHp","mounted","reforjas","classHistory","pureClass",
-   "signaturePowers","pkMode","arenaWins","arenaLosses","arenaStreak"].forEach(function(k){
+   "signaturePowers","pkMode","arenaWins","arenaLosses","arenaStreak","heroClass"].forEach(function(k){
     if(d[k] !== undefined) S[k] = d[k];
   });
   S.baseMaxHp = baseHpForLevel(S.level); S.maxMp = baseMpForLevel(S.level);
@@ -4148,6 +4304,8 @@ function faApplySave(d){
       else if(++tries > 10) clearInterval(iv);
     }, 600);
   }
+  if(!HERO_CLASSES[S.heroClass]) S.heroClass = "titan";
+  syncClassUI();
   renderHUD();
   faLastSnap = JSON.stringify(faSnapshot());
   return true;
@@ -4341,23 +4499,35 @@ function faWire(){
 window.__faShowShop = faShowShop;
 window.__faShowSmith = faShowSmith;
 window.__faShowWarehouse = faShowWarehouse;
-/* Barra de servicios: solo dentro de Raíz Clara, botones grandes */
+/* Servicios: interaccion contextual pequena al acercarse al edificio
+   (plan integral: no tres botones grandes en el centro). */
 (function(){
-  var bar = document.createElement("div");
-  bar.id = "fa-services";
-  bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:74px;z-index:9000;display:none;gap:8px;";
-  [["Tienda", faShowShop], ["Herrería", faShowSmith], ["Almacén", faShowWarehouse]].forEach(function(sv){
-    var b = document.createElement("button");
-    b.type = "button"; b.textContent = sv[0]; b.id = "fa-svc-" + sv[0].toLowerCase();
-    b.style.cssText = "background:linear-gradient(180deg,#1d3a52,#122636);color:#ffe9a8;border:2px solid #c9a227;border-radius:12px;padding:14px 20px;font-size:17px;font-weight:800;min-height:56px;box-shadow:0 4px 14px rgba(0,0,0,.5);";
-    b.addEventListener("click", sv[1]);
-    bar.appendChild(b);
-  });
-  (document.getElementById('stage') || document.body).appendChild(bar);
+  var SVCS = [
+    { name:"Tienda", fn:faShowShop, dx:-290, dy:-150 },
+    { name:"Herrería", fn:faShowSmith, dx:290, dy:-150 },
+    { name:"Almacén", fn:faShowWarehouse, dx:-290, dy:180 }
+  ];
+  var CENTERS = [[1920, 2200], [5760, 2020], [9600, 2020]];
+  var cur = null;
+  var b = document.createElement("button");
+  b.type = "button"; b.id = "fa-svc-context";
+  b.style.cssText = "position:fixed;right:186px;bottom:96px;z-index:9000;display:none;background:linear-gradient(180deg,#1d3a52,#122636);color:#ffe9a8;border:2px solid #c9a227;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:800;min-height:44px;box-shadow:0 4px 14px rgba(0,0,0,.5);";
+  b.addEventListener("click", function(){ if(cur) cur.fn(); });
+  (document.getElementById('stage') || document.body).appendChild(b);
+  window.__faSvcContext = function(){ return cur ? cur.name : null; };
   setInterval(function(){
-    var show = !!(started && S && inSafeCity(S.x, S.y));
-    bar.style.display = show ? "flex" : "none";
-  }, 500);
+    cur = null;
+    if(started && S){
+      for(var i = 0; i < CENTERS.length && !cur; i++){
+        for(var j = 0; j < SVCS.length; j++){
+          var bx = CENTERS[i][0] + SVCS[j].dx, by = CENTERS[i][1] + SVCS[j].dy;
+          if(Math.abs(S.x - bx) < 300 && Math.abs(S.y - by) < 300){ cur = SVCS[j]; break; }
+        }
+      }
+    }
+    if(cur){ b.textContent = cur.name + " · Abrir"; b.style.display = "block"; }
+    else b.style.display = "none";
+  }, 400);
 })();
 
 init();
@@ -4523,6 +4693,91 @@ function buildTextures(sc){
   G.lineStyle(2, 0x54380f, 1); G.strokeRect(2, 2, 120, 22);
   G.generateTexture("letrero", 124, 38); G.clear();
   G.destroy();
+  /* Edificios de ciudad dibujados (sin gastar creditos): paredes, techo,
+     puerta, ventanas y distintivo por servicio, en la paleta de cada
+     capital. Casa, tienda (toldo), herreria (chimenea y yunque) y
+     almacen (cajas). */
+  function buildingTex(key, wall, wallDark, roof, roofDark, kind){
+    makeCanvasTex(sc, key, 340, 320, function(g){
+      /* sombra */
+      g.fillStyle = "rgba(0,0,0,.28)";
+      g.beginPath(); g.ellipse(170, 302, 150, 20, 0, 0, 6.29); g.fill();
+      /* paredes laterales y frontal */
+      g.fillStyle = wallDark; g.fillRect(238, 150, 62, 148);
+      g.fillStyle = wall; g.fillRect(52, 150, 186, 148);
+      g.strokeStyle = "rgba(60,40,20,.55)"; g.lineWidth = 3;
+      g.strokeRect(52, 150, 186, 148); g.strokeRect(238, 150, 62, 148);
+      /* vigas */
+      g.fillStyle = "rgba(90,60,30,.8)";
+      [52, 108, 164, 220].forEach(function(x){ g.fillRect(x, 150, 9, 148); });
+      g.fillRect(52, 150, 248, 10);
+      /* techo a dos aguas */
+      g.fillStyle = roofDark;
+      g.beginPath(); g.moveTo(238, 152); g.lineTo(300, 152); g.lineTo(252, 62); g.lineTo(196, 62); g.closePath(); g.fill();
+      g.fillStyle = roof;
+      g.beginPath(); g.moveTo(34, 154); g.lineTo(256, 154); g.lineTo(196, 58); g.lineTo(94, 58); g.closePath(); g.fill();
+      g.strokeStyle = "rgba(40,25,10,.6)"; g.lineWidth = 3; g.stroke();
+      g.strokeStyle = "rgba(0,0,0,.22)"; g.lineWidth = 2;
+      for(var i = 1; i < 5; i++){
+        var yy = 154 - i * 19, inset = i * 12;
+        g.beginPath(); g.moveTo(34 + inset, yy); g.lineTo(256 - inset, yy); g.stroke();
+      }
+      g.fillStyle = roofDark; g.fillRect(90, 50, 110, 12);
+      /* puerta y ventanas con luz */
+      g.fillStyle = "#4a3220"; g.fillRect(126, 222, 42, 76);
+      g.strokeStyle = "#2e1e10"; g.strokeRect(126, 222, 42, 76);
+      g.fillStyle = "#e9b949"; g.beginPath(); g.arc(160, 262, 3.5, 0, 6.29); g.fill();
+      [[72, 186], [192, 186], [254, 196]].forEach(function(w){
+        g.fillStyle = "#ffe9a8"; g.fillRect(w[0], w[1], 30, 34);
+        g.strokeStyle = "#5a4028"; g.lineWidth = 3; g.strokeRect(w[0], w[1], 30, 34);
+        g.beginPath(); g.moveTo(w[0] + 15, w[1]); g.lineTo(w[0] + 15, w[1] + 34);
+        g.moveTo(w[0], w[1] + 17); g.lineTo(w[0] + 30, w[1] + 17); g.stroke();
+      });
+      if(kind === "tienda"){
+        /* toldo a rayas sobre la puerta */
+        for(var t = 0; t < 6; t++){
+          g.fillStyle = t % 2 ? "#f3e5c3" : "#b03a2e";
+          g.beginPath();
+          g.moveTo(104 + t * 15, 214); g.lineTo(119 + t * 15, 214);
+          g.lineTo(124 + t * 15, 196); g.lineTo(109 + t * 15, 196);
+          g.closePath(); g.fill();
+        }
+        g.fillStyle = "#e9b949"; g.beginPath(); g.arc(147, 176, 13, 0, 6.29); g.fill();
+        g.fillStyle = "#8a6d2f"; g.font = "bold 17px Georgia"; g.textAlign = "center";
+        g.fillText("$", 147, 182);
+      } else if(kind === "herreria"){
+        g.fillStyle = "#6d685c"; g.fillRect(252, 34, 26, 52);
+        g.fillStyle = "rgba(240,240,240,.75)";
+        g.beginPath(); g.arc(265, 22, 11, 0, 6.29); g.arc(278, 12, 8, 0, 6.29); g.fill();
+        /* yunque junto a la puerta */
+        g.fillStyle = "#3c4450";
+        g.fillRect(196, 272, 44, 12); g.fillRect(210, 284, 16, 14);
+        g.beginPath(); g.moveTo(240, 272); g.lineTo(262, 278); g.lineTo(240, 284); g.closePath(); g.fill();
+        g.fillStyle = "#ff8a3c"; g.beginPath(); g.arc(147, 176, 10, 0, 6.29); g.fill();
+        g.fillStyle = "#ffd94d"; g.beginPath(); g.arc(147, 176, 5, 0, 6.29); g.fill();
+      } else if(kind === "almacen"){
+        g.fillStyle = "#8a6238"; g.fillRect(196, 256, 40, 40); g.fillRect(206, 220, 34, 34);
+        g.strokeStyle = "#54380f"; g.lineWidth = 3;
+        g.strokeRect(196, 256, 40, 40); g.strokeRect(206, 220, 34, 34);
+        g.beginPath(); g.moveTo(196, 256); g.lineTo(236, 296); g.moveTo(236, 256); g.lineTo(196, 296); g.stroke();
+        g.fillStyle = "#7a4a21"; g.beginPath(); g.arc(147, 176, 12, 0, 6.29); g.fill();
+        g.fillStyle = "#f3e5c3"; g.font = "bold 14px Georgia"; g.textAlign = "center";
+        g.fillText("≡", 147, 181);
+      }
+    });
+  }
+  buildingTex("casa-bosque", "#e8dcc0", "#c9b891", "#7a4a21", "#5d3717", "casa");
+  buildingTex("tienda-bosque", "#f0e2c4", "#d3bd93", "#b03a2e", "#84302a", "tienda");
+  buildingTex("herreria-bosque", "#d8c8a8", "#b3a07c", "#4c5563", "#39414d", "herreria");
+  buildingTex("almacen-bosque", "#e2d2ae", "#bfa87f", "#8a6238", "#6b4a26", "almacen");
+  buildingTex("casa-desierto", "#f2dfba", "#dec294", "#c96f3b", "#a3542a", "casa");
+  buildingTex("tienda-desierto", "#f6e7c6", "#e6cb9c", "#2e7d74", "#22635c", "tienda");
+  buildingTex("herreria-desierto", "#ecd9b2", "#d4b983", "#6b4a3a", "#52382c", "herreria");
+  buildingTex("almacen-desierto", "#efe0bc", "#dbc08d", "#a3743c", "#7f5829", "almacen");
+  buildingTex("casa-montana", "#cfd6e2", "#a9b4c6", "#5a6d8a", "#43536b", "casa");
+  buildingTex("tienda-montana", "#dde4ee", "#b8c3d4", "#7a4a6d", "#5d3853", "tienda");
+  buildingTex("herreria-montana", "#c3ccd9", "#9aa7ba", "#3c4450", "#2c333d", "herreria");
+  buildingTex("almacen-montana", "#d3dae6", "#adb9ca", "#6d5a3a", "#52432b", "almacen");
 }
 
 var BootScene = {
@@ -4613,7 +4868,10 @@ var BootScene = {
        renderizados de Blender, capa de pantalla en la vista 0. */
     [["fp-idle", "assets/fp/titan-fp-idle.webp"],
      ["fp-walk", "assets/fp/titan-fp-walk.webp"],
-     ["fp-slash", "assets/fp/titan-fp-slash.webp"]].forEach(function(pr){
+     ["fp-slash", "assets/fp/titan-fp-slash.webp"],
+     ["fp-hands-idle", "assets/fp/titan-fp-hands-idle.webp"],
+     ["fp-hands-walk", "assets/fp/titan-fp-hands-walk.webp"],
+     ["fp-hands-slash", "assets/fp/titan-fp-hands-slash.webp"]].forEach(function(pr){
       reg(pr[0], "sheet512", pr[1]);
       sc.load.spritesheet(pr[0], pr[1], { frameWidth:512, frameHeight:512 });
     });
@@ -4628,6 +4886,16 @@ var BootScene = {
               "assets/characters/piezas-" + setKey + "/" + an + "_" + SHEET_DIRS[pdi] + ".webp",
               true);
         }
+      });
+    });
+    /* Cuerpos jugables Arcano/Cazador compuestos de las piezas reales
+       de su set: perezosos, se piden al cambiar de clase. */
+    [["arcano","arc-"],["cazador","caz-"]].forEach(function(pr){
+      anims.forEach(function(an){
+        SHEET_DIRS.forEach(function(dd){
+          reg(pr[1] + an + "-" + dd, "sheet",
+              "assets/characters/" + pr[0] + "/" + pr[0] + "_" + an + "_" + dd + ".webp", true);
+        });
       });
     });
     [["slime", "assets/monsters/slime.png"], ["duende", "assets/monsters/duende.png"], ["lobo", "assets/monsters/lobo.png"], ["ent", "assets/monsters/ent.png"]
@@ -5051,7 +5319,7 @@ var BootScene = {
       pg2.closePath(); pg2.fillPath(); pg2.strokePath(); pg2.setDepth(1920 + 2030 - 400);
       regW("bosque", pg2);
       [["Tienda", 1630, 2060], ["Herrería", 2210, 2060], ["Almacén", 1630, 2370],
-       ["Portal · Ent Anciano Nv.20", 2210, 2370]].forEach(function(sv){
+       ["Portal · Desierto de Fuego", 2210, 2370]].forEach(function(sv){
         var q = isoPt(sv[1], sv[2]);
         regW("bosque", sc.add.image(q.x, q.y, "letrero").setOrigin(0.5, 1).setDepth(sv[1] + sv[2]));
         regW("bosque", sc.add.text(q.x, q.y - 24, sv[0], { fontFamily:"system-ui, sans-serif", fontSize:"17px", fontStyle:"bold", color:"#ffe9a8", stroke:"#000000", strokeThickness:4 }).setOrigin(0.5, 1).setDepth(sv[1] + sv[2] + 900));
@@ -5078,7 +5346,7 @@ var BootScene = {
       pg2.closePath(); pg2.fillPath(); pg2.strokePath(); pg2.setDepth(5760 + 2020 - 400);
       regW("desierto", pg2);
       [["Tienda", 5470, 1890], ["Herrería", 6050, 1890], ["Almacén", 5470, 2200],
-       ["Portal · Gólem Anciano Nv.40", 6050, 2200]].forEach(function(sv){
+       ["Portal · Montaña Oscura", 6050, 2200]].forEach(function(sv){
         var q = isoPt(sv[1], sv[2]);
         regW("desierto", sc.add.image(q.x, q.y, "letrero").setOrigin(0.5, 1).setDepth(sv[1] + sv[2]));
         regW("desierto", sc.add.text(q.x, q.y - 24, sv[0], { fontFamily:"system-ui, sans-serif", fontSize:"17px", fontStyle:"bold", color:"#ffe9a8", stroke:"#000000", strokeThickness:4 }).setOrigin(0.5, 1).setDepth(sv[1] + sv[2] + 900));
@@ -5121,6 +5389,102 @@ var BootScene = {
       });
       var gate = isoPt(9600, 1735);
       regW("montana", sc.add.text(gate.x, gate.y - 30, "Refugio del Faro", { fontFamily:"Cinzel, Georgia, serif", fontSize:"20px", fontStyle:"bold", color:"#ffe9a8", stroke:"#000000", strokeThickness:5 }).setOrigin(0.5, 1).setDepth(9600 + 1735 + 900));
+    })();
+    /* Ciudades visuales de verdad (Franklin 20:41): edificios con techo
+       y paredes para tienda/herreria/almacen, casas alrededor, plaza
+       pavimentada, caminos que conectan y NPCs del lugar. Profundidad
+       por groundY (x+y): el jugador pasa detras o delante segun su sitio.
+       Los botones de servicios son DOM y quedan encima, sin taparse. */
+    window.CITY_SOLIDS = [];
+    var CITY_SOLIDS = window.CITY_SOLIDS;
+    (function buildCities(){
+      var CITIES = [
+        { id:"bosque",   cx:1920, cy:2200, suf:"bosque",   plaza:0xd8c49a, path:0xcbb489,
+          npc:[["Mercader", 0xf2c14e], ["Herrero", 0xb87333], ["Almacenero", 0x7dd3fc], ["Guardia", 0x9fb4c8]] },
+        { id:"desierto", cx:5760, cy:2020, suf:"desierto", plaza:0xe8d3a8, path:0xdcc08d,
+          npc:[["Mercader", 0x2e7d74], ["Herrero", 0xc96f3b], ["Almacenero", 0xe9b949], ["Guardia", 0xf3e5c3]] },
+        { id:"montana",  cx:9600, cy:2020, suf:"montana",  plaza:0xb9c4d4, path:0xa7b4c6,
+          npc:[["Mercader", 0xc9a7eb], ["Herrero", 0xff8a3c], ["Almacenero", 0xa7f3c9], ["Guardia", 0xdde4ee]] }
+      ];
+      CITIES.forEach(function(C){
+        var cx = C.cx, cy = C.cy;
+        /* caminos que conectan plaza y edificios */
+        var pg = sc.add.graphics();
+        pg.lineStyle(46, C.path, 0.55);
+        [[-290,-140],[290,-140],[-290,170],[290,170],[0,-300],[0,300]].forEach(function(o){
+          var a = isoPt(cx, cy), b = isoPt(cx + o[0], cy + o[1]);
+          pg.lineBetween(a.x, a.y, b.x, b.y);
+        });
+        pg.setDepth(cx + cy - 460); regW(C.id, pg);
+        /* plaza central pavimentada con baldosas */
+        var plaza = isoPt(cx, cy), pl = sc.add.graphics();
+        pl.fillStyle(C.plaza, 0.85); pl.lineStyle(3, 0xe9b949, 0.8);
+        pl.beginPath();
+        [[0,-170],[340,0],[0,170],[-340,0]].forEach(function(pt, i){
+          if(i === 0) pl.moveTo(plaza.x + pt[0], plaza.y + pt[1]);
+          else pl.lineTo(plaza.x + pt[0], plaza.y + pt[1]);
+        });
+        pl.closePath(); pl.fillPath(); pl.strokePath();
+        pl.lineStyle(1.5, 0x000000, 0.18);
+        for(var gi = -3; gi <= 3; gi++){
+          pl.lineBetween(plaza.x + gi * 85 - 170, plaza.y + 85 - Math.abs(gi) * 0, plaza.x + gi * 85 + 170, plaza.y - 85);
+          pl.lineBetween(plaza.x + gi * 85 - 170, plaza.y - 85, plaza.x + gi * 85 + 170, plaza.y + 85);
+        }
+        pl.setDepth(cx + cy - 440); regW(C.id, pl);
+        /* fuente central */
+        var fg = sc.add.graphics();
+        fg.fillStyle(0x8a93a8, 1); fg.fillEllipse(plaza.x, plaza.y, 120, 52);
+        fg.fillStyle(0x7dd3fc, 0.9); fg.fillEllipse(plaza.x, plaza.y - 4, 100, 40);
+        fg.fillStyle(0x8a93a8, 1); fg.fillRect(plaza.x - 7, plaza.y - 52, 14, 48);
+        fg.fillStyle(0xbfe9ff, 0.9); fg.fillCircle(plaza.x, plaza.y - 58, 10);
+        fg.setDepth(cx + cy + 2); regW(C.id, fg);
+        /* edificios de servicios y casas */
+        var builds = [
+          ["tienda-" + C.suf,   cx - 290, cy - 150, 330],
+          ["herreria-" + C.suf, cx + 290, cy - 150, 330],
+          ["almacen-" + C.suf,  cx - 290, cy + 180, 330],
+          ["casa-" + C.suf,     cx + 300, cy + 180, 290],
+          ["casa-" + C.suf,     cx - 30,  cy - 320, 300],
+          ["casa-" + C.suf,     cx + 430, cy + 10,  260],
+          ["casa-" + C.suf,     cx - 430, cy + 10,  260]
+        ];
+        builds.forEach(function(b){
+          CITY_SOLIDS.push({ x1:b[1] - 105, x2:b[1] + 105, y1:b[2] - 55, y2:b[2] + 45 });
+          var q = isoPt(b[1], b[2]);
+          regW(C.id, sc.add.image(q.x, q.y + 26, "sombra").setDisplaySize(b[3] * 0.95, b[3] * 0.34).setDepth(b[1] + b[2] - 1));
+          regW(C.id, sc.add.image(q.x, q.y + 30, b[0]).setOrigin(0.5, 1)
+            .setDisplaySize(b[3], b[3] * 320 / 340).setDepth(b[1] + b[2]));
+        });
+        /* NPCs del lugar junto a cada servicio y la plaza */
+        var npcPos = [[cx - 215, cy - 60], [cx + 215, cy - 60], [cx - 215, cy + 250], [cx + 90, cy + 120]];
+        C.npc.forEach(function(n, i){
+          var q = isoPt(npcPos[i][0], npcPos[i][1]);
+          regW(C.id, sc.add.image(q.x, q.y + 3, "sombra").setDisplaySize(56, 28).setDepth(npcPos[i][0] + npcPos[i][1] - 1));
+          regW(C.id, sc.add.image(q.x, q.y + 3, "elian").setOrigin(0.5, 1)
+            .setDisplaySize(64, 92).setTint(n[1]).setDepth(npcPos[i][0] + npcPos[i][1]));
+          regW(C.id, sc.add.text(q.x, q.y - 74, n[0],
+            { fontFamily:"system-ui, sans-serif", fontSize:"12.5px", fontStyle:"bold",
+              color:"#ffe9a8", stroke:"#000000", strokeThickness:4 })
+            .setOrigin(0.5, 1).setDepth(npcPos[i][0] + npcPos[i][1] + 900));
+        });
+      });
+      /* Portal como estructura visible: arco de piedra con luz dorada */
+      PORTALS.forEach(function(po){
+        var q = isoPt(po.x, po.y), wid = worldOf(po.x).id;
+        var ag = sc.add.graphics();
+        ag.fillStyle(0x6d7686, 1);
+        ag.fillRect(q.x - 74, q.y - 168, 30, 168);
+        ag.fillRect(q.x + 44, q.y - 168, 30, 168);
+        ag.fillStyle(0x8a93a8, 1);
+        ag.fillRect(q.x - 74, q.y - 168, 10, 168);
+        ag.fillRect(q.x + 44, q.y - 168, 10, 168);
+        ag.fillStyle(0x7d8798, 1); ag.fillRect(q.x - 88, q.y - 196, 176, 34);
+        ag.fillStyle(0xe9b949, 1); ag.fillCircle(q.x, q.y - 179, 13);
+        ag.fillStyle(0xffe9a8, 0.30); ag.fillEllipse(q.x, q.y - 84, 92, 168);
+        ag.lineStyle(3, 0xffd94d, 0.85); ag.strokeEllipse(q.x, q.y - 84, 92, 168);
+        ag.setDepth(po.x + po.y - 6);
+        regW(wid, ag);
+      });
     })();
     /* Elian y el letrero de Raíz Clara */
     var ep = isoPt(ELAN.x, ELAN.y);
@@ -5174,7 +5538,8 @@ var BootScene = {
          });
        });
      });
-    [["fp-idle", 13, 12, -1], ["fp-walk", 13, 12, -1], ["fp-slash", 15, 24, 0]].forEach(function(cfg){
+    [["fp-idle", 13, 12, -1], ["fp-walk", 13, 12, -1], ["fp-slash", 15, 24, 0],
+     ["fp-hands-idle", 13, 12, -1], ["fp-hands-walk", 13, 12, -1], ["fp-hands-slash", 15, 24, 0]].forEach(function(cfg){
       if(!sc.textures.exists(cfg[0]) || sc.anims.exists(cfg[0])) return;
       sc.anims.create({ key: cfg[0],
         frames: sc.anims.generateFrameNumbers(cfg[0], { start:0, end:cfg[1] - 1 }),
@@ -5227,6 +5592,13 @@ var BootScene = {
       ? sc.add.sprite(512, 768, "fp-idle").setOrigin(0.5, 1).setScrollFactor(0)
           .setDepth(85000).setDisplaySize(730, 730).setVisible(false)
       : null;
+    /* Mitades izquierda/derecha de la capa FP para llevar los brazos
+       abajo a los lados en pantallas anchas, y el arma equipada real
+       sobre la mano (mazo/martillo/etc.), sin espadas fantasma. */
+    sc.fpL = sc.fpImg ? sc.add.sprite(0, 0, "fp-idle").setOrigin(0.5, 1).setScrollFactor(0).setDepth(85000).setVisible(false) : null;
+    sc.fpR = sc.fpImg ? sc.add.sprite(0, 0, "fp-idle").setOrigin(0.5, 1).setScrollFactor(0).setDepth(85000).setVisible(false) : null;
+    sc.fpWpnR = sc.add.image(0, 0, "wpn-mazo-s").setOrigin(0.5, 0.72).setScrollFactor(0).setDepth(85010).setVisible(false);
+    sc.fpWpnL = sc.add.image(0, 0, "wpn-dagas-s").setOrigin(0.5, 0.72).setScrollFactor(0).setDepth(85010).setVisible(false);
     sc.trails = [];
     sc.trailT = 0;
     /* Nombre flotante sobre el Titán (esencial en la réplica) y cuenta
@@ -5450,7 +5822,19 @@ function syncVisuals(sc, now, dt){
   }
   var prefix = (mounted && !S.dead) ? (swordsOn ? "esp-" : "tit-")
              : wepOn ? "wep-" : swordsOn ? "esp-" : "tit-";
+  if(S.heroClass === "arcano" || S.heroClass === "cazador"){
+    prefix = S.heroClass === "arcano" ? "arc-" : "caz-";
+    if(animKey === "attack") animKey = "punch";
+  }
   var fullKey = prefix + animKey + "-" + dir8;
+  if((prefix === "arc-" || prefix === "caz-") && !sc.anims.exists(fullKey)){
+    if(sc.textures.exists(fullKey)){
+      sc.anims.create({ key: fullKey,
+        frames: sc.anims.generateFrameNumbers(fullKey, { start:0, end:(SHEET_ANIMS[animKey] || 6) - 1 }),
+        frameRate: SHEET_FPS[animKey] || 8,
+        repeat: (animKey === "idle" || animKey === "walk" || animKey === "ride") ? -1 : 0 });
+    } else if(window.__faRepairTex) window.__faRepairTex(fullKey);
+  }
   if(fullKey !== sc.curAnim){
     var playKey = null;
     if(sc.anims.exists(fullKey)) playKey = fullKey;
@@ -5460,8 +5844,11 @@ function syncVisuals(sc, now, dt){
       if(sc.anims.exists(fb)) playKey = fb;
     }
     if(playKey){
-      sc.curAnim = fullKey;
-      sc.player.play(playKey);
+      /* Si se uso respaldo (hoja de clase aun bajando), no marcar la
+         clave pedida como puesta: al llegar la textura se reintenta. */
+      sc.curAnim = playKey;
+      if(!sc.player.anims.currentAnim || sc.player.anims.currentAnim.key !== playKey)
+        sc.player.play(playKey);
     } else if(!sc.curAnim && sc.anims.exists("tit-idle-s")){
       sc.curAnim = "tit-idle-s";
       sc.player.play("tit-idle-s");
@@ -5651,7 +6038,7 @@ function syncVisuals(sc, now, dt){
   }
   /* --- Nombre flotante sobre el Titán y cuenta atrás del fantasma --- */
   if(sc.nameText){
-    if(S.level !== sc.nameLvl){ sc.nameLvl = S.level; sc.nameText.setText("Titán · Nv. " + S.level); }
+    if(S.level !== sc.nameLvl || S.heroClass !== sc.nameCls){ sc.nameLvl = S.level; sc.nameCls = S.heroClass; sc.nameText.setText(heroClassDef().name + " · Nv. " + S.level); }
     sc.nameText.setVisible(!S.dead);
     sc.nameText.setPosition(pp.x, pp.y - 192 - riderLift - jumpOff);
   }
@@ -5665,7 +6052,7 @@ function syncVisuals(sc, now, dt){
   /* --- Armas con diseño real en su capa, ancladas a la mano --- */
   syncWeaponLayer(sc, now, dt, pp, depth, dir8, riderLift + flyLift, jumpOff);
   syncArmorLayer(sc, now, pp, depth, dir8, riderLift + flyLift, jumpOff, mounted);
-  if(camV === 0 && !S.dead && !mounted && sc.fpImg){
+  if(camV === 0 && !S.dead && !mounted && sc.fpImg && (!S.heroClass || S.heroClass === "titan")){
     /* v31 primera persona real: brazos y espadas del caso C como capa
        de pantalla; el cuerpo, su sombra, el nombre y el arma de la
        capa 2D se ocultan (nada de cara ni torso). */
@@ -5680,14 +6067,105 @@ function syncVisuals(sc, now, dt){
     if(sc.wpnImgs) sc.wpnImgs.forEach(function(w){ w.setVisible(false); });
     if(sc.wpnGlows) sc.wpnGlows.forEach(function(w){ w.setVisible(false); });
     var fpKey = S.punchAnimT > 0 ? "fp-slash" : (S.moving ? "fp-walk" : "fp-idle");
-    if(!sc.fpImg.anims.currentAnim || sc.fpImg.anims.currentAnim.key !== fpKey)
-      sc.fpImg.play(fpKey);
-    var _cam = sc.cameras.main, _fpH = 900 / _cam.zoom;
-    sc.fpImg.setDisplaySize(_fpH, _fpH);
-    sc.fpImg.setPosition(_cam.width / 2, _cam.height / 2 + (_cam.height / 2 + 30) / _cam.zoom);
-    sc.fpImg.setVisible(true);
+    /* Escala por pantalla real (Franklin 20:39, 2340x1080): el tamano
+       se calcula desde el alto visible de la camara, no fijo en 900.
+       Brazos abajo a los lados, manos y mangos visibles, centro libre.
+       Y refleja el arma equipada: espadas = capa completa; mazo u otra
+       arma = manos (recorte inferior, sin espadas) + el arma real en la
+       mano; a punos = solo manos. */
+    var _cam = sc.cameras.main, _z = _cam.zoom || 1;
+    var _eq1 = S.equipment && S.equipment.espada1, _eq2 = S.equipment && S.equipment.espada2;
+    var _wkey = (_eq1 && _eq1.wkey) ? _eq1.wkey : ((_eq2 && _eq2.wkey) ? _eq2.wkey : null);
+    var _swords = !!((_eq1 && !_eq1.wkey) || (_eq2 && !_eq2.wkey));
+    var _handsOnly = !_swords;
+    function _obj(sx, sy){
+      return [_cam.width / 2 + (sx - _cam.width / 2) / _z,
+              _cam.height / 2 + (sy - _cam.height / 2) / _z];
+    }
+    var _dispH = _cam.height * 0.78;
+    var _dispW = _dispH;                        /* marco cuadrado */
+    var _botY = _cam.height * 0.75; /* medido en captura 2340x1080 */
+    if(_handsOnly){
+      var _hKey = "fp-hands-" + fpKey.slice(3);
+      if(sc.textures.exists(_hKey)){
+        if(!sc.fpImg.anims.currentAnim || sc.fpImg.anims.currentAnim.key !== _hKey)
+          sc.fpImg.play(_hKey);
+        sc.fpImg.setCrop();
+        sc.fpImg.setDisplaySize(_dispW / _z, _dispH / _z);
+        var _ph = _obj(_cam.width / 2, _botY);
+        sc.fpImg.setPosition(_ph[0], _ph[1]);
+        sc.fpImg.setVisible(true);
+      } else sc.fpImg.setVisible(false);
+      if(sc.fpL) sc.fpL.setVisible(false);
+      if(sc.fpR) sc.fpR.setVisible(false);
+      var _showW2 = !!_wkey && sc.textures.exists("wpn-" + _wkey + "-s");
+      if(_showW2){
+        var _wSize2 = _cam.height * (_wkey === "dagas" ? 0.30 : 0.38);
+        sc.fpWpnR.setTexture("wpn-" + _wkey + "-s");
+        sc.fpWpnR.setDisplaySize(_wSize2 / _z, _wSize2 / _z);
+        sc.fpWpnR.setAngle(18);
+        var _pr2 = _obj(_cam.width * 0.60, _cam.height * 0.50);
+        sc.fpWpnR.setPosition(_pr2[0], _pr2[1]);
+        sc.fpWpnR.setVisible(true);
+        if(_wkey === "dagas"){
+          sc.fpWpnL.setTexture("wpn-dagas-s");
+          sc.fpWpnL.setDisplaySize(_wSize2 / _z, _wSize2 / _z);
+          sc.fpWpnL.setAngle(-18); sc.fpWpnL.setFlipX(true);
+          var _pl2 = _obj(_cam.width * 0.40, _cam.height * 0.50);
+          sc.fpWpnL.setPosition(_pl2[0], _pl2[1]);
+          sc.fpWpnL.setVisible(true);
+        } else sc.fpWpnL.setVisible(false);
+      } else { sc.fpWpnR.setVisible(false); sc.fpWpnL.setVisible(false); }
+    } else if(fpKey === "fp-slash" && _swords){
+      if(!sc.fpImg.anims.currentAnim || sc.fpImg.anims.currentAnim.key !== fpKey)
+        sc.fpImg.play(fpKey);
+      sc.fpImg.setCrop();
+      sc.fpImg.setDisplaySize(_dispW / _z, _dispH / _z);
+      var _pc = _obj(_cam.width / 2, _botY);
+      sc.fpImg.setPosition(_pc[0], _pc[1]);
+      sc.fpImg.setVisible(true);
+      if(sc.fpL) sc.fpL.setVisible(false);
+      if(sc.fpR) sc.fpR.setVisible(false);
+      sc.fpWpnR.setVisible(false); sc.fpWpnL.setVisible(false);
+    } else {
+      sc.fpImg.setVisible(false);
+      var _cropY = _handsOnly ? 270 : 0, _cropH = 512 - _cropY;
+      var _sideH = _dispH * (_cropH / 512);
+      [[sc.fpL, 0, _cam.width * (_handsOnly ? 0.20 : 0.22)], [sc.fpR, 256, _cam.width * (_handsOnly ? 0.80 : 0.78)]].forEach(function(cfg){
+        var spr = cfg[0]; if(!spr) return;
+        if(!spr.anims.currentAnim || spr.anims.currentAnim.key !== fpKey) spr.play(fpKey);
+        spr.setCrop(cfg[1], _cropY, 256, _cropH);
+        spr.setDisplaySize((_dispW / 2) / _z, _sideH / _z);
+        var p = _obj(cfg[2], _botY);
+        spr.setPosition(p[0], p[1]);
+        spr.setVisible(true);
+      });
+      /* arma equipada real en la mano derecha (dagas en las dos) */
+      var _showW = !!_wkey && sc.textures.exists("wpn-" + _wkey + "-s");
+      if(_showW){
+        var _wSize = _cam.height * (_wkey === "dagas" ? 0.32 : 0.42);
+        sc.fpWpnR.setTexture("wpn-" + _wkey + "-s");
+        sc.fpWpnR.setDisplaySize(_wSize / _z, _wSize / _z);
+        sc.fpWpnR.setAngle(18);
+        var _pr = _obj(_cam.width * 0.76, _cam.height * 0.55);
+        sc.fpWpnR.setPosition(_pr[0], _pr[1]);
+        sc.fpWpnR.setVisible(true);
+        if(_wkey === "dagas"){
+          sc.fpWpnL.setTexture("wpn-dagas-s");
+          sc.fpWpnL.setDisplaySize(_wSize / _z, _wSize / _z);
+          sc.fpWpnL.setAngle(-18); sc.fpWpnL.setFlipX(true);
+          var _pl = _obj(_cam.width * 0.24, _cam.height * 0.55);
+          sc.fpWpnL.setPosition(_pl[0], _pl[1]);
+          sc.fpWpnL.setVisible(true);
+        } else sc.fpWpnL.setVisible(false);
+      } else { sc.fpWpnR.setVisible(false); sc.fpWpnL.setVisible(false); }
+    }
   } else {
     if(sc.fpImg) sc.fpImg.setVisible(false);
+    if(sc.fpL) sc.fpL.setVisible(false);
+    if(sc.fpR) sc.fpR.setVisible(false);
+    if(sc.fpWpnR) sc.fpWpnR.setVisible(false);
+    if(sc.fpWpnL) sc.fpWpnL.setVisible(false);
     if(!S.dead) sc.player.setVisible(true);
   }
 
@@ -5879,7 +6357,7 @@ function syncVisuals(sc, now, dt){
       var pul2 = REDUCED ? 0 : Math.sin(now / 320) * 5;
       var locked = !!po.lock && !portalLockOpen(po);
       if(po._labelObj){
-        var want = locked ? po.label + (po.lock === "golem-anciano" ? " · BLOQUEADO: Gólem Anciano Nv.40" : " · BLOQUEADO: Ent Anciano Nv.20") : po.label;
+        var want = po.label;
         if(po._labelObj.text !== want) po._labelObj.setText(want);
         po._labelObj.setColor(locked ? "#ff8a70" : "#ffe9a8");
       }
@@ -6159,7 +6637,7 @@ function itemClass(it){
 }
 function classBlocked(it){
   var c = itemClass(it);
-  return c && c !== "Titán" ? c : null;
+  return c && c !== heroClassDef().name ? c : null;
 }
 function classBadgeHTML(it){
   var c = itemClass(it);
@@ -6201,16 +6679,14 @@ function syncArmorLayer(sc, now, pp, depth, dir8, lift, jumpOff, mounted){
   ["casco","pechero","guantes","pantalones","botas"].forEach(function(slot){
     var sk = armorPieceSet(S && S.equipment ? S.equipment[slot] : null);
     if(!sk) return;
-    var tag = sk;
+    var tag = sk + "-" + dir;
     if(sc._pzPreload[tag]) return;
     sc._pzPreload[tag] = 1;
-    /* Todas las direcciones de las animaciones clave: al girar o atacar
-       la armadura nunca desaparece esperando que baje el atlas. */
+    /* Solo la direccion actual (memoria de telefono): al girar se pide
+       la nueva y la pieza vuelve en cuanto baja su atlas. */
     ["idle","walk","esp_idle","esp_walk","esp_attack"].forEach(function(an){
-      SHEET_DIRS.forEach(function(dd){
-        var k = "pz-" + sk + "-" + an + "-" + dd;
-        if(!sc.textures.exists(k) && window.__faRepairTex) window.__faRepairTex(k);
-      });
+      var k = "pz-" + sk + "-" + an + "-" + dir;
+      if(!sc.textures.exists(k) && window.__faRepairTex) window.__faRepairTex(k);
     });
   });
   var order = ["pantalones", "botas", "pechero", "guantes", "casco"];
@@ -6627,6 +7103,13 @@ function orderAttackNearest(){
   if(best){ S.target = best; S.tx = null; log("Orden de ataque: el Titán va hasta " + best.name + " y lo pelea golpe a golpe.", "sys"); }
 }
 $("btn-attack").addEventListener("click", orderAttackNearest);
+$("btn-skill").addEventListener("click", useClassSkill);
+window.__faEquipFromChest = equipFromChest;
+window.__faSetHeroClass = setHeroClass;
+document.querySelectorAll("[data-hero-class]").forEach(function(b){
+  b.addEventListener("click", function(){ setHeroClass(b.getAttribute("data-hero-class")); });
+});
+setInterval(function(){ if(S && started) updateSkillButton(); }, 300);
   var qp=$("quest-panel"); if(qp) qp.addEventListener("click",function(){ qp.classList.toggle("min"); });
 function usePotion(){
   if(!started || paused || S.dead) return;
