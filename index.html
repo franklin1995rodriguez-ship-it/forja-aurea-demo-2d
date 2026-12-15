@@ -470,12 +470,12 @@ document.addEventListener("DOMContentLoaded", function(){
      alto y en 30vw/70vw, puntas al 49%, centro despejado. */
   #fp-layer{ position:absolute; inset:0; z-index:4; pointer-events:none; overflow:hidden; display:none; }
   #fp-layer.on{ display:block; }
-  .fp-arm{ position:absolute; bottom:-16vh; height:92vh; background-repeat:no-repeat; }
-  #fp-arm-l{ left:calc(30vw - 25.16vh); width:37.73vh; }
-  #fp-arm-r{ left:calc(70vw - 29.11vh); width:54.27vh; }
-  .fp-wpn{ position:absolute; width:80vh; height:80vh; object-fit:contain; transform-origin:50% 68.4%; }
-  #fp-wpn-r{ left:calc(70vw - 43vh); bottom:-3.2vh; }
-  #fp-wpn-l{ left:calc(30vw - 40vh); bottom:-3.2vh; }
+  .fp-arm{ position:absolute; bottom:-18vh; height:120vh; background-repeat:no-repeat; }
+  #fp-arm-l{ left:calc(32vw - 32.82vh); width:49.21vh; transform-origin:66.7% 58.7%; transform:rotate(8deg); }
+  #fp-arm-r{ left:calc(65vw - 37.97vh); width:70.78vh; transform-origin:53.6% 58.7%; transform:rotate(-7deg); }
+  .fp-wpn{ position:absolute; width:95vh; height:95vh; object-fit:contain; transform-origin:50% 68.4%; }
+  #fp-wpn-r{ left:calc(65vw - 50.5vh); bottom:2vh; }
+  #fp-wpn-l{ left:calc(32vw - 47.5vh); bottom:2vh; }
   #btn-skill:disabled{ opacity:.45; }
   .skills-label{
     flex:1 1 100%; text-align:right; font-size:10px; font-weight:800; letter-spacing:1.2px;
@@ -6262,14 +6262,14 @@ function syncVisuals(sc, now, dt){
       _layer.classList.add("on");
       var _bob = S.moving ? Math.sin(now / 170) * 0.7 : Math.sin(now / 620) * 0.35;
       _layer.style.transform = "translateY(" + _bob.toFixed(2) + "vh)";
-      [["fp-arm-l", 0], ["fp-arm-r", 37.73]].forEach(function(cfg){
+      [["fp-arm-l", 0], ["fp-arm-r", 49.21]].forEach(function(cfg){
         var el = document.getElementById(cfg[0]); if(!el) return;
         var key = _sheet + "|" + _frame;
         if(el.dataset.fpKey !== key){
           el.dataset.fpKey = key;
           el.style.backgroundImage = "url(" + _sheet + ")";
-          el.style.backgroundSize = (_frames * 92) + "vh 92vh";
-          el.style.backgroundPosition = "-" + (_frame * 92 + cfg[1]).toFixed(2) + "vh 0";
+          el.style.backgroundSize = (_frames * 120) + "vh 120vh";
+          el.style.backgroundPosition = "-" + (_frame * 120 + cfg[1]).toFixed(2) + "vh 0";
         }
       });
       var _swing = _state === "slash" ? Math.sin(Math.PI * _pw) : 0;
@@ -6280,8 +6280,8 @@ function syncVisuals(sc, now, dt){
           var _src = "assets/weapons/" + _wkey + "_s.png";
           if(_wr.dataset.src !== _src){ _wr.dataset.src = _src; _wr.src = _src; }
           _wr.style.display = "block";
-          _wr.style.transform = "translate(" + (-13 * _swing).toFixed(2) + "vh," +
-            (-9 * _swing).toFixed(2) + "vh) rotate(" + (14 - 62 * _swing).toFixed(1) + "deg)";
+          _wr.style.transform = "translate(" + (-16 * _swing).toFixed(2) + "vh," +
+            (-11 * _swing).toFixed(2) + "vh) rotate(" + (16 - 62 * _swing).toFixed(1) + "deg)";
         } else _wr.style.display = "none";
       }
       if(_wl){
