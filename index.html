@@ -1452,7 +1452,7 @@ document.addEventListener("DOMContentLoaded", function(){
         <div class="doll" aria-label="Casillas del equipo puesto">
           <div class="doll-photo" id="doll-photo" role="img" aria-label="Titán: arrastra a los lados para girarlo">
             <span class="doll-hint">Arrastra para girarlo</span>
-            <img id="doll-img" src="assets/characters/titan/titan_idle_s.png" alt="">
+            <img id="doll-img" src="assets/characters/titan/titan_idle_s.webp" alt="">
             <img class="doll-armor" data-armor="pantalones" alt="">
             <img class="doll-armor" data-armor="botas" alt="">
             <img class="doll-armor" data-armor="pechero" alt="">
@@ -2412,15 +2412,15 @@ function itemIconHTML(it, slotKey){
     return '<span class="item-icon"><img class="wicon" src="assets/equipment/' + it.img + (it.slot === "alas" ? "_s" : "") + '.png" alt="' + it.name + '"></span>';
   }
   if(it && it.wkey){
-    return '<span class="item-icon"><img class="wicon" src="assets/weapons/' + it.wkey + '_s.png" alt="' + it.name + '"></span>';
+    return '<span class="item-icon"><img class="wicon" src="assets/weapons/' + it.wkey + '_s.webp" alt="' + it.name + '"></span>';
   }
   var typeKey = (slotKey === "anillo1" || slotKey === "anillo2") ? "anillo" : (slotKey === "espada1" || slotKey === "espada2") ? "espada" : slotKey;
   /* Ilustración de la ranura como en la 3D: alas, montura y piezas de
      armadura con su imagen real; espada y joyas con su ilustración a
      color (nada de iconos viejos grises). */
   var ghost = it ? "" : " ghost";
-  if(typeKey === "alas") return '<span class="item-icon' + ghost + '"><img class="wicon" src="assets/equipment/alas-demonicas_s.png" alt=""></span>';
-  if(typeKey === "montura") return '<span class="item-icon' + ghost + '"><img class="wicon" src="assets/mounts/corcel_e.png" alt=""></span>';
+  if(typeKey === "alas") return '<span class="item-icon' + ghost + '"><img class="wicon" src="assets/equipment/alas-demonicas_s.webp" alt=""></span>';
+  if(typeKey === "montura") return '<span class="item-icon' + ghost + '"><img class="wicon" src="assets/mounts/corcel_e.webp" alt=""></span>';
   var partDef = ARMOR_PARTS.filter(function(pp){ return pp.slot === typeKey; })[0];
   if(partDef && it) return '<span class="item-icon"><img class="wicon piece" src="assets/equipment/piezas/' + genericMaterial(it) + '-' + typeKey + '.png" alt="' + it.name + '"></span>';
   if(partDef) return '<span class="item-icon' + ghost + '"><img class="wicon piece" src="assets/equipment/piezas/titan-' + typeKey + '.png" alt=""></span>';
@@ -2557,7 +2557,7 @@ function renderEquip(){
         var mid = S.mounted && MOUNTS[S.mounted] ? S.mounted : null;
         btn.className = "slot montura-slot" + (mid ? "" : " empty");
         btn.setAttribute("aria-label", "Montura" + (mid ? (": " + MOUNTS[mid].name + " montada. Toca para cambiarla") : ": a pie. Toca para elegir montura"));
-        btn.innerHTML = (mid ? '<img src="assets/mounts/' + mid + '_e.png" alt="">' : itemIconHTML(null, "montura")) +
+        btn.innerHTML = (mid ? '<img src="assets/mounts/' + mid + '_e.webp" alt="">' : itemIconHTML(null, "montura")) +
           '<span class="slot-label">' + (mid ? MOUNTS[mid].name : "Montura") + '</span>';
         return;
       }
@@ -2719,7 +2719,7 @@ function renderMounts(){
     b.className = "mount-item" + (selMount === id ? " selected" : "") + (S.mounted === id ? " mounted" : "");
     b.setAttribute("data-mount", id);
     b.setAttribute("aria-label", m.name + (S.mounted === id ? ", montada ahora. Toca para elegirla" : ", toca para elegirla"));
-    b.innerHTML = '<img src="assets/mounts/' + id + '_e.png" alt="' + m.name + '"><span class="mname2">' + m.name + ' · Nivel ' + mountLevel(id) + '</span><span class="mstate">' + (S.mounted === id ? "Montada" : "A pie") + (mountFxName(id) ? " · " + mountFxName(id) : "") + '</span>';
+    b.innerHTML = '<img src="assets/mounts/' + id + '_e.webp" alt="' + m.name + '"><span class="mname2">' + m.name + ' · Nivel ' + mountLevel(id) + '</span><span class="mstate">' + (S.mounted === id ? "Montada" : "A pie") + (mountFxName(id) ? " · " + mountFxName(id) : "") + '</span>';
     grid.appendChild(b);
   });
   var bar = $("mount-bar");
@@ -4999,7 +4999,7 @@ var BootScene = {
     for(var ai = 0; ai < anims.length; ai++){
       for(var di = 0; di < SHEET_DIRS.length; di++){
         var key = "tit-" + anims[ai] + "-" + SHEET_DIRS[di];
-        var url = "assets/characters/titan/titan_" + anims[ai] + "_" + SHEET_DIRS[di] + ".png";
+        var url = "assets/characters/titan/titan_" + anims[ai] + "_" + SHEET_DIRS[di] + ".webp";
         reg(key, "sheet", url);
         this.load.spritesheet(key, url, { frameWidth:192, frameHeight:192 });
       }
@@ -5008,7 +5008,7 @@ var BootScene = {
     for(var ei = 0; ei < eanims.length; ei++){
       for(var edi = 0; edi < SHEET_DIRS.length; edi++){
         var ekey = "esp-" + eanims[ei] + "-" + SHEET_DIRS[edi];
-        var eurl = "assets/characters/titan-espada/titan_espada_" + eanims[ei] + "_" + SHEET_DIRS[edi] + ".png";
+        var eurl = "assets/characters/titan-espada/titan_espada_" + eanims[ei] + "_" + SHEET_DIRS[edi] + ".webp";
         reg(ekey, "sheet", eurl);
         this.load.spritesheet(ekey, eurl, { frameWidth:192, frameHeight:192 });
       }
@@ -5017,7 +5017,7 @@ var BootScene = {
     for(var wi2 = 0; wi2 < wanims.length; wi2++){
       for(var wdi = 0; wdi < SHEET_DIRS.length; wdi++){
         var wkey2 = "wep-" + wanims[wi2] + "-" + SHEET_DIRS[wdi];
-        var wurl = "assets/characters/titan-arma/titan_arma_" + wanims[wi2] + "_" + SHEET_DIRS[wdi] + ".png";
+        var wurl = "assets/characters/titan-arma/titan_arma_" + wanims[wi2] + "_" + SHEET_DIRS[wdi] + ".webp";
         reg(wkey2, "sheet", wurl);
         this.load.spritesheet(wkey2, wurl, { frameWidth:192, frameHeight:192 });
       }
@@ -5057,7 +5057,7 @@ var BootScene = {
         });
       });
     });
-    [["slime", "assets/monsters/slime.png"], ["duende", "assets/monsters/duende.png"], ["lobo", "assets/monsters/lobo.png"], ["ent", "assets/monsters/ent.png"]
+    [["slime", "assets/monsters/slime.webp"], ["duende", "assets/monsters/duende.webp"], ["lobo", "assets/monsters/lobo.webp"], ["ent", "assets/monsters/ent.webp"]
     ].forEach(function(pair){
       reg(pair[0], "image", pair[1]);
       sc.load.image(pair[0], pair[1]);
@@ -5066,7 +5066,7 @@ var BootScene = {
     ["ent-anciano","escorpion-fuego","esqueleto",
      "serpiente-arena","golem-lava","golem-anciano","murcielago","caballero-caido",
      "demonio","dragon-pequeno","dragon-montana"].forEach(function(k){
-      var mu2 = "assets/monsters/" + k + ".png";
+      var mu2 = "assets/monsters/" + k + ".webp";
       reg(k, "image", mu2);
       sc.load.image(k, mu2);
     });
@@ -5074,7 +5074,7 @@ var BootScene = {
     ["rey-slime","rey-duende","lobo-alfa","ent-anciano","rey-escorpion",
      "rey-esqueleto","serpiente-gigante","golem-anciano","murcielago-rey",
      "comandante","demonio-mayor","dragon-montana"].forEach(function(k){
-      var ju = "assets/monsters/jefes/" + k + ".png";
+      var ju = "assets/monsters/jefes/" + k + ".webp";
       reg("jefe-" + k, "image", ju);
       sc.load.image("jefe-" + k, ju);
     });
@@ -5082,7 +5082,7 @@ var BootScene = {
     WING_DEFS.forEach(function(wd){
       SHEET_DIRS.forEach(function(d){
         var wk2 = "wing-" + wd.key + "-" + d;
-        var wu2 = "assets/equipment/" + wd.key + "_" + d + ".png";
+        var wu2 = "assets/equipment/" + wd.key + "_" + d + ".webp";
         reg(wk2, "image", wu2);
         sc.load.image(wk2, wu2);
       });
@@ -5090,10 +5090,10 @@ var BootScene = {
     /* Armadura puesta v21: se genera desde el propio sprite, sin recortes */
     /* Entorno realista procedural (sin créditos): suelos y sprites */
     [["suelo-cesped","assets/terrain/cesped.jpg"],["suelo-arena","assets/terrain/arena.jpg"],
-     ["suelo-roca","assets/terrain/roca-nieve.jpg"],["arbol-real","assets/terrain/arbol.png"],
-     ["pino-real","assets/terrain/pino.png"],["cactus-real","assets/terrain/cactus.png"],
-     ["roca-real","assets/terrain/roca.png"],["mata-real","assets/terrain/mata.png"],
-     ["duna-real","assets/terrain/duna.png"],
+     ["suelo-roca","assets/terrain/roca-nieve.jpg"],["arbol-real","assets/terrain/arbol.webp"],
+     ["pino-real","assets/terrain/pino.webp"],["cactus-real","assets/terrain/cactus.webp"],
+     ["roca-real","assets/terrain/roca.webp"],["mata-real","assets/terrain/mata.webp"],
+     ["duna-real","assets/terrain/duna.webp"],
      ["fondo-bosque","assets/terrain/fondo-bosque.webp"],
      ["fondo-desierto","assets/terrain/fondo-desierto.webp"],
      ["fondo-montana","assets/terrain/fondo-montana.webp"]].forEach(function(pair){
@@ -5104,7 +5104,7 @@ var BootScene = {
     MOUNT_ORDER.forEach(function(mid){
       SHEET_DIRS.forEach(function(d){
         var mk = "mnt-" + mid + "-" + d;
-        var mu = "assets/mounts/" + mid + "_" + d + ".png";
+        var mu = "assets/mounts/" + mid + "_" + d + ".webp";
         reg(mk, "image", mu);
         sc.load.image(mk, mu);
         /* Ciclo de pasos al trote (8 fotogramas): se pide al montar */
@@ -5116,7 +5116,7 @@ var BootScene = {
     WEAPON_DEFS.forEach(function(wd){
       SHEET_DIRS.forEach(function(d){
         var wk = "wpn-" + wd.key + "-" + d;
-        var wu = "assets/weapons/" + wd.key + "_" + d + ".png";
+        var wu = "assets/weapons/" + wd.key + "_" + d + ".webp";
         reg(wk, "image", wu);
         sc.load.image(wk, wu);
       });
@@ -6286,7 +6286,7 @@ function syncVisuals(sc, now, dt){
       var _wl = document.getElementById("fp-wpn-l");
       if(_wr){
         if(_wkey && !(_swords && (_cls === "titan" || _cls === "titana"))){
-          var _src = "assets/weapons/" + _wkey + "_s.png";
+          var _src = "assets/weapons/" + _wkey + "_s.webp";
           if(_wr.dataset.src !== _src){ _wr.dataset.src = _src; _wr.src = _src; }
           _wr.style.display = "block";
           var _bow = ["espinas-de-fuego","rayo-verde-colosal","alas-de-escarcha","hueso-venenoso","doble-curva-dorada","enredadera-morada"].indexOf(_wkey) >= 0;
@@ -6299,9 +6299,9 @@ function syncVisuals(sc, now, dt){
       }
       if(_wl){
         if(_wkey === "dagas"){
-          if(_wl.dataset.src !== "assets/weapons/dagas_s.png"){
-            _wl.dataset.src = "assets/weapons/dagas_s.png";
-            _wl.src = "assets/weapons/dagas_s.png";
+          if(_wl.dataset.src !== "assets/weapons/dagas_s.webp"){
+            _wl.dataset.src = "assets/weapons/dagas_s.webp";
+            _wl.src = "assets/weapons/dagas_s.webp";
           }
           _wl.style.display = "block";
           _wl.style.transform = "scaleX(-1) rotate(" + (14 - 30 * _swing).toFixed(1) + "deg)";
@@ -7491,7 +7491,7 @@ $("btn-mount-toggle").addEventListener("click", toggleMount);
   var shownDi = -1;
   function bodyUrl(d){
     var hc = (window.__faState && S && S.heroClass) || "titan";
-    return hc === "titan" ? "assets/characters/titan/titan_idle_" + d + ".png"
+    return hc === "titan" ? "assets/characters/titan/titan_idle_" + d + ".webp"
       : "assets/characters/" + hc + "/" + hc + "_idle_" + d + ".webp";
   }
   function urlsFor(d){
