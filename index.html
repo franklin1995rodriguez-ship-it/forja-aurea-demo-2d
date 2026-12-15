@@ -1631,11 +1631,14 @@ var SPAWNS = [
   ["golem", 6850, 750], ["golem", 7050, 1500], ["golem", 6750, 2100],
   ["escorpion", 5120, 1180], ["escorpion", 4580, 1580], ["esqueleto", 5520, 780],
   ["serpiente", 6370, 930], ["serpiente", 6620, 1680], ["golem", 6970, 830],
-  /* Montaña Oscura (x 7680-11520) */
+  /* Montaña Oscura (x 7680-11520): de oeste a este, cada vez más fuerte.
+     Ninguno dentro del Refugio del Faro (9180-10020 / 1720-2320). */
   ["murcielago", 8250, 800], ["murcielago", 8550, 1500], ["murcielago", 8100, 2050], ["murcielago", 8850, 1100],
   ["caballero", 9250, 700], ["caballero", 9500, 1450], ["caballero", 9100, 2000], ["caballero", 9800, 1050],
-  ["demonio", 10100, 850], ["demonio", 10350, 1600], ["demonio", 10000, 2150],
-  ["dragon", 10700, 750], ["dragon", 10900, 1500], ["dragon", 10600, 2100]
+  ["demonio", 10100, 850], ["demonio", 10350, 1600], ["demonio", 10150, 2250],
+  ["dragon", 10700, 750], ["dragon", 10900, 1500], ["dragon", 10600, 2100],
+  ["murcielago", 8370, 900], ["murcielago", 8670, 1620], ["caballero", 9370, 820],
+  ["caballero", 9620, 1570], ["demonio", 10220, 970], ["dragon", 10820, 870]
 ];
 /* Jefes finales de cada mundo, en su guarida (el Rey Slime sale por misión) */
 var BOSS_SPAWNS = [
@@ -1647,7 +1650,7 @@ var BOSS_SPAWNS = [
   ["serpiente-gigante", 6450, 420],
   ["golem-anciano", 7350, 1280],
   ["murcielago-rey", 8450, 420],
-  ["comandante", 9450, 2200],
+  ["comandante", 8800, 2300],
   ["demonio-mayor", 10250, 420],
   ["dragon-montana", 11150, 1280]
 ];
@@ -1673,9 +1676,15 @@ var wasInRaizClara = false;
    Raiz Clara: sin monstruos, sin persecucion, sin dano, descanso. */
 var OASIS_ZAHRA = { x1:5340, y1:1720, x2:6180, y2:2320 };
 function inOasis(x, y){ return x >= OASIS_ZAHRA.x1 && x <= OASIS_ZAHRA.x2 && y >= OASIS_ZAHRA.y1 && y <= OASIS_ZAHRA.y2; }
+/* Refugio del Faro: ciudad segura de la Montana Oscura (v37), alrededor
+   del punto de llegada del portal (9600,2020). Mismas reglas que las
+   demas: sin monstruos, sin persecucion, sin dano, descanso. */
+var REFUGIO_FARO = { x1:9180, y1:1720, x2:10020, y2:2320 };
+function inRefugio(x, y){ return x >= REFUGIO_FARO.x1 && x <= REFUGIO_FARO.x2 && y >= REFUGIO_FARO.y1 && y <= REFUGIO_FARO.y2; }
 var SAFE_CITIES = [
   { id:"bosque", name:"Raíz Clara", rect:RAIZ_CLARA },
-  { id:"desierto", name:"Oasis de Zahra", rect:OASIS_ZAHRA }
+  { id:"desierto", name:"Oasis de Zahra", rect:OASIS_ZAHRA },
+  { id:"montana", name:"Refugio del Faro", rect:REFUGIO_FARO }
 ];
 function cityAt(x, y){
   for(var i = 0; i < SAFE_CITIES.length; i++){
@@ -1686,7 +1695,7 @@ function cityAt(x, y){
 }
 function inSafeCity(x, y){ return !!cityAt(x, y); }
 var wasInSafeCity = null;
-window.__faSafe = function(){ return { zone: RAIZ_CLARA, oasis: OASIS_ZAHRA,
+window.__faSafe = function(){ return { zone: RAIZ_CLARA, oasis: OASIS_ZAHRA, refugio: REFUGIO_FARO,
   inside: !!(typeof S !== "undefined" && S && inSafeCity(S.x, S.y)),
   city: (typeof S !== "undefined" && S && cityAt(S.x, S.y)) ? cityAt(S.x, S.y).name : null }; };
 /* Spot inicial formal del Bosque Verde (lista maestra fase 8): zona
@@ -1700,7 +1709,17 @@ function inSpot001(x, y){ return x >= SPOT_BV_001.x1 && x <= SPOT_BV_001.x2 && y
    grupo al atacar a uno, reaparicion controlada y regreso a su casa.
    Nunca entran al Oasis de Zahra. */
 var SPOT_DF_001 = { id:"DF_SPOT_001", x1:3900, y1:110, x2:7620, y2:2470, minLevel:20, maxLevel:39, respawn:25, aggro:300, leash:560 };
-function spotDefOf(m){ return !m || !m.spotId ? null : (m.spotId === SPOT_DF_001.id ? SPOT_DF_001 : SPOT_BV_001); }
+/* Spot formal de la Montana Oscura (v37): todos los monstruos normales
+   de la montana, Nv.40-59 dispersos de oeste a este y en grupo, aggro
+   de grupo al atacar a uno, reaparicion controlada y regreso a su casa.
+   Nunca entran al Refugio del Faro. */
+var SPOT_MO_001 = { id:"MO_SPOT_001", x1:7740, y1:110, x2:11460, y2:2470, minLevel:40, maxLevel:59, respawn:25, aggro:300, leash:560 };
+function spotDefOf(m){
+  if(!m || !m.spotId) return null;
+  if(m.spotId === SPOT_DF_001.id) return SPOT_DF_001;
+  if(m.spotId === SPOT_MO_001.id) return SPOT_MO_001;
+  return SPOT_BV_001;
+}
 /* Arena del Rey Slime: su guarida delimitada al norte del bosque. */
 var LAIR_ARENA = { x1:1560, y1:170, x2:2280, y2:700 };
 function inLairArena(x, y){ return x >= LAIR_ARENA.x1 && x <= LAIR_ARENA.x2 && y >= LAIR_ARENA.y1 && y <= LAIR_ARENA.y2; }
@@ -1714,7 +1733,11 @@ var BOSS_ARENAS = {
   "rey-escorpion": { x1:4200, y1:140, x2:5100, y2:900 },
   "rey-esqueleto": { x1:4550, y1:1780, x2:5300, y2:2420 },
   "serpiente-gigante": { x1:6000, y1:140, x2:6900, y2:900 },
-  "golem-anciano": { x1:6880, y1:820, x2:7620, y2:1780 }
+  "golem-anciano": { x1:6880, y1:820, x2:7620, y2:1780 },
+  "murcielago-rey": { x1:7980, y1:140, x2:8920, y2:900 },
+  "comandante": { x1:8420, y1:1990, x2:9180, y2:2560 },
+  "demonio-mayor": { x1:9780, y1:140, x2:10720, y2:900 },
+  "dragon-montana": { x1:10680, y1:820, x2:11460, y2:1780 }
 };
 function bossArenaOf(m){ return m ? (BOSS_ARENAS[m.bossKey] || BOSS_ARENAS[m.guardOf] || null) : null; }
 function inRect(x, y, r){ return x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2; }
@@ -1744,7 +1767,14 @@ window.__faDesert = function(){ return { oasis: OASIS_ZAHRA, spot: SPOT_DF_001,
   portalMontana: portalMontanaUnlocked(),
   members: (typeof monsters !== "undefined" && monsters) ? monsters.filter(function(m){ return m.spotId === SPOT_DF_001.id; }).map(function(m){
     return { name:m.name, level:m.level, alive:m.alive, state:m.state, x:Math.round(m.x), y:Math.round(m.y) }; }) : [] }; };
+window.__faMountain = function(){ return { refugio: REFUGIO_FARO, spot: SPOT_MO_001,
+  insideRefugio: !!(typeof S !== "undefined" && S && inRefugio(S.x, S.y)),
+  worldCompleted: !!(typeof S !== "undefined" && S && S.worldCompleted),
+  members: (typeof monsters !== "undefined" && monsters) ? monsters.filter(function(m){ return m.spotId === SPOT_MO_001.id; }).map(function(m){
+    return { name:m.name, level:m.level, alive:m.alive, state:m.state, x:Math.round(m.x), y:Math.round(m.y) }; }) : [] }; };
 window.__faBosses = function(){ return { arenas: BOSS_ARENAS, rootZones: rootZones.length,
+  worldCompleted: !!(typeof S !== "undefined" && S && S.worldCompleted),
+  markT: (typeof S !== "undefined" && S && S.markT) || 0,
   portalDesierto: portalDesiertoUnlocked(), portalMontana: portalMontanaUnlocked(),
   bosses: (typeof monsters !== "undefined" && monsters) ? monsters.filter(function(m){ return m.boss || m.guard; }).map(function(m){
     return { key:m.bossKey || ("guardia:" + m.guardOf), name:m.name, alive:m.alive, hp:Math.ceil(m.hp),
@@ -1755,18 +1785,24 @@ var DIALOG_QUEST = "«¡Aventurero, necesitamos tu ayuda!<br>Los Slimes están a
 var DIALOG_DONE  = "«¡Lo has conseguido, valiente aventurero!<br>El pueblo está a salvo gracias a ti.<br>Tu nombre será recordado.<br>¡Acepta esta recompensa!»";
 
 /* ================= Utilidades ================= */
-function xpNext(){ return 120 + (S.level - 1) * 70 + S.level * S.level * 4; } /* v28: ritmo razonable, Nv.5 pide 500 */
+/* Curva XP 1-60 (v37): hasta el 20 la de siempre (Nv.5 pide 500,
+   Nv.20 pide 3050); del 21 al 60 crece suave (+120 por nivel) para que
+   cazar en Desierto y Montana rinda niveles sin muro. */
+function xpNext(){
+  if(S.level <= 20) return 120 + (S.level - 1) * 70 + S.level * S.level * 4;
+  return 3050 + (S.level - 20) * 120;
+}
 /* ================= La Reforja =================
-   En esta prueba el mundo es Bosque Verde (niveles 1-20): la Reforja se
-   desbloquea en el nivel 20 exacto (en el juego completo será el 60).
+   Con los tres mundos completos (v37) el tope es el nivel 60 y la
+   Reforja se desbloquea en el nivel 60 exacto.
    El bono va APARTE de los puntos del personaje: +3% de ataque y +3% de
    defensa por reforja, con tope acumulado de +60% (las primeras 20). */
-var MAX_LEVEL = 20;
-var REFORGE_LEVEL = 20;
+var MAX_LEVEL = 60;
+var REFORGE_LEVEL = 60;
 var REFORGE_BONUS_PER = 3;
 var REFORGE_BONUS_CAP = 60;
-function baseHpForLevel(l){ return 50 + 12 * l; } /* Nv.1: 62 · Nv.5: 110 · Nv.20: 290 */
-function baseMpForLevel(l){ return 30 + 6 * l; }  /* Nv.1: 36 · Nv.5: 60 · Nv.20: 150 */
+function baseHpForLevel(l){ return 50 + 12 * l; } /* Nv.1: 62 · Nv.5: 110 · Nv.20: 290 · Nv.60: 770 */
+function baseMpForLevel(l){ return 30 + 6 * l; }  /* Nv.1: 36 · Nv.5: 60 · Nv.20: 150 · Nv.60: 390 */
 function ensureReforgeFields(){
   if(!S) return;
   if(typeof S.reforjas !== "number" || !(S.reforjas >= 0)) S.reforjas = 0;
@@ -1866,7 +1902,7 @@ function makeItem(slotKey, tierBase){
   var rar = r > 0.97 ? RARITIES[4] : r > 0.89 ? RARITIES[3] : r > 0.74 ? RARITIES[2] : r > 0.5 ? RARITIES[1] : RARITIES[0];
   var rarIdx = RARITIES.indexOf(rar);
   var nameIdx = clamp(irnd(0, 2) + Math.floor(tierBase / 2) + (rarIdx >= 2 ? 1 : 0), 0, 4);
-  var req = clamp(S.level + irnd(-2, 2) + tierBase + (rarIdx >= 3 ? 2 : 0), 1, 40);
+  var req = clamp(S.level + irnd(-2, 2) + tierBase + (rarIdx >= 3 ? 2 : 0), 1, 60);
   var atk = 0, def = 0, hp = 0;
   if(slotKey === "arco"){ atk = Math.round((4 + tierBase * 2 + nameIdx * 1.5) * rar.mult); }
   else if(slotKey === "flechas"){ atk = Math.round((2 + tierBase + nameIdx) * rar.mult); }
@@ -2729,7 +2765,7 @@ function makeMonster(typeKey, x, y, boss){
     alive:true, respawnT:0, state:"idle", wanderT:rnd(0,2), wx:x, wy:y,
     hitT:0, flash:0, phase:Math.random()*6.28, target:null, face:1, warn:false,
     spotId:null, level:null, mini:false, splitStage:0,
-    mechT:2, mechState:null, telegraph:0, guard:false, guardOf:null, dashX:0, dashY:0, hitDone:false, strafeDir:1, burrow:false
+    mechT:2, mechState:null, telegraph:0, guard:false, guardOf:null, dashX:0, dashY:0, hitDone:false, strafeDir:1, burrow:false, airH:0, auxT:3
   };
 }
 function init(){
@@ -2775,6 +2811,22 @@ function init(){
       m.spotId = SPOT_DF_001.id;
       m.level = _dfLevels[m.type][Math.min(i2, _dfLevels[m.type].length - 1)];
       m.name = m.name.split(" · ")[0] + " · Nv. " + m.level;
+    }
+  });
+  /* MO_SPOT_001: monstruos normales de la Montana, nivel por especie de
+     oeste a este (murcielago 40-44, caballero 45-49, demonio 50-54,
+     dragon 55-59), dispersos y en grupo. XP y oro acordes al nivel. */
+  var _moLevels = { murcielago:[40,41,42,43,44,44], caballero:[45,46,47,48,49,49],
+                    demonio:[50,51,53,54], dragon:[55,56,58,59] };
+  var _moIdx = {};
+  monsters.forEach(function(m){
+    if(!m.boss && _moLevels[m.type] && m.hx >= 7680){
+      var i3 = _moIdx[m.type] || 0; _moIdx[m.type] = i3 + 1;
+      m.spotId = SPOT_MO_001.id;
+      m.level = _moLevels[m.type][Math.min(i3, _moLevels[m.type].length - 1)];
+      m.name = m.name.split(" · ")[0] + " · Nv. " + m.level;
+      m.xp = 260 + m.level * 14;
+      m.goldMin = m.level * 9; m.goldMax = m.level * 13;
     }
   });
   arrows = []; floaters = []; rings = []; drops = []; beams = []; corpses = [];
@@ -2932,7 +2984,11 @@ function renderHUD(){
       ? (S.worldId === "desierto"
           ? "Oasis de Zahra es seguro. Derrota al Gólem Anciano (Nv. 40), al este, para abrir el portal a la Montaña Oscura."
           : "Portal al Desierto de Fuego abierto: entra al anillo dorado del este del bosque.")
-      : "Portal a la Montaña Oscura abierto: entra al anillo dorado del este del Desierto.";
+      : S.worldCompleted
+        ? "¡Mundo completado! El Dragón de la Montaña cayó. Sigue cazando, entra a la Arena y reforja al nivel 60."
+        : S.worldId === "montana"
+          ? "Refugio del Faro es seguro. Derrota al Dragón de la Montaña (Nv. 60), al este, jefe final del mundo."
+          : "Portal a la Montaña Oscura abierto: entra al anillo dorado del este del Desierto.";
   $("btn-potion").disabled = S.potions <= 0 || S.hp >= S.maxHp;
   var boss = monsters ? monsters.find(function(m){ return m.boss && m.alive && (S.target === m || (m.state === "chase" && dist(S, m) < 520)); }) : null;
   if(boss){
@@ -2946,7 +3002,11 @@ function renderHUD(){
         : boss.bossKey === "rey-escorpion" ? (boss.telegraph > 0 ? " · ¡COLA VENENOSA!" : " · VENENO EN EL SUELO")
         : boss.bossKey === "rey-esqueleto" ? " · ESCOLTA ÓSEA " + monsters.filter(function(o){ return o.guard && o.alive && o.guardOf === "rey-esqueleto"; }).length
         : boss.bossKey === "serpiente-gigante" ? (boss.mechState === "burrow" ? " · BAJO LA ARENA" : boss.mechState === "telegraph" ? " · ¡EMBOSCADA!" : boss.mechState === "lunge" ? " · ¡CONSTRICTA!" : " · ACECHA")
-        : boss.bossKey === "golem-anciano" ? (boss.telegraph > 0 ? " · ¡GOLPE SÍSMICO!" : " · CUIDA EL SUELO") : "");
+        : boss.bossKey === "golem-anciano" ? (boss.telegraph > 0 ? " · ¡GOLPE SÍSMICO!" : " · CUIDA EL SUELO")
+        : boss.bossKey === "murcielago-rey" ? (boss.mechState === "dive" ? " · ¡PICADA!" : boss.mechState === "telegraph" ? " · ¡VA A PICAR!" : " · ENJAMBRE " + monsters.filter(function(o){ return o.guard && o.alive && o.guardOf === "murcielago-rey"; }).length)
+        : boss.bossKey === "comandante" ? (S.markT > 0 ? " · ¡MARCADO!" : " · ESPECTROS " + monsters.filter(function(o){ return o.guard && o.alive && o.guardOf === "comandante"; }).length)
+        : boss.bossKey === "demonio-mayor" ? (boss.telegraph > 0 ? " · ¡LLAMAS!" : " · CUIDA EL SUELO")
+        : boss.bossKey === "dragon-montana" ? (boss.mechState === "breathTele" ? " · ¡ALIENTO!" : boss.mechState === "fly" ? " · VOLANDO" : boss.mechState === "landTele" ? " · ¡VA A ATERRIZAR!" : " · JEFE FINAL") : "");
     $("boss-hp").style.width = (100 * boss.hp / boss.maxHp) + "%";
     $("boss-hp-t").textContent = Math.ceil(boss.hp) + " / " + boss.maxHp;
   } else $("bossbar").classList.add("hidden");
@@ -3031,7 +3091,7 @@ function gainXp(n){
     rings.push({ id:++fxSeq, x:S.x, y:S.y + 4, t:0, life:0.55, rgb:"255,243,196", hex:0xfff3c4, maxR:95 });
     beams.push({ id:++fxSeq, x:S.x, y:S.y, t:0, life:1.15 });
     if(window.__faSparks) window.__faSparks(S.x, S.y - 40, [0xffd94d, 0xfff3c4, 0xe9b949, 0xffffff], 20, 260, -120, 180);
-    if(S.level >= MAX_LEVEL) log("¡Nivel máximo de esta demo (" + MAX_LEVEL + ")! Ya puedes hacer La Reforja desde Personaje.", "gold");
+    if(S.level >= MAX_LEVEL) log("¡Nivel " + MAX_LEVEL + ", el máximo! Ya puedes hacer La Reforja desde Personaje.", "gold");
   }
   if(S.level >= MAX_LEVEL) S.xp = 0;
 }
@@ -3125,10 +3185,12 @@ function guardsAlive(m){ return monsters.filter(function(o){ return o.guard && o
 function summonGuards(m){
   var arena = BOSS_ARENAS[m.bossKey];
   var bone = m.bossKey === "rey-esqueleto";
+  var swarm = m.bossKey === "murcielago-rey";
+  var ghost = m.bossKey === "comandante";
   var n = Math.min(2 - guardsAlive(m), 2);
   for(var i = 0; i < n; i++){
     var ang = (i / Math.max(1, n)) * Math.PI * 2 + 0.7;
-    var g = makeMonster(bone ? "esqueleto" : "duende",
+    var g = makeMonster(bone ? "esqueleto" : swarm ? "murcielago" : ghost ? "caballero" : "duende",
       clamp(m.x + Math.cos(ang) * 110, arena.x1 + 40, arena.x2 - 40),
       clamp(m.y + Math.sin(ang) * 80, arena.y1 + 40, arena.y2 - 40), false);
     g.guard = true; g.guardOf = m.bossKey;
@@ -3136,6 +3198,14 @@ function summonGuards(m){
       g.level = 30; g.name = "Esqueleto alzado · Nv. 30";
       g.maxHp = g.hp = 260; g.atk = 24; g.xp = 180;
       g.goldMin = 120; g.goldMax = 190; g.h = 128; g.speed = 122;
+    } else if(swarm){
+      g.level = 45; g.name = "Murciélago del enjambre · Nv. 45";
+      g.maxHp = g.hp = 300; g.atk = 30; g.xp = 420;
+      g.goldMin = 260; g.goldMax = 380; g.h = 104; g.speed = 205; g.airH = 46;
+    } else if(ghost){
+      g.level = 50; g.name = "Soldado espectral · Nv. 50";
+      g.maxHp = g.hp = 420; g.atk = 36; g.xp = 560;
+      g.goldMin = 340; g.goldMax = 490; g.h = 132; g.speed = 132;
     } else {
       g.level = 10; g.name = "Guardia del Rey · Nv. 10";
       g.maxHp = g.hp = 110; g.atk = 12; g.xp = 60;
@@ -3145,9 +3215,11 @@ function summonGuards(m){
     monsters.push(g);
   }
   if(n > 0){
-    floatText(m.x, m.y - m.h - 34, bone ? "¡SE ALZAN!" : "¡GUARDIAS!", "#ffd94d", true);
+    floatText(m.x, m.y - m.h - 34, bone ? "¡SE ALZAN!" : swarm ? "¡ENJAMBRE!" : ghost ? "¡ESPECTROS!" : "¡GUARDIAS!", "#ffd94d", true);
     rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.6, hex:0xffd94d, maxR:130 });
     log(bone ? "¡El Rey Esqueleto levanta a los caídos! Mientras su escolta ósea pelea, él guarda distancia."
+        : swarm ? "¡El Murciélago Rey llama a su enjambre! Derrota a los pequeños mientras él vuela en círculo."
+        : ghost ? "¡El Comandante Sin Alma convoca soldados espectrales! Mientras ellos pelean, él guarda distancia."
              : "¡El Rey Duende convoca a su guardia! Mientras su escolta pelea, él guarda distancia.", "bad");
   }
 }
@@ -3170,7 +3242,17 @@ function bossChase(m, dt, dP){
     return true;
   }
   if(m.guard) return false;
-  if(m.bossKey === "rey-duende" || m.bossKey === "rey-esqueleto"){
+  if(m.bossKey === "rey-duende" || m.bossKey === "rey-esqueleto" || m.bossKey === "comandante"){
+    if(m.bossKey === "comandante"){
+      /* Marca objetivo: unos segundos recibes mas dano de todo. */
+      m.auxT -= dt;
+      if(m.auxT <= 0 && dP < 640){
+        m.auxT = 7; S.markT = 4;
+        floatText(S.x, S.y - 206, "¡MARCADO!", "#ff5a46", true);
+        rings.push({ id:++fxSeq, x:S.x, y:S.y + 4, t:0, life:0.7, hex:0xff5a46, maxR:84 });
+        log("¡El Comandante Sin Alma te ha marcado! Recibes más daño mientras dure la marca.", "bad");
+      } else if(m.auxT <= 0) m.auxT = 1;
+    }
     m.mechT -= dt;
     if(m.telegraph > 0){
       m.telegraph -= dt; m.warn = true; m.flash = 0.05;
@@ -3181,7 +3263,7 @@ function bossChase(m, dt, dP){
     if(m.mechT <= 0){
       if(g < 2){
         m.telegraph = 0.8; m.warn = true;
-        floatText(m.x, m.y - m.h - 34, m.bossKey === "rey-esqueleto" ? "¡LEVANTA A LOS CAÍDOS!" : "¡CONVOCA GUARDIAS!", "#ff8a70", true);
+        floatText(m.x, m.y - m.h - 34, m.bossKey === "rey-esqueleto" ? "¡LEVANTA A LOS CAÍDOS!" : m.bossKey === "comandante" ? "¡CONVOCA ESPECTROS!" : "¡CONVOCA GUARDIAS!", "#ff8a70", true);
         rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.8, hex:0xff5a46, maxR:110 });
         return true;
       }
@@ -3366,6 +3448,172 @@ function bossChase(m, dt, dP){
     if(m.mechT <= 0) m.mechT = 1;
     return false; /* avance lento y pesado entre sismos */
   }
+  if(m.bossKey === "murcielago-rey"){
+    if(!m.mechState){ m.mechState = "circle"; m.mechT = 2.2; m.auxT = 1.2; }
+    m.mechT -= dt;
+    var a4 = Math.atan2(S.y - m.y, S.x - m.x);
+    m.face = Math.cos(a4) >= 0 ? 1 : -1;
+    if(m.mechState === "circle"){
+      /* Vuela en circulo a media distancia y llama a su enjambre. */
+      m.airH += (72 - m.airH) * Math.min(1, dt * 4);
+      var radial4 = dP > 285 ? 1 : (dP < 215 ? -0.7 : 0);
+      var spd4 = dP > 560 ? 300 : 215;
+      m.x += (Math.cos(a4) * radial4 - Math.sin(a4) * m.strafeDir * 0.9) * spd4 * dt;
+      m.y += (Math.sin(a4) * radial4 + Math.cos(a4) * m.strafeDir * 0.9) * spd4 * dt;
+      m.auxT -= dt;
+      if(m.auxT <= 0){ m.auxT = 9; if(guardsAlive(m) < 2) summonGuards(m); }
+      if(m.mechT <= 0 && dP < 600){
+        m.mechState = "telegraph"; m.mechT = 0.7; m.warn = true;
+        floatText(m.x, m.y - m.h - 60, "¡VA A PICAR!", "#ff8a70", true);
+        rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.7, hex:0xff5a46, maxR:104 });
+        log("¡El Murciélago Rey se prepara para picar! Muévete para esquivar la picada.", "bad");
+      } else if(m.mechT <= 0) m.mechT = 0.6;
+      return true;
+    }
+    if(m.mechState === "telegraph"){
+      m.warn = true; m.flash = 0.05;
+      m.airH += (118 - m.airH) * Math.min(1, dt * 5);
+      if(m.mechT <= 0){
+        m.mechState = "dive"; m.mechT = 0.5; m.hitDone = false;
+        m.dashX = Math.cos(a4); m.dashY = Math.sin(a4);
+        floatText(m.x, m.y - m.h - 60, "¡PICADA!", "#ffd94d", true);
+        shakeReq = 1;
+      }
+      return true;
+    }
+    if(m.mechState === "dive"){
+      /* Vuelo rasante: baja casi al suelo y cruza sobre el jugador. */
+      m.airH += (8 - m.airH) * Math.min(1, dt * 9);
+      m.x += m.dashX * 730 * dt; m.y += m.dashY * 730 * dt;
+      m.face = m.dashX >= 0 ? 1 : -1;
+      if(!m.hitDone && dP < 84){
+        m.hitDone = true;
+        hurtPlayer(Math.round(m.atk * 1.4));
+        S.x += m.dashX * 80; S.y += m.dashY * 80;
+        shakeReq = 1;
+        floatText(S.x, S.y - 190, "¡PICADA!", "#ff8a70", true);
+      }
+      if(m.mechT <= 0){ m.mechState = "recover"; m.mechT = 1.1; }
+      return true;
+    }
+    m.airH += (72 - m.airH) * Math.min(1, dt * 4);
+    if(dP > 230){ m.x += Math.cos(a4) * 150 * dt; m.y += Math.sin(a4) * 150 * dt; }
+    if(m.mechT <= 0){ m.mechState = "circle"; m.mechT = rnd(1.8, 2.8); if(Math.random() < 0.6) m.strafeDir *= -1; }
+    return true;
+  }
+  if(m.bossKey === "demonio-mayor"){
+    m.mechT -= dt; m.auxT -= dt;
+    if(m.telegraph > 0){
+      m.telegraph -= dt; m.warn = true; m.flash = 0.05;
+      return true; /* garras alzadas: quieto mientras caen las llamas */
+    }
+    if(m.auxT <= 0 && dP < 720){
+      /* Teletransporte corto: aparece a tu lado, dentro de su arena. */
+      m.auxT = 5.5;
+      var ar5 = bossArenaOf(m), ang5 = Math.random() * Math.PI * 2;
+      rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.6, hex:0xb46aff, maxR:96 });
+      m.x = clamp(S.x + Math.cos(ang5) * 155, ar5.x1 + 50, ar5.x2 - 50);
+      m.y = clamp(S.y + Math.sin(ang5) * 115, ar5.y1 + 50, ar5.y2 - 50);
+      m.face = S.x >= m.x ? 1 : -1;
+      floatText(m.x, m.y - m.h - 34, "¡SE TELETRANSPORTA!", "#d8a8ff", true);
+      rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.6, hex:0xb46aff, maxR:96 });
+      if(window.__faSparks) window.__faSparks(m.x, m.y - 60, [0xb46aff, 0xff8a46, 0x5a2d8a], 16, 150, 30, 260);
+      log("¡El Demonio Mayor se teletransporta a tu lado!", "bad");
+      return true;
+    }
+    if(m.mechT <= 0 && dP < 640){
+      m.telegraph = 0.9; m.warn = true; m.mechT = 6.5;
+      spawnDangerZones(m, "llamas", [[0, 0], [150, 55], [-150, 55]], 94, 0.9, 4.5, 13, "¡LLAMAS!", "#ff9a5a");
+      floatText(m.x, m.y - m.h - 34, "¡LLAMAS DEL ABISMO!", "#ff9a5a", true);
+      rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.9, hex:0xff6a2a, maxR:140 });
+      log("¡El Demonio Mayor abre el suelo en llamas! Sal de los círculos: el fuego queda ardiendo.", "bad");
+      return true;
+    }
+    if(m.mechT <= 0) m.mechT = 1;
+    if(m.auxT <= 0) m.auxT = 1;
+    return false; /* garras cuerpo a cuerpo entre llamas y saltos */
+  }
+  if(m.bossKey === "dragon-montana"){
+    if(!m.mechState){ m.mechState = "ground"; m.mechT = 2.4; }
+    m.mechT -= dt;
+    var a6 = Math.atan2(S.y - m.y, S.x - m.x);
+    m.face = Math.cos(a6) >= 0 ? 1 : -1;
+    if(m.mechState === "ground"){
+      m.airH += (0 - m.airH) * Math.min(1, dt * 5);
+      if(dP > 150){ m.x += Math.cos(a6) * 132 * dt; m.y += Math.sin(a6) * 132 * dt; }
+      else { m.hitT -= dt; if(m.hitT <= 0){ m.hitT = 1.15; hurtPlayer(Math.max(1, irnd(m.atk - 2, m.atk + 3))); } }
+      if(m.mechT <= 0 && dP < 660){
+        m.mechState = "breathTele"; m.mechT = 1.0; m.warn = true;
+        m.dashX = Math.cos(a6); m.dashY = Math.sin(a6); /* direccion fijada: se esquiva de lado */
+        floatText(m.x, m.y - m.h - 40, "¡ALIENTO DE FUEGO!", "#ff8a70", true);
+        rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:1.0, hex:0xff5a46, maxR:150 });
+        log("¡El Dragón de la Montaña inhala! Sal de frente a él: el aliento sale en cono.", "bad");
+      } else if(m.mechT <= 0) m.mechT = 0.7;
+      return true;
+    }
+    if(m.mechState === "breathTele"){
+      m.warn = true; m.flash = 0.05;
+      if(m.mechT <= 0){
+        var ar6 = bossArenaOf(m);
+        var dot6 = dP > 1 ? ((S.x - m.x) * m.dashX + (S.y - m.y) * m.dashY) / dP : 1;
+        if(dP < 370 && dot6 > 0.55){
+          hurtPlayer(Math.round(m.atk * 1.6));
+          floatText(S.x, S.y - 200, "¡ALIENTO!", "#ff8a70", true);
+        }
+        [150, 250, 350].forEach(function(dd){
+          rootZones.push({ x:clamp(m.x + m.dashX * dd, ar6.x1 + 60, ar6.x2 - 60),
+                           y:clamp(m.y + m.dashY * dd, ar6.y1 + 60, ar6.y2 - 60),
+                           r:92, warn:0.1, active:0, tick:0, kind:"llamas", life:3.5, dmg:12,
+                           label:"¡LLAMAS!", color:"#ff9a5a" });
+        });
+        if(window.__faSparks) window.__faSparks(m.x + m.dashX * 190, m.y + m.dashY * 130 - 60,
+          [0xff6a2a, 0xffb36a, 0xff3b2a], 26, 240, 40, 320);
+        shakeReq = 1;
+        m.mechState = "fly"; m.mechT = 2.6;
+        floatText(m.x, m.y - m.h - 40, "¡DESPEGA!", "#ffd94d", true);
+        log("¡El Dragón escupe fuego y despega! Vuela en círculo sobre su arena.", "bad");
+      }
+      return true;
+    }
+    if(m.mechState === "fly"){
+      m.airH += (132 - m.airH) * Math.min(1, dt * 3.2);
+      var radial6 = dP > 320 ? 1 : (dP < 240 ? -0.7 : 0);
+      m.x += (Math.cos(a6) * radial6 - Math.sin(a6) * m.strafeDir * 0.9) * 255 * dt;
+      m.y += (Math.sin(a6) * radial6 + Math.cos(a6) * m.strafeDir * 0.9) * 255 * dt;
+      if(m.mechT <= 0){
+        m.mechState = "landTele"; m.mechT = 0.85; m.warn = true;
+        m.dashX = S.x; m.dashY = S.y; /* punto de aterrizaje fijado */
+        floatText(S.x, S.y - 206, "¡VA A ATERRIZAR!", "#ff8a70", true);
+        rings.push({ id:++fxSeq, x:S.x, y:S.y + 4, t:0, life:0.85, hex:0xff5a46, maxR:150 });
+        log("¡El Dragón va a aterrizar sobre ti! Sal del círculo: la onda golpea alrededor.", "bad");
+      }
+      return true;
+    }
+    if(m.mechState === "landTele"){
+      m.warn = true; m.flash = 0.05;
+      m.x += (m.dashX - m.x) * Math.min(1, dt * 3.4);
+      m.y += (m.dashY - m.y) * Math.min(1, dt * 3.4);
+      if(m.mechT <= 0){
+        m.x = m.dashX; m.y = m.dashY; m.airH = 0;
+        var dLand = dist(S, m);
+        if(dLand < 175){
+          hurtPlayer(Math.round(m.atk * 1.3));
+          var aL = Math.atan2(S.y - m.y, S.x - m.x) || 0;
+          S.x += Math.cos(aL) * 85; S.y += Math.sin(aL) * 85;
+          floatText(S.x, S.y - 196, "¡ONDA!", "#ff8a70", true);
+        }
+        rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.8, hex:0xffb36a, maxR:190 });
+        if(window.__faSparks) window.__faSparks(m.x, m.y - 30, [0xffb36a, 0xd8d8e8, 0x8a8aa8], 22, 220, 30, 300);
+        shakeReq = 1;
+        m.mechState = "recover"; m.mechT = 1.2;
+      }
+      return true;
+    }
+    m.airH += (0 - m.airH) * Math.min(1, dt * 5);
+    if(dP > 170){ m.x += Math.cos(a6) * 105 * dt; m.y += Math.sin(a6) * 105 * dt; }
+    if(m.mechT <= 0){ m.mechState = "ground"; m.mechT = rnd(2.2, 3.2); if(Math.random() < 0.6) m.strafeDir *= -1; }
+    return true;
+  }
   return false;
 }
 function updateRootZones(dt){
@@ -3422,6 +3670,12 @@ function killMonster(m){
     S.bossDead = true; S.quest = 3;
     banner("¡REY SLIME DERROTADO!<small>Regresa con el Anciano Elian</small>");
     log("¡Derrotaste al Rey Slime! Regresa a Raíz Clara y habla con el Anciano Elian.", "gold");
+  } else if(m.bossKey === "dragon-montana" && !S.worldCompleted){
+    S.worldCompleted = true;
+    gainGold(5000); gainXp(5000); S.potions += 5;
+    banner("¡MUNDO COMPLETADO!<small>El Dragón de la Montaña ha caído · +5000 de oro · +5000 EXP · +5 pociones</small>");
+    log("¡Derrotaste al Dragón de la Montaña, jefe final del mundo! Recompensa: +5000 de oro, +5000 EXP y +5 pociones. La partida sigue: caza, Arena y La Reforja al nivel 60 te esperan.", "gold");
+    if(window.__faSaveSoon) window.__faSaveSoon();
   } else if(m.bossKey === "golem-anciano" && !S.portalMontana){
     S.portalMontana = true;
     banner("¡GÓLEM ANCIANO DERROTADO!<small>Portal a la Montaña Oscura desbloqueado</small>");
@@ -3439,7 +3693,10 @@ function killMonster(m){
   if(m.boss){
     var _fled = 0;
     monsters.forEach(function(o){ if(o.guard && o.alive && o.guardOf === m.bossKey){ o.alive = false; o.respawnT = 9999; _fled++; } });
-    if(_fled) log(m.bossKey === "rey-esqueleto" ? "La escolta ósea se desmorona al caer su rey." : "La guardia del Rey Duende huye al caer su rey.", "gold");
+    if(_fled) log(m.bossKey === "rey-esqueleto" ? "La escolta ósea se desmorona al caer su rey."
+      : m.bossKey === "murcielago-rey" ? "El enjambre se dispersa al caer su rey."
+      : m.bossKey === "comandante" ? "Los soldados espectrales se desvanecen al caer su comandante."
+      : "La guardia del Rey Duende huye al caer su rey.", "gold");
   }
   if(S.quest === 1 && m.type === "slime" && !m.boss && !m.mini){
     S.kills++;
@@ -3456,6 +3713,7 @@ function hurtPlayer(dmg){
   /* La defensa efectiva incluye el bono de Reforja (+3% por vuelta, tope +60%). */
   var effDef = equipTotals().def * (1 + reforgeBonusPct() / 100);
   dmg = Math.max(1, dmg - Math.floor(effDef / 3));
+  if(S.markT > 0) dmg = Math.max(1, Math.round(dmg * 1.25)); /* marcado por el Comandante */
   S.hp -= dmg;
   S.hurtT = 0.3;
   floatText(S.x + rnd(-14, 14), S.y - 158, "-" + dmg, "#ff8a70", false);
@@ -3495,6 +3753,7 @@ function update(dt){
   if(S.punchAnimT > 0) S.punchAnimT -= dt;
   if(S.jumpT > 0) S.jumpT -= dt;
   if(S.slowT > 0) S.slowT -= dt;
+  if(S.markT > 0) S.markT -= dt;
   S.mp = Math.min(S.maxMp, S.mp + 3.2 * dt);
 
   if(S.dead){
@@ -3636,7 +3895,7 @@ function update(dt){
       m.respawnT -= dt;
       if(m.respawnT <= 0 && !m.mini){
         m.alive = true; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.state = "idle";
-        m.mechState = null; m.telegraph = 0; m.mechT = 2; m.burrow = false;
+        m.mechState = null; m.telegraph = 0; m.mechT = 2; m.burrow = false; m.airH = 0; m.auxT = 3;
         if(m.bossKey === "rey-slime"){ m.splitStage = 0; m.h = 168; S.reySlimeSplit = 0;
           log("El Rey Slime ha vuelto a su guarida, al norte del bosque.", "sys"); }
       }
@@ -3670,7 +3929,7 @@ function update(dt){
         if(m.spotId){ var _sd2 = spotDefOf(m);
                       m.wx = clamp(m.wx, _sd2.x1 + 30, _sd2.x2 - 30);
                       m.wy = clamp(m.wy, _sd2.y1 + 30, _sd2.y2 - 30);
-                      if(inSafeCity(m.wx, m.wy)) m.wy = OASIS_ZAHRA.y1 - 80; }
+                      var _cw = cityAt(m.wx, m.wy); if(_cw) m.wy = _cw.rect.y1 - 80; }
       }
       moveTowardM(m, m.wx, m.wy, m.speed * 0.34, dt);
     }
@@ -3768,7 +4027,7 @@ function updateFx(dt){
    almacenes saves/backups/metadata, 5 respaldos rotativos, checksum,
    recuperación de la última copia válida y nunca partida vacía ante
    error. Solo datos por ID, nunca sprites. */
-var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v36";
+var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v37";
 var faSaveReady = false, faSaveTimer = null, faLastSnap = "";
 function faChecksum(str){ var h = 0x811c9dc5; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ("0000000" + h.toString(16)).slice(-8); }
 function faSnapshot(){
@@ -3786,6 +4045,7 @@ function faSnapshot(){
     reySlimeHp: (function(){ var r = monsters && monsters.find(function(m){ return m.bossKey === "rey-slime" && m.alive; }); return r ? Math.ceil(r.hp) : (S.reySlimeHp || 0); })(),
     bossKills: S.bossKills || {}, portalsVisited: S.portalsVisited || {},
     portalDesierto: !!S.portalDesierto, portalMontana: !!S.portalMontana,
+    worldCompleted: !!S.worldCompleted,
     bossHp: (function(){ var o = {}; if(monsters) monsters.forEach(function(m){
       if(m.boss && m.alive && m.hp < m.maxHp) o[m.bossKey] = Math.ceil(m.hp); }); return o; })(),
     mounted: S.mounted, reforjas: S.reforjas || 0,
@@ -3854,7 +4114,7 @@ function faApplySave(d){
   ["x","y","worldId","hp","mp","level","xp","gold","diamonds","rayoStones","potions",
    "equipment","chest","warehouse","gemBag","quest","kills","bossSpawned","bossDead",
    "reySlimeSplit","reySlimeHp",
-   "bossKills","portalsVisited","portalDesierto","portalMontana","bossHp","mounted","reforjas","classHistory","pureClass",
+   "bossKills","portalsVisited","portalDesierto","portalMontana","worldCompleted","bossHp","mounted","reforjas","classHistory","pureClass",
    "signaturePowers","pkMode","arenaWins","arenaLosses","arenaStreak"].forEach(function(k){
     if(d[k] !== undefined) S[k] = d[k];
   });
@@ -4826,6 +5086,42 @@ var BootScene = {
       var gate = isoPt(5760, 1735);
       regW("desierto", sc.add.text(gate.x, gate.y - 30, "Oasis de Zahra", { fontFamily:"Cinzel, Georgia, serif", fontSize:"20px", fontStyle:"bold", color:"#ffe9a8", stroke:"#000000", strokeThickness:5 }).setOrigin(0.5, 1).setDepth(5760 + 1735 + 900));
     })();
+    /* Refugio del Faro: plaza segura de la Montana con servicios (v37) */
+    (function(){
+      var c1 = isoPt(REFUGIO_FARO.x1, REFUGIO_FARO.y1), c2 = isoPt(REFUGIO_FARO.x2, REFUGIO_FARO.y1),
+          c3 = isoPt(REFUGIO_FARO.x2, REFUGIO_FARO.y2), c4 = isoPt(REFUGIO_FARO.x1, REFUGIO_FARO.y2);
+      var pg = sc.add.graphics();
+      pg.fillStyle(0xffd9a0, 0.14); pg.lineStyle(3, 0xe9b949, 0.55);
+      pg.beginPath(); pg.moveTo(c1.x, c1.y); pg.lineTo(c2.x, c2.y); pg.lineTo(c3.x, c3.y); pg.lineTo(c4.x, c4.y); pg.closePath();
+      pg.fillPath(); pg.strokePath(); pg.setDepth(REFUGIO_FARO.x1 + REFUGIO_FARO.y1 - 500);
+      regW("montana", pg);
+      var plaza = isoPt(9600, 2020);
+      var pg2 = sc.add.graphics();
+      pg2.fillStyle(0xffc98a, 0.26); pg2.lineStyle(2, 0xe9b949, 0.7);
+      pg2.beginPath();
+      [[0,-150],[300,0],[0,150],[-300,0]].forEach(function(pt, i){
+        if(i === 0) pg2.moveTo(plaza.x + pt[0], plaza.y + pt[1]); else pg2.lineTo(plaza.x + pt[0], plaza.y + pt[1]);
+      });
+      pg2.closePath(); pg2.fillPath(); pg2.strokePath(); pg2.setDepth(9600 + 2020 - 400);
+      regW("montana", pg2);
+      /* El faro: torre de luz en el centro de la plaza */
+      var faroPt = isoPt(9600, 1880); /* al norte de la plaza: no tapa la llegada */
+      var faro = sc.add.graphics();
+      faro.fillStyle(0x8a93a8, 1); faro.fillRect(faroPt.x - 13, faroPt.y - 118, 26, 118);
+      faro.fillStyle(0x5a6278, 1); faro.fillRect(faroPt.x - 17, faroPt.y - 128, 34, 12);
+      faro.fillStyle(0xffe9a8, 1); faro.fillCircle(faroPt.x, faroPt.y - 142, 13);
+      faro.fillStyle(0xffe9a8, 0.22); faro.fillCircle(faroPt.x, faroPt.y - 142, 34);
+      faro.setDepth(9600 + 1880 + 10);
+      regW("montana", faro);
+      [["Tienda", 9310, 1890], ["Herrería", 9890, 1890], ["Almacén", 9310, 2200],
+       ["Dragón · Nv.60", 9890, 2200]].forEach(function(sv){
+        var q = isoPt(sv[1], sv[2]);
+        regW("montana", sc.add.image(q.x, q.y, "letrero").setOrigin(0.5, 1).setDepth(sv[1] + sv[2]));
+        regW("montana", sc.add.text(q.x, q.y - 24, sv[0], { fontFamily:"system-ui, sans-serif", fontSize:"17px", fontStyle:"bold", color:"#ffe9a8", stroke:"#000000", strokeThickness:4 }).setOrigin(0.5, 1).setDepth(sv[1] + sv[2] + 900));
+      });
+      var gate = isoPt(9600, 1735);
+      regW("montana", sc.add.text(gate.x, gate.y - 30, "Refugio del Faro", { fontFamily:"Cinzel, Georgia, serif", fontSize:"20px", fontStyle:"bold", color:"#ffe9a8", stroke:"#000000", strokeThickness:5 }).setOrigin(0.5, 1).setDepth(9600 + 1735 + 900));
+    })();
     /* Elian y el letrero de Raíz Clara */
     var ep = isoPt(ELAN.x, ELAN.y);
     regW("bosque", sc.add.image(ep.x, ep.y + 4, "sombra").setDisplaySize(62, 31).setDepth(ELAN.x + ELAN.y - 0.45));
@@ -5441,8 +5737,10 @@ function syncVisuals(sc, now, dt){
     if(v.crown) v.crown.setVisible(m.alive && inWorld);
     v.warn.setVisible(m.alive && inWorld && !!m.warn);
     if(!m.alive) return;
-    v.img.setPosition(mp.x, mp.y + 5);
+    var airY = m.airH || 0;
+    v.img.setPosition(mp.x, mp.y + 5 - airY);
     v.img.setDepth(md);
+    v.img.setAlpha(m.burrow ? 0.35 : 1);
     var msh2 = silhouetteTex(sc, m.img);
     if(msh2 && v.shadow.texture.key !== msh2) v.shadow.setTexture(msh2);
     v.shadow.setOrigin(0.5, 1);
@@ -5450,12 +5748,13 @@ function syncVisuals(sc, now, dt){
     v.shadow.setFlipX(flip0(m));
     if(v.shadow.setSkew) v.shadow.setSkew(-0.20, 0);
     v.shadow.setPosition(mp.x + v.w * 0.07, mp.y + 6);
+    v.shadow.setAlpha(airY > 4 ? Math.max(0.35, 1 - airY / 220) : 1);
     v.shadow.setDepth(md - 0.45);
     /* El Slime rebota (se estira y se aplasta); el Ent se balancea */
     if(!REDUCED && m.img === "slime"){
       var sq = Math.sin(now / 260 + m.phase);
       v.img.setDisplaySize(v.w * (1 + sq * 0.07), m.h * (1 - sq * 0.07));
-      v.img.setY(mp.y + 5);
+      v.img.setY(mp.y + 5 - airY);
     } else if(!REDUCED && m.img === "ent"){
       v.img.setRotation(Math.sin(now / 900 + m.phase) * 0.03);
     }
@@ -5468,20 +5767,22 @@ function syncVisuals(sc, now, dt){
     if(m.flash <= 0){
       if(m.bossKey === "rey-slime") v.img.setTint(0x5da244);
       else if(m.mini) v.img.setTint(0xc4ff9e);
+      else if(m.guard && m.guardOf === "comandante") v.img.setTint(0x9fd8ff);
+      else if(m.guard && m.guardOf === "murcielago-rey") v.img.setTint(0xb8a8ff);
     }
-    v.name.setPosition(mp.x, mp.y - m.h - 22 - bob);
+    v.name.setPosition(mp.x, mp.y - m.h - 22 - bob - airY);
     v.name.setDepth(md + 900);
     /* La marca roja de peligro late sobre el enemigo que viene por detrás
        o por el costado, para que se note de un vistazo. */
     if(m.warn){
-      v.warn.setPosition(mp.x, mp.y - m.h - 54 - bob);
+      v.warn.setPosition(mp.x, mp.y - m.h - 54 - bob - airY);
       v.warn.setDepth(md + 902);
       if(!REDUCED){
         v.warn.setScale(1 + Math.sin(now / 110) * 0.16);
         v.warn.setAlpha(Math.sin(now / 170) > -0.35 ? 1 : 0.4);
       } else { v.warn.setScale(1); v.warn.setAlpha(1); }
     }
-    if(v.crown){ v.crown.setPosition(mp.x, mp.y - m.h - 14 - bob); v.crown.setDepth(md + 899); }
+    if(v.crown){ v.crown.setPosition(mp.x, mp.y - m.h - 14 - bob - airY); v.crown.setDepth(md + 899); }
   });
 
   /* --- Barras, anillo de objetivo, guarida y marcador de destino --- */
@@ -5516,7 +5817,7 @@ function syncVisuals(sc, now, dt){
     dg.lineStyle(1.5, 0xe9b949, 0.5);
     dg.strokeEllipse(ac.x, ac.y, (LAIR_ARENA.x2 - LAIR_ARENA.x1) * 1.34, (LAIR_ARENA.y2 - LAIR_ARENA.y1) * 1.34);
   }
-  if(S.worldId === "bosque" || S.worldId === "desierto"){
+  if(S.worldId === "bosque" || S.worldId === "desierto" || S.worldId === "montana"){
     Object.keys(BOSS_ARENAS).forEach(function(k){
       var ar2 = BOSS_ARENAS[k];
       var cc = { x:(ar2.x1 + ar2.x2) / 2, y:(ar2.y1 + ar2.y2) / 2 };
@@ -5537,16 +5838,16 @@ function syncVisuals(sc, now, dt){
         dg.lineStyle(3, 0xff5a46, 0.95);
         dg.strokeEllipse(zp.x, zp.y, (z.r + pul3) * 2.1, (z.r + pul3) * 1.05);
       } else {
-        dg.fillStyle(z.kind === "veneno" ? 0x3d5216 : z.kind === "sismo" ? 0x5a2d12 : 0x2e4d1e, 0.55);
+        dg.fillStyle(z.kind === "veneno" ? 0x3d5216 : z.kind === "sismo" ? 0x5a2d12 : z.kind === "llamas" ? 0x6a2410 : 0x2e4d1e, 0.55);
         dg.fillEllipse(zp.x, zp.y, z.r * 2.1, z.r * 1.05);
-        dg.lineStyle(4, z.kind === "veneno" ? 0x8ac63f : z.kind === "sismo" ? 0xff8a46 : 0x57c465, 0.9);
+        dg.lineStyle(4, z.kind === "veneno" ? 0x8ac63f : z.kind === "sismo" ? 0xff8a46 : z.kind === "llamas" ? 0xff6a2a : 0x57c465, 0.9);
         for(var ri2 = -2; ri2 <= 2; ri2++){
           dg.beginPath();
           dg.moveTo(zp.x + ri2 * 30, zp.y + 10);
           dg.lineTo(zp.x + ri2 * 38, zp.y - 42 - Math.abs(ri2) * -6);
           dg.strokePath();
         }
-        dg.lineStyle(2.5, z.kind === "veneno" ? 0xb6f36a : z.kind === "sismo" ? 0xffb36a : 0xa7f36a, 0.8);
+        dg.lineStyle(2.5, z.kind === "veneno" ? 0xb6f36a : z.kind === "sismo" ? 0xffb36a : z.kind === "llamas" ? 0xff9a5a : 0xa7f36a, 0.8);
         dg.strokeEllipse(zp.x, zp.y, z.r * 2.1, z.r * 1.05);
       }
     });
@@ -5564,6 +5865,11 @@ function syncVisuals(sc, now, dt){
     dg.lineStyle(3.5, 0xe9b949, 0.9);
     dg.strokeEllipse(lp.x, lp.y, (74 + pul) * 2, 74 + pul);
     dg.fillStyle(0xffe9a8, 1);
+  }
+  if(S.markT > 0 && !S.dead){
+    var pulM = REDUCED ? 0 : Math.sin(now / 130) * 5;
+    dg.lineStyle(3.5, 0xff5a46, 0.95);
+    dg.strokeEllipse(pp.x, pp.y + 4, (52 + pulM) * 2, 52 + pulM);
   }
   if(sc.portalGfx){
     sc.portalGfx.clear();
@@ -6362,7 +6668,7 @@ $("btn-char").addEventListener("click", function(){
     "❤️ Vida: <b>" + Math.ceil(S.hp) + " / " + S.maxHp + "</b><br>" +
     "🔷 Maná: <b>" + Math.floor(S.mp) + " / " + S.maxMp + "</b><br>" +
     "⚔️ Ataque total: <b>" + atkTotal() + "</b> · 🛡️ Defensa del equipo: <b>" + equipTotals().def + "</b><br>" +
-    "⭐ Experiencia: <b>" + Math.floor(S.xp) + "</b>" + (S.level >= MAX_LEVEL ? " (nivel máximo de la demo)" : " / " + xpNext()) + "<br>" +
+    "⭐ Experiencia: <b>" + Math.floor(S.xp) + "</b>" + (S.level >= MAX_LEVEL ? " (nivel máximo)" : " / " + xpNext()) + "<br>" +
     "🪙 Oro: <b>" + S.gold + "</b><br>" +
     "🗺️ Mundo: <b>" + w.name + "</b> (" + w.lv + ") · Coordenadas X " + cx + " · Y " + cy + "<br>" +
     "🥊 Modo PK: <b>" + (S.pkMode ? "ACTIVADO" : "desactivado") + "</b>");
