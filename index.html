@@ -1612,6 +1612,9 @@ var WOLF_ZONE = { x1:120, y1:120, x2:1240, y2:1280 };
 var SPAWNS = [
   /* Los de siempre, en su sitio relativo (coordenadas ×2) */
   ["slime", 1220, 860], ["slime", 1660, 700], ["slime", 2240, 880], ["slime", 1460, 1160], ["slime", 2600, 1090],
+  /* BV_SPOT_001: dispersos y grupo al norte de Raiz Clara */
+  ["slime", 1650, 1420], ["slime", 2150, 1450], ["slime", 1900, 1740],
+  ["slime", 1820, 1580], ["slime", 1920, 1630], ["slime", 2020, 1560], ["slime", 1870, 1500],
   ["duende", 3010, 1220], ["duende", 2850, 1560], ["duende", 3180, 860],
   ["lobo", 470, 600], ["lobo", 700, 390], ["lobo", 330, 890],
   ["ent", 1410, 530], ["ent", 2530, 520],
@@ -1664,6 +1667,17 @@ var RAIZ_CLARA = { x1:1500, y1:1900, x2:2340, y2:2500 };
 function inRaizClara(x, y){ return x >= RAIZ_CLARA.x1 && x <= RAIZ_CLARA.x2 && y >= RAIZ_CLARA.y1 && y <= RAIZ_CLARA.y2; }
 var wasInRaizClara = false;
 window.__faSafe = function(){ return { zone: RAIZ_CLARA, inside: !!(typeof S !== "undefined" && S && inRaizClara(S.x, S.y)) }; };
+/* Spot inicial formal del Bosque Verde (lista maestra fase 8): zona
+   delimitada al norte de Raiz Clara, slimes Nv.1-4 dispersos y en grupo,
+   reaparicion controlada de 20 s, aggro de grupo y regreso a su territorio.
+   Nunca entra a la ciudad segura. */
+var SPOT_BV_001 = { id:"BV_SPOT_001", x1:1550, y1:1350, x2:2300, y2:1850, minLevel:1, maxLevel:4, respawn:20, aggro:280, leash:420 };
+function inSpot001(x, y){ return x >= SPOT_BV_001.x1 && x <= SPOT_BV_001.x2 && y >= SPOT_BV_001.y1 && y <= SPOT_BV_001.y2; }
+/* Arena del Rey Slime: su guarida delimitada al norte del bosque. */
+var LAIR_ARENA = { x1:1560, y1:170, x2:2280, y2:700 };
+function inLairArena(x, y){ return x >= LAIR_ARENA.x1 && x <= LAIR_ARENA.x2 && y >= LAIR_ARENA.y1 && y <= LAIR_ARENA.y2; }
+window.__faSpot = function(){ return { spot: SPOT_BV_001, arena: LAIR_ARENA,
+  members: (typeof monsters !== "undefined" && monsters) ? monsters.filter(function(m){ return m.spotId === SPOT_BV_001.id; }).map(function(m){ return { name:m.name, alive:m.alive, state:m.state, x:Math.round(m.x), y:Math.round(m.y) }; }) : [] }; };
 var DIALOG_QUEST = "«¡Aventurero, necesitamos tu ayuda!<br>Los Slimes están atacando nuestros campos.<br>Su rey se ha vuelto demasiado poderoso.<br>Debes eliminar a sus criaturas y derrotarlo.<br>Encuentra su guarida al norte del bosque.<br>¡Protege nuestro pueblo!»";
 var DIALOG_DONE  = "«¡Lo has conseguido, valiente aventurero!<br>El pueblo está a salvo gracias a ti.<br>Tu nombre será recordado.<br>¡Acepta esta recompensa!»";
 
@@ -2640,7 +2654,8 @@ function makeMonster(typeKey, x, y, boss){
     x:x, y:y, hx:x, hy:y, hp:t.hp, maxHp:t.hp, atk:t.atk, xp:t.xp,
     goldMin:t.goldMin, goldMax:t.goldMax, h:t.h, speed:t.speed, aggro:t.aggro,
     alive:true, respawnT:0, state:"idle", wanderT:rnd(0,2), wx:x, wy:y,
-    hitT:0, flash:0, phase:Math.random()*6.28, target:null, face:1, warn:false
+    hitT:0, flash:0, phase:Math.random()*6.28, target:null, face:1, warn:false,
+    spotId:null, level:null, mini:false, splitStage:0
   };
 }
 function init(){
@@ -2660,6 +2675,21 @@ function init(){
   };
   monsters = SPAWNS.map(function(s){ return makeMonster(s[0], s[1], s[2], false); });
   BOSS_SPAWNS.forEach(function(s){ monsters.push(makeMonster(s[0], s[1], s[2], s[0])); });
+  /* BV_SPOT_001: todo slime con casa dentro del spot es miembro formal,
+     con nivel 1-4 y estadisticas acordes a la zona inicial. */
+  var _spotIdx = 0;
+  monsters.forEach(function(m){
+    if(m.type === "slime" && !m.boss && inSpot001(m.hx, m.hy)){
+      m.spotId = SPOT_BV_001.id;
+      m.level = 1 + (_spotIdx % 4); _spotIdx++;
+      m.name = "Slime · Nv. " + m.level;
+      m.maxHp = m.hp = 26 + m.level * 11;      /* Nv.1: 37 · Nv.4: 70 */
+      m.atk = 3 + m.level;                     /* Nv.1: 4 · Nv.4: 7 */
+      m.xp = 10 + m.level * 5;
+      m.goldMin = 6 + m.level * 3; m.goldMax = 12 + m.level * 5;
+      m.h = 62 + m.level * 5;
+    }
+  });
   arrows = []; floaters = []; rings = []; drops = []; beams = []; corpses = [];
   selectedGemIdx = -1;
   recalcEquipStats(); S.hp = S.maxHp;
@@ -2803,7 +2833,11 @@ function renderHUD(){
   var obj = $("quest-obj");
   if(S.quest === 0) obj.textContent = "Habla con el Anciano Elian, en Raíz Clara (al sur)";
   else if(S.quest === 1) obj.innerHTML = "Derrota a 5 Slimes <span class='qcount'>(" + S.kills + " / 5)</span>";
-  else if(S.quest === 2) obj.textContent = S.bossSpawned ? "¡Derrota al Rey Slime!" : "Entra a la guarida del Rey Slime, al norte del bosque";
+  else if(S.quest === 2){
+    var _minis = monsters ? monsters.filter(function(m){ return m.mini && m.alive; }).length : 0;
+    obj.textContent = S.bossSpawned ? "¡Derrota al Rey Slime!" + (_minis ? " (pequeños: " + _minis + ")" : "")
+      : "Entra a la guarida del Rey Slime, al norte del bosque";
+  }
   else if(S.quest === 3) obj.textContent = "Regresa a Raíz Clara y habla con el Anciano Elian";
   else obj.textContent = "El bosque está en paz. Sigue cazando Duendes, Lobos y Ents si quieres.";
   $("btn-potion").disabled = S.potions <= 0 || S.hp >= S.maxHp;
@@ -2811,7 +2845,8 @@ function renderHUD(){
   if(boss){
     $("bossbar").classList.remove("hidden");
     var bn = document.querySelector("#bossbar .bname");
-    if(bn) bn.textContent = boss.name.split(" · ")[0].toUpperCase();
+    if(bn) bn.textContent = boss.name.split(" · ")[0].toUpperCase() +
+      (boss.bossKey === "rey-slime" ? " · FASE " + (boss.splitStage + 1) + "/4" : "");
     $("boss-hp").style.width = (100 * boss.hp / boss.maxHp) + "%";
     $("boss-hp-t").textContent = Math.ceil(boss.hp) + " / " + boss.maxHp;
   } else $("bossbar").classList.add("hidden");
@@ -2933,18 +2968,60 @@ function playerAttack(dt, freeMove){
     var pdmg = Math.max(1, Math.round(atkTotal() * rnd(0.85, 1.15)));
     var pcrit = Math.random() < 0.12;
     if(pcrit) pdmg = Math.round(pdmg * 1.6);
-    m.hp -= pdmg; m.flash = 0.08;
-    if(m.state !== "chase") m.state = "chase";
+    /* dano aplicado abajo con damageMonster (aggro/division) */
     if(pcrit) shakeReq = 1;
     floatText(m.x + rnd(-12, 12), m.y - m.h - 10, (pcrit ? "¡" : "") + pdmg + (pcrit ? "!" : ""), pcrit ? "#e9b949" : "#ffffff", pcrit);
     rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.4, hex:0xffd88a, maxR:46 });
     if(window.__faSparks) window.__faSparks(m.x, m.y - m.h * 0.45, [0xffffff, 0xffd88a], 5, 100, 20, 240);
-    if(m.hp <= 0) killMonster(m);
+    damageMonster(m, pdmg);
     renderHUD();
   }
 }
+/* Dano central a monstruos: aggro de grupo del spot y division del jefe. */
+function damageMonster(m, dmg){
+  if(!m.alive) return;
+  m.hp -= dmg; m.flash = 0.08;
+  if(m.state !== "chase") m.state = "chase";
+  if(m.spotId && !inRaizClara(S.x, S.y)){
+    monsters.forEach(function(o){
+      if(o !== m && o.alive && o.spotId === m.spotId && dist(o, m) < SPOT_BV_001.aggro) o.state = "chase";
+    });
+  }
+  if(m.bossKey === "rey-slime") checkSlimeSplit(m);
+  if(m.hp <= 0) killMonster(m);
+}
+/* Mecanica propia del Rey Slime: al caer al 70%, 40% y 15% de vida se
+   divide en slimes pequenos que hay que derrotar; el rey encoge en cada
+   fase. La fase se guarda en la partida. */
+function checkSlimeSplit(m){
+  var stages = [0.70, 0.40, 0.15];
+  while(m.splitStage < stages.length && m.hp > 0 && m.hp <= m.maxHp * stages[m.splitStage]){
+    m.splitStage++;
+    m.h = [168, 150, 134, 118][m.splitStage];
+    var n = m.splitStage === 3 ? 4 : 3;
+    var aliveMinis = monsters.filter(function(o){ return o.mini && o.alive; }).length;
+    for(var i = 0; i < n && aliveMinis < 10; i++, aliveMinis++){
+      var ang = (i / n) * Math.PI * 2 + m.splitStage;
+      var mini = makeMonster("slime",
+        clamp(m.x + Math.cos(ang) * 95, LAIR_ARENA.x1 + 40, LAIR_ARENA.x2 - 40),
+        clamp(m.y + Math.sin(ang) * 70, LAIR_ARENA.y1 + 40, LAIR_ARENA.y2 - 40), false);
+      mini.mini = true; mini.level = 3; mini.name = "Slime pequeño · Nv. 3";
+      mini.maxHp = mini.hp = 36; mini.atk = 5; mini.xp = 14;
+      mini.goldMin = 8; mini.goldMax = 16; mini.h = 52; mini.speed = 122;
+      mini.state = "chase"; mini.hx = LAIR.x; mini.hy = LAIR.y;
+      monsters.push(mini);
+    }
+    S.reySlimeSplit = m.splitStage;
+    floatText(m.x, m.y - m.h - 34, "¡SE DIVIDE!", "#a7f36a", true);
+    rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.6, hex:0x7ddb6a, maxR:120 });
+    if(window.__faSparks) window.__faSparks(m.x, m.y - m.h * 0.5, [0x7ddb6a, 0xa7f36a, 0x3f7031], 18, 130, 20, 260);
+    log("¡El Rey Slime se divide! Fase " + (m.splitStage + 1) + " de 4: derrota a sus slimes pequeños.", "bad");
+    if(window.__faSaveSoon) window.__faSaveSoon();
+  }
+}
 function killMonster(m){
-  m.alive = false; m.respawnT = m.bossKey === "rey-slime" ? 9999 : (m.boss ? 240 : 6);
+  m.alive = false;
+  m.respawnT = m.mini ? 9999 : m.bossKey === "rey-slime" ? 300 : (m.boss ? 240 : m.spotId ? SPOT_BV_001.respawn : 6);
   if(S.target === m) S.target = null;
   corpses.push({ id:++fxSeq, img:m.img, x:m.x, y:m.y, h:m.h, t:0, life:0.55, face:m.face || 1, phase:m.phase });
   if(m.type === "ent" && window.__faSparks){
@@ -2987,7 +3064,7 @@ function killMonster(m){
     banner("¡" + m.name.split(" · ")[0].toUpperCase() + " DERROTADO!<small>Jefe de " + worldOf(m.hx).name + "</small>");
     log("¡Derrotaste a " + m.name + ", jefe de " + worldOf(m.hx).name + "!", "gold");
   }
-  if(S.quest === 1 && m.type === "slime" && !m.boss){
+  if(S.quest === 1 && m.type === "slime" && !m.boss && !m.mini){
     S.kills++;
     if(S.kills >= 5){
       S.quest = 2;
@@ -3145,7 +3222,10 @@ function update(dt){
   if(S.quest === 2 && !S.bossSpawned && dist(S, LAIR) < 105){
     S.bossSpawned = true;
     var b = makeMonster("slime", LAIR.x, LAIR.y, true);
+    if(S.reySlimeSplit){ b.splitStage = S.reySlimeSplit; b.h = [168, 150, 134, 118][b.splitStage]; }
+    if(S.reySlimeHp > 0) b.hp = Math.min(b.maxHp, S.reySlimeHp);
     monsters.push(b);
+    banner("REY SLIME · NV. 5<small>Se divide al perder vida: derrota a sus pequeños</small>");
     log("¡El Rey Slime aparece en su guarida! No te atacará hasta que tú lo ataques: tócalo o pulsa «Atacar» para pelear.", "bad");
     renderHUD();
   }
@@ -3163,7 +3243,11 @@ function update(dt){
   monsters.forEach(function(m){
     if(!m.alive){
       m.respawnT -= dt;
-      if(m.respawnT <= 0 && m.bossKey !== "rey-slime"){ m.alive = true; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.state = "idle"; }
+      if(m.respawnT <= 0 && !m.mini){
+        m.alive = true; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.state = "idle";
+        if(m.bossKey === "rey-slime"){ m.splitStage = 0; m.h = 168; S.reySlimeSplit = 0;
+          log("El Rey Slime ha vuelto a su guarida, al norte del bosque.", "sys"); }
+      }
       return;
     }
     if(m.flash > 0) m.flash -= dt;
@@ -3173,7 +3257,7 @@ function update(dt){
        responden (estado "chase") cuando el jugador los ataca primero,
        por orden suya: tocarlos o pulsar «Atacar». */
     if(m.state === "chase"){
-      if(S.dead || dH > 560 || inRaizClara(S.x, S.y)){ m.state = "return"; if(S.target === m) S.target = null; }
+      if(S.dead || dH > (m.spotId ? SPOT_BV_001.leash : 560) || inRaizClara(S.x, S.y)){ m.state = "return"; if(S.target === m) S.target = null; }
       else if(dP > (m.boss ? 62 : 48)){
         var a = Math.atan2(S.y - m.y, S.x - m.x);
         m.x += Math.cos(a) * m.speed * dt; m.y += Math.sin(a) * m.speed * dt;
@@ -3190,6 +3274,8 @@ function update(dt){
         m.wanderT = rnd(1.6, 3.6);
         m.wx = clamp(m.hx + rnd(-95, 95), MARGIN, WORLD_W - MARGIN);
         m.wy = clamp(m.hy + rnd(-70, 70), MARGIN, WORLD_H - 60);
+        if(m.spotId){ m.wx = clamp(m.wx, SPOT_BV_001.x1 + 30, SPOT_BV_001.x2 - 30);
+                      m.wy = clamp(m.wy, SPOT_BV_001.y1 + 30, SPOT_BV_001.y2 - 30); }
       }
       moveTowardM(m, m.wx, m.wy, m.speed * 0.34, dt);
     }
@@ -3199,7 +3285,9 @@ function update(dt){
        persecución los empuja contra el borde, sueltan al jugador en ese
        mismo instante y regresan a su sitio; y si el jugador ya está fuera
        de la esquina, el lobo ni siquiera lo sigue hasta el borde. */
-    var zn = m.type === "lobo" ? WOLF_ZONE : { x1:m.zone.x1 + 70, y1:110, x2:m.zone.x2 - 70, y2:WORLD_H - 90 };
+    var zn = m.type === "lobo" ? WOLF_ZONE
+      : (m.bossKey === "rey-slime" || m.mini) ? LAIR_ARENA
+      : { x1:m.zone.x1 + 70, y1:110, x2:m.zone.x2 - 70, y2:WORLD_H - 90 };
     if(m.x < zn.x1 || m.x > zn.x2 || m.y < zn.y1 || m.y > zn.y2){
       m.x = clamp(m.x, zn.x1, zn.x2);
       m.y = clamp(m.y, zn.y1, zn.y2);
@@ -3250,9 +3338,7 @@ function update(dt){
     var step = 640 * dt;
     if(d <= step + 6){
       arrows.splice(i, 1);
-      t.hp -= ar.dmg; t.flash = 0.08; /* destello blanco de 80 ms al golpear */
       if(ar.crit) shakeReq = 1; /* la cámara tiembla un poco en los críticos */
-      if(t.state !== "chase"){ t.state = "chase"; }
       floatText(t.x + rnd(-12, 12), t.y - t.h - 10, (ar.crit ? "¡" : "") + ar.dmg + (ar.crit ? "!" : ""), ar.crit ? "#e9b949" : "#ffffff", ar.crit);
       var impEl = bowElement();
       rings.push({ id:++fxSeq, x:t.x, y:t.y + 4, t:0, life:0.45, hex: impEl ? impEl.hex : 0xffd88a, maxR:52 });
@@ -3261,7 +3347,7 @@ function update(dt){
         for(var k = 0; k < 6; k++) cols.push(bowSparkColor(k, t));
         window.__faSparks(txp, typ, cols, 6, 110, 30, 260);
       }
-      if(t.hp <= 0) killMonster(t);
+      damageMonster(t, ar.dmg);
       renderHUD();
     } else {
       ar.x += dx / d * step; ar.y += dy / d * step;
@@ -3283,7 +3369,7 @@ function updateFx(dt){
    almacenes saves/backups/metadata, 5 respaldos rotativos, checksum,
    recuperación de la última copia válida y nunca partida vacía ante
    error. Solo datos por ID, nunca sprites. */
-var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v33";
+var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v34";
 var faSaveReady = false, faSaveTimer = null, faLastSnap = "";
 function faChecksum(str){ var h = 0x811c9dc5; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ("0000000" + h.toString(16)).slice(-8); }
 function faSnapshot(){
@@ -3297,6 +3383,8 @@ function faSnapshot(){
     equipment: S.equipment, chest: S.chest, warehouse: S.warehouse || [],
     gemBag: S.gemBag, quest: S.quest, kills: S.kills,
     bossSpawned: !!S.bossSpawned, bossDead: !!S.bossDead,
+    reySlimeSplit: S.reySlimeSplit || 0,
+    reySlimeHp: (function(){ var r = monsters && monsters.find(function(m){ return m.bossKey === "rey-slime" && m.alive; }); return r ? Math.ceil(r.hp) : (S.reySlimeHp || 0); })(),
     bossKills: S.bossKills || {}, portalsVisited: S.portalsVisited || {},
     mounted: S.mounted, reforjas: S.reforjas || 0,
     classHistory: S.classHistory || ["titan"], pureClass: !!S.pureClass,
@@ -3363,6 +3451,7 @@ function faApplySave(d){
   if(!d || !S) return false;
   ["x","y","worldId","hp","mp","level","xp","gold","diamonds","rayoStones","potions",
    "equipment","chest","warehouse","gemBag","quest","kills","bossSpawned","bossDead",
+   "reySlimeSplit","reySlimeHp",
    "bossKills","portalsVisited","mounted","reforjas","classHistory","pureClass",
    "signaturePowers","pkMode","arenaWins","arenaLosses","arenaStreak"].forEach(function(k){
     if(d[k] !== undefined) S[k] = d[k];
@@ -3374,6 +3463,19 @@ function faApplySave(d){
   recalcEquipStats();
   S.hp = Math.min(S.maxHp, Math.max(1, S.hp)); S.mp = Math.min(S.maxMp, Math.max(0, S.mp));
   elianTalked = S.quest > 0;
+  /* El Rey Slime persiste: si la partida se cerro a mitad de la pelea,
+     vuelve a su guarida con su vida y fase; tras la mision, reaparece
+     en su arena para volver a pelearlo. */
+  if(monsters && !monsters.some(function(m){ return m.bossKey === "rey-slime"; }) &&
+     ((S.quest === 2 && S.bossSpawned && !S.bossDead) || S.quest >= 4)){
+    var _rey = makeMonster("slime", LAIR.x, LAIR.y, true);
+    if(S.quest === 2){
+      _rey.splitStage = S.reySlimeSplit || 0;
+      _rey.h = [168, 150, 134, 118][_rey.splitStage];
+      if(S.reySlimeHp > 0) _rey.hp = Math.min(_rey.maxHp, S.reySlimeHp);
+    }
+    monsters.push(_rey);
+  }
   if(d.eyeView >= 0 && d.eyeView < 7){
     try { localStorage.setItem("fa-cam-view", String(d.eyeView)); } catch(e){}
     var tries = 0, iv = setInterval(function(){
@@ -4879,7 +4981,7 @@ function syncVisuals(sc, now, dt){
         name: sc.add.text(mp0.x, mp0.y - m.h - 22, m.name, { fontFamily:"system-ui, sans-serif", fontSize:"13.5px", fontStyle:"bold", color: m.boss ? "#ffb3a3" : "#ffffff", stroke:"#000000", strokeThickness:4 }).setOrigin(0.5, 1),
         crown: m.boss ? sc.add.image(mp0.x, mp0.y - m.h - 12, "corona").setOrigin(0.5, 1) : null,
         warn: sc.add.text(mp0.x, mp0.y - m.h - 54, "!", { fontFamily:"system-ui, sans-serif", fontSize:"34px", fontStyle:"bold", color:"#ff2d1e", stroke:"#2b0000", strokeThickness:6 }).setOrigin(0.5, 1).setVisible(false),
-        w: w0, flashed: false
+        w: w0, ratio: tw / th, flashed: false
       };
       v.img.setDisplaySize(w0, m.h);
       v.shadow.setDisplaySize(w0 * 0.68, w0 * 0.34);
@@ -4925,9 +5027,14 @@ function syncVisuals(sc, now, dt){
     }
     var flip = flip0(m);
     v.img.setFlipX(flip);
+    if(m.bossKey === "rey-slime") v.w = m.h * (v.ratio || 1);
     /* Destello blanco de 80 ms al recibir un golpe */
     if(m.flash > 0 && !v.flashed){ v.img.setTintFill(0xffffff); v.flashed = true; }
     else if(m.flash <= 0 && v.flashed){ v.img.clearTint(); v.flashed = false; }
+    if(m.flash <= 0){
+      if(m.bossKey === "rey-slime") v.img.setTint(0x5da244);
+      else if(m.mini) v.img.setTint(0xc4ff9e);
+    }
     v.name.setPosition(mp.x, mp.y - m.h - 22 - bob);
     v.name.setDepth(md + 900);
     /* La marca roja de peligro late sobre el enemigo que viene por detrás
@@ -4968,6 +5075,13 @@ function syncVisuals(sc, now, dt){
   if(S.hp < S.maxHp) hpBarAt(pp.x, pp.y - 182, 56, S.hp / S.maxHp, 0x57c465);
   var dg = sc.destGfx;
   dg.clear();
+  if(S.worldId === "bosque" && (S.quest === 2 || S.quest >= 4) && dist(S, LAIR) < 900){
+    var ac = isoPt((LAIR_ARENA.x1 + LAIR_ARENA.x2) / 2, (LAIR_ARENA.y1 + LAIR_ARENA.y2) / 2);
+    dg.lineStyle(3, 0xc22e1d, 0.55);
+    dg.strokeEllipse(ac.x, ac.y, (LAIR_ARENA.x2 - LAIR_ARENA.x1) * 1.42, (LAIR_ARENA.y2 - LAIR_ARENA.y1) * 1.42);
+    dg.lineStyle(1.5, 0xe9b949, 0.5);
+    dg.strokeEllipse(ac.x, ac.y, (LAIR_ARENA.x2 - LAIR_ARENA.x1) * 1.34, (LAIR_ARENA.y2 - LAIR_ARENA.y1) * 1.34);
+  }
   if(S.quest === 2 && !S.bossDead){
     var lp = isoPt(LAIR.x, LAIR.y + 16);
     var pul = REDUCED ? 0 : Math.sin(now / 380) * 4;
