@@ -464,6 +464,18 @@ document.addEventListener("DOMContentLoaded", function(){
   .hclass.sel{ background:#8a6a14; border-color:#e9b949; color:#fff; }
   .class-info{ margin:4px 0 0; font-size:12px; color:#c8d6e4; }
   .fp-note{ position:absolute; left:50%; bottom:118px; transform:translateX(-50%); background:rgba(10,16,24,.82); color:#ffe9a8; padding:7px 12px; border-radius:9px; font-size:13px; z-index:60; pointer-events:none; text-align:center; }
+  /* v41 primera persona: capa DOM sobre el canvas (z4) y bajo el HUD
+     (z5), coordenadas de pantalla reales vh/vw. Marco FP de 92vh con
+     el fondo a -20vh: codo en el borde inferior, manos al 82% del
+     alto y en 30vw/70vw, puntas al 49%, centro despejado. */
+  #fp-layer{ position:absolute; inset:0; z-index:4; pointer-events:none; overflow:hidden; display:none; }
+  #fp-layer.on{ display:block; }
+  .fp-arm{ position:absolute; bottom:-16vh; height:92vh; background-repeat:no-repeat; }
+  #fp-arm-l{ left:calc(30vw - 25.16vh); width:37.73vh; }
+  #fp-arm-r{ left:calc(70vw - 29.11vh); width:54.27vh; }
+  .fp-wpn{ position:absolute; width:80vh; height:80vh; object-fit:contain; transform-origin:50% 68.4%; }
+  #fp-wpn-r{ left:calc(70vw - 43vh); bottom:-3.2vh; }
+  #fp-wpn-l{ left:calc(30vw - 40vh); bottom:-3.2vh; }
   #btn-skill:disabled{ opacity:.45; }
   .skills-label{
     flex:1 1 100%; text-align:right; font-size:10px; font-weight:800; letter-spacing:1.2px;
@@ -1278,6 +1290,12 @@ document.addEventListener("DOMContentLoaded", function(){
   <section class="stage-wrap" id="stage">
     <div id="game-holder" aria-label="Juego 2D: el Titán caminando por el Bosque Verde"></div>
     <div class="sun-overlay"></div>
+    <div id="fp-layer" aria-hidden="true">
+      <img class="fp-wpn" id="fp-wpn-l" alt="" style="display:none">
+      <img class="fp-wpn" id="fp-wpn-r" alt="" style="display:none">
+      <div class="fp-arm" id="fp-arm-l"></div>
+      <div class="fp-arm" id="fp-arm-r"></div>
+    </div>
 
     <div class="hud hidden" id="hud">
       <div class="sysmsg panel" id="sysmsg">
@@ -6221,99 +6239,65 @@ function syncVisuals(sc, now, dt){
     if(sc.wpnImgs) sc.wpnImgs.forEach(function(w){ w.setVisible(false); });
     if(sc.wpnGlows) sc.wpnGlows.forEach(function(w){ w.setVisible(false); });
     var fpKey = S.punchAnimT > 0 ? "fp-slash" : (S.moving ? "fp-walk" : "fp-idle");
-    /* Escala por pantalla real (Franklin 20:39, 2340x1080): el tamano
-       se calcula desde el alto visible de la camara, no fijo en 900.
-       Brazos abajo a los lados, manos y mangos visibles, centro libre.
-       Y refleja el arma equipada: espadas = capa completa; mazo u otra
-       arma = manos (recorte inferior, sin espadas) + el arma real en la
-       mano; a punos = solo manos. */
-    var _cam = sc.cameras.main, _z = _cam.zoom || 1;
+    /* v41: capa FP DOM en coordenadas de pantalla reales. Espadas =
+       hojas FP completas; otra arma o punos = manos re-renderizadas
+       sin espadas (dedos completos) + el arma real detras de los
+       brazos, mango tras los dedos y cabeza sobre el puno. */
+    if(sc.fpImg) sc.fpImg.setVisible(false);
+    if(sc.fpL) sc.fpL.setVisible(false);
+    if(sc.fpR) sc.fpR.setVisible(false);
+    if(sc.fpWpnR) sc.fpWpnR.setVisible(false);
+    if(sc.fpWpnL) sc.fpWpnL.setVisible(false);
     var _eq1 = S.equipment && S.equipment.espada1, _eq2 = S.equipment && S.equipment.espada2;
     var _wkey = (_eq1 && _eq1.wkey) ? _eq1.wkey : ((_eq2 && _eq2.wkey) ? _eq2.wkey : null);
     var _swords = !!((_eq1 && !_eq1.wkey) || (_eq2 && !_eq2.wkey));
-    var _handsOnly = !_swords;
-    function _obj(sx, sy){
-      return [_cam.width / 2 + (sx - _cam.width / 2) / _z,
-              _cam.height / 2 + (sy - _cam.height / 2) / _z];
-    }
-    var _dispH = _cam.height * 1.70;
-    var _dispW = _dispH;                        /* marco cuadrado */
-    var _botY = _cam.height * 1.45; /* contenido FP abajo en esquinas, sin recorte arriba (video Franklin 21:36) */
-    if(_handsOnly){
-      var _hKey = "fp-hands-" + fpKey.slice(3);
-      sc.fpImg.setVisible(false);
-      [[sc.fpL, 0, _cam.width * 0.36], [sc.fpR, 256, _cam.width * 0.64]].forEach(function(cfg){
-        var spr = cfg[0]; if(!spr) return;
-        if(!spr.anims.currentAnim || spr.anims.currentAnim.key !== _hKey) spr.play(_hKey);
-        spr.setCrop(cfg[1], 0, 256, 512);
-        spr.setDisplaySize((_dispW / 2) / _z, _dispH / _z);
-        var p = _obj(cfg[2], _botY);
-        spr.setPosition(p[0], p[1]);
-        spr.setVisible(sc.textures.exists(_hKey));
+    var _state = fpKey.slice(3);
+    var _frames = _state === "slash" ? 15 : 13;
+    var _pw = _state === "slash" ? Math.max(0, Math.min(1, 1 - S.punchAnimT / 1.05)) : 0;
+    var _frame = _state === "slash" ? Math.min(14, Math.floor(_pw * 15))
+                                    : Math.floor(now / 83.3) % 13;
+    var _sheet = "assets/fp/titan-fp-" + (_swords ? "" : "hands-") + _state + ".webp";
+    var _layer = document.getElementById("fp-layer");
+    if(_layer){
+      _layer.classList.add("on");
+      var _bob = S.moving ? Math.sin(now / 170) * 0.7 : Math.sin(now / 620) * 0.35;
+      _layer.style.transform = "translateY(" + _bob.toFixed(2) + "vh)";
+      [["fp-arm-l", 0], ["fp-arm-r", 37.73]].forEach(function(cfg){
+        var el = document.getElementById(cfg[0]); if(!el) return;
+        var key = _sheet + "|" + _frame;
+        if(el.dataset.fpKey !== key){
+          el.dataset.fpKey = key;
+          el.style.backgroundImage = "url(" + _sheet + ")";
+          el.style.backgroundSize = (_frames * 92) + "vh 92vh";
+          el.style.backgroundPosition = "-" + (_frame * 92 + cfg[1]).toFixed(2) + "vh 0";
+        }
       });
-      var _showW2 = !!_wkey && sc.textures.exists("wpn-" + _wkey + "-s");
-      if(_showW2){
-        var _wSize2 = _cam.height * (_wkey === "dagas" ? 0.52 : 0.70);
-        sc.fpWpnR.setTexture("wpn-" + _wkey + "-s");
-        sc.fpWpnR.setDisplaySize(_wSize2 / _z, _wSize2 / _z);
-        sc.fpWpnR.setAngle(18);
-        var _pr2 = _obj(_cam.width * 0.64, _cam.height * 0.86);
-        sc.fpWpnR.setPosition(_pr2[0], _pr2[1]);
-        sc.fpWpnR.setVisible(true);
-        if(_wkey === "dagas"){
-          sc.fpWpnL.setTexture("wpn-dagas-s");
-          sc.fpWpnL.setDisplaySize(_wSize2 / _z, _wSize2 / _z);
-          sc.fpWpnL.setAngle(-18); sc.fpWpnL.setFlipX(true);
-          var _pl2 = _obj(_cam.width * 0.36, _cam.height * 0.86);
-          sc.fpWpnL.setPosition(_pl2[0], _pl2[1]);
-          sc.fpWpnL.setVisible(true);
-        } else sc.fpWpnL.setVisible(false);
-      } else { sc.fpWpnR.setVisible(false); sc.fpWpnL.setVisible(false); }
-    } else if(fpKey === "fp-slash" && _swords){
-      if(!sc.fpImg.anims.currentAnim || sc.fpImg.anims.currentAnim.key !== fpKey)
-        sc.fpImg.play(fpKey);
-      sc.fpImg.setCrop();
-      sc.fpImg.setDisplaySize(_dispW / _z, _dispH / _z);
-      var _pc = _obj(_cam.width / 2, _botY);
-      sc.fpImg.setPosition(_pc[0], _pc[1]);
-      sc.fpImg.setVisible(true);
-      if(sc.fpL) sc.fpL.setVisible(false);
-      if(sc.fpR) sc.fpR.setVisible(false);
-      sc.fpWpnR.setVisible(false); sc.fpWpnL.setVisible(false);
-    } else {
-      sc.fpImg.setVisible(false);
-      var _cropY = _handsOnly ? 270 : 0, _cropH = 512 - _cropY;
-      var _sideH = _dispH * (_cropH / 512);
-      [[sc.fpL, 0, _cam.width * 0.36], [sc.fpR, 256, _cam.width * 0.64]].forEach(function(cfg){
-        var spr = cfg[0]; if(!spr) return;
-        if(!spr.anims.currentAnim || spr.anims.currentAnim.key !== fpKey) spr.play(fpKey);
-        spr.setCrop(cfg[1], _cropY, 256, _cropH);
-        spr.setDisplaySize((_dispW / 2) / _z, _sideH / _z);
-        var p = _obj(cfg[2], _botY);
-        spr.setPosition(p[0], p[1]);
-        spr.setVisible(true);
-      });
-      /* arma equipada real en la mano derecha (dagas en las dos) */
-      var _showW = !!_wkey && sc.textures.exists("wpn-" + _wkey + "-s");
-      if(_showW){
-        var _wSize = _cam.height * (_wkey === "dagas" ? 0.32 : 0.42);
-        sc.fpWpnR.setTexture("wpn-" + _wkey + "-s");
-        sc.fpWpnR.setDisplaySize(_wSize / _z, _wSize / _z);
-        sc.fpWpnR.setAngle(18);
-        var _pr = _obj(_cam.width * 0.82, _cam.height * 0.80);
-        sc.fpWpnR.setPosition(_pr[0], _pr[1]);
-        sc.fpWpnR.setVisible(true);
-        if(_wkey === "dagas"){
-          sc.fpWpnL.setTexture("wpn-dagas-s");
-          sc.fpWpnL.setDisplaySize(_wSize / _z, _wSize / _z);
-          sc.fpWpnL.setAngle(-18); sc.fpWpnL.setFlipX(true);
-          var _pl = _obj(_cam.width * 0.18, _cam.height * 0.80);
-          sc.fpWpnL.setPosition(_pl[0], _pl[1]);
-          sc.fpWpnL.setVisible(true);
-        } else sc.fpWpnL.setVisible(false);
-      } else { sc.fpWpnR.setVisible(false); sc.fpWpnL.setVisible(false); }
+      var _swing = _state === "slash" ? Math.sin(Math.PI * _pw) : 0;
+      var _wr = document.getElementById("fp-wpn-r");
+      var _wl = document.getElementById("fp-wpn-l");
+      if(_wr){
+        if(_wkey && !_swords){
+          var _src = "assets/weapons/" + _wkey + "_s.png";
+          if(_wr.dataset.src !== _src){ _wr.dataset.src = _src; _wr.src = _src; }
+          _wr.style.display = "block";
+          _wr.style.transform = "translate(" + (-13 * _swing).toFixed(2) + "vh," +
+            (-9 * _swing).toFixed(2) + "vh) rotate(" + (14 - 62 * _swing).toFixed(1) + "deg)";
+        } else _wr.style.display = "none";
+      }
+      if(_wl){
+        if(_wkey === "dagas" && !_swords){
+          if(_wl.dataset.src !== "assets/weapons/dagas_s.png"){
+            _wl.dataset.src = "assets/weapons/dagas_s.png";
+            _wl.src = "assets/weapons/dagas_s.png";
+          }
+          _wl.style.display = "block";
+          _wl.style.transform = "scaleX(-1) rotate(" + (14 - 30 * _swing).toFixed(1) + "deg)";
+        } else _wl.style.display = "none";
+      }
     }
   } else {
+    var _fpLayerOff = document.getElementById("fp-layer");
+    if(_fpLayerOff) _fpLayerOff.classList.remove("on");
     if(sc.fpImg) sc.fpImg.setVisible(false);
     if(sc.fpL) sc.fpL.setVisible(false);
     if(sc.fpR) sc.fpR.setVisible(false);
