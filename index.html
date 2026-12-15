@@ -1653,7 +1653,7 @@ var BOSS_SPAWNS = [
 /* Única vía entre mundos. Cada portal teletransporta al centro del mundo
    destino, lejos de su portal de regreso para no rebotar. */
 var PORTALS = [
-  { x:3680, y:1280, to:"desierto", toX:5760, toY:2020, label:"Portal al Desierto de Fuego" },
+  { x:3680, y:1280, to:"desierto", toX:5760, toY:2020, label:"Portal al Desierto de Fuego", lock:"ent-anciano" },
   { x:4020, y:1280, to:"bosque",   toX:1920, toY:2020, label:"Portal al Bosque Verde" },
   { x:7520, y:1280, to:"montana",  toX:9600, toY:2020, label:"Portal a la Montaña Oscura" },
   { x:7860, y:1280, to:"desierto", toX:5760, toY:2020, label:"Portal al Desierto de Fuego" }
@@ -1676,6 +1676,30 @@ function inSpot001(x, y){ return x >= SPOT_BV_001.x1 && x <= SPOT_BV_001.x2 && y
 /* Arena del Rey Slime: su guarida delimitada al norte del bosque. */
 var LAIR_ARENA = { x1:1560, y1:170, x2:2280, y2:700 };
 function inLairArena(x, y){ return x >= LAIR_ARENA.x1 && x <= LAIR_ARENA.x2 && y >= LAIR_ARENA.y1 && y <= LAIR_ARENA.y2; }
+/* Arenas delimitadas de los jefes restantes de Bosque Verde (v35):
+   cada jefe y su escolta quedan confinados a su arena; si el jugador
+   sale lejos, el jefe suelta y regresa a su sitio. */
+var BOSS_ARENAS = {
+  "rey-duende":  { x1:2920, y1:1780, x2:3680, y2:2420 },
+  "lobo-alfa":   { x1:480,  y1:220,  x2:1620, y2:1020 },
+  "ent-anciano": { x1:3120, y1:140,  x2:3760, y2:820 }
+};
+function bossArenaOf(m){ return m ? (BOSS_ARENAS[m.bossKey] || BOSS_ARENAS[m.guardOf] || null) : null; }
+function inRect(x, y, r){ return x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2; }
+/* Zonas peligrosas de raices del Ent Anciano: aviso rojo y luego dano
+   persistente que obliga a moverse. */
+var rootZones = [];
+/* Portal frontera: al Desierto solo tras derrotar al Ent Anciano Nv.20.
+   Desbloqueo permanente y persistido; regresar siempre permitido. */
+function portalDesiertoUnlocked(){
+  return !!(typeof S !== "undefined" && S &&
+    (S.portalDesierto || (S.bossKills && S.bossKills["ent-anciano"] > 0)));
+}
+window.__faBosses = function(){ return { arenas: BOSS_ARENAS, rootZones: rootZones.length,
+  portalDesierto: portalDesiertoUnlocked(),
+  bosses: (typeof monsters !== "undefined" && monsters) ? monsters.filter(function(m){ return m.boss || m.guard; }).map(function(m){
+    return { key:m.bossKey || ("guardia:" + m.guardOf), name:m.name, alive:m.alive, hp:Math.ceil(m.hp),
+             state:m.state, mech:m.mechState || null, x:Math.round(m.x), y:Math.round(m.y) }; }) : [] }; };
 window.__faSpot = function(){ return { spot: SPOT_BV_001, arena: LAIR_ARENA,
   members: (typeof monsters !== "undefined" && monsters) ? monsters.filter(function(m){ return m.spotId === SPOT_BV_001.id; }).map(function(m){ return { name:m.name, alive:m.alive, state:m.state, x:Math.round(m.x), y:Math.round(m.y) }; }) : [] }; };
 var DIALOG_QUEST = "«¡Aventurero, necesitamos tu ayuda!<br>Los Slimes están atacando nuestros campos.<br>Su rey se ha vuelto demasiado poderoso.<br>Debes eliminar a sus criaturas y derrotarlo.<br>Encuentra su guarida al norte del bosque.<br>¡Protege nuestro pueblo!»";
@@ -2655,7 +2679,8 @@ function makeMonster(typeKey, x, y, boss){
     goldMin:t.goldMin, goldMax:t.goldMax, h:t.h, speed:t.speed, aggro:t.aggro,
     alive:true, respawnT:0, state:"idle", wanderT:rnd(0,2), wx:x, wy:y,
     hitT:0, flash:0, phase:Math.random()*6.28, target:null, face:1, warn:false,
-    spotId:null, level:null, mini:false, splitStage:0
+    spotId:null, level:null, mini:false, splitStage:0,
+    mechT:2, mechState:null, telegraph:0, guard:false, guardOf:null, dashX:0, dashY:0, hitDone:false, strafeDir:1
   };
 }
 function init(){
@@ -2839,14 +2864,19 @@ function renderHUD(){
       : "Entra a la guarida del Rey Slime, al norte del bosque";
   }
   else if(S.quest === 3) obj.textContent = "Regresa a Raíz Clara y habla con el Anciano Elian";
-  else obj.textContent = "El bosque está en paz. Sigue cazando Duendes, Lobos y Ents si quieres.";
+  else obj.textContent = portalDesiertoUnlocked()
+    ? "Portal al Desierto de Fuego abierto: entra al anillo dorado del este del bosque."
+    : "Derrota al Ent Anciano (Nv. 20), al noreste, para abrir el portal al Desierto de Fuego.";
   $("btn-potion").disabled = S.potions <= 0 || S.hp >= S.maxHp;
   var boss = monsters ? monsters.find(function(m){ return m.boss && m.alive && (S.target === m || (m.state === "chase" && dist(S, m) < 520)); }) : null;
   if(boss){
     $("bossbar").classList.remove("hidden");
     var bn = document.querySelector("#bossbar .bname");
     if(bn) bn.textContent = boss.name.split(" · ")[0].toUpperCase() +
-      (boss.bossKey === "rey-slime" ? " · FASE " + (boss.splitStage + 1) + "/4" : "");
+      (boss.bossKey === "rey-slime" ? " · FASE " + (boss.splitStage + 1) + "/4"
+        : boss.bossKey === "rey-duende" ? " · GUARDIAS " + monsters.filter(function(o){ return o.guard && o.alive; }).length
+        : boss.bossKey === "lobo-alfa" ? (boss.mechState === "lunge" ? " · ¡EMBISTE!" : boss.mechState === "telegraph" ? " · ¡VA A EMBESTIR!" : " · ACECHA")
+        : boss.bossKey === "ent-anciano" ? (boss.telegraph > 0 ? " · ¡RAÍCES!" : " · CUIDA EL SUELO") : "");
     $("boss-hp").style.width = (100 * boss.hp / boss.maxHp) + "%";
     $("boss-hp-t").textContent = Math.ceil(boss.hp) + " / " + boss.maxHp;
   } else $("bossbar").classList.add("hidden");
@@ -3019,9 +3049,156 @@ function checkSlimeSplit(m){
     if(window.__faSaveSoon) window.__faSaveSoon();
   }
 }
+/* ===== Mecanicas propias de jefes de Bosque Verde (v35) ===== */
+function guardsAlive(m){ return monsters.filter(function(o){ return o.guard && o.alive && o.guardOf === m.bossKey; }).length; }
+function summonGuards(m){
+  var arena = BOSS_ARENAS[m.bossKey];
+  var n = Math.min(2 - guardsAlive(m), 2);
+  for(var i = 0; i < n; i++){
+    var ang = (i / Math.max(1, n)) * Math.PI * 2 + 0.7;
+    var g = makeMonster("duende",
+      clamp(m.x + Math.cos(ang) * 110, arena.x1 + 40, arena.x2 - 40),
+      clamp(m.y + Math.sin(ang) * 80, arena.y1 + 40, arena.y2 - 40), false);
+    g.guard = true; g.guardOf = m.bossKey; g.level = 10;
+    g.name = "Guardia del Rey · Nv. 10";
+    g.maxHp = g.hp = 110; g.atk = 12; g.xp = 60;
+    g.goldMin = 40; g.goldMax = 70; g.h = 122; g.speed = 138;
+    g.state = "chase"; g.hx = m.hx; g.hy = m.hy;
+    monsters.push(g);
+  }
+  if(n > 0){
+    floatText(m.x, m.y - m.h - 34, "¡GUARDIAS!", "#ffd94d", true);
+    rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.6, hex:0xffd94d, maxR:130 });
+    log("¡El Rey Duende convoca a su guardia! Mientras su escolta pelea, él guarda distancia.", "bad");
+  }
+}
+/* Devuelve true si la mecanica propia ya movio al jefe este fotograma. */
+function bossChase(m, dt, dP){
+  var arena = bossArenaOf(m);
+  if(arena && !inRect(S.x, S.y, { x1:arena.x1 - 220, y1:arena.y1 - 220, x2:arena.x2 + 220, y2:arena.y2 + 220 })){
+    m.state = "return"; m.mechState = null; m.telegraph = 0;
+    if(S.target === m) S.target = null;
+    return true;
+  }
+  if(m.guard) return false;
+  if(m.bossKey === "rey-duende"){
+    m.mechT -= dt;
+    if(m.telegraph > 0){
+      m.telegraph -= dt; m.warn = true; m.flash = 0.05;
+      if(m.telegraph <= 0){ summonGuards(m); m.mechT = 7; }
+      return true;
+    }
+    var g = guardsAlive(m);
+    if(m.mechT <= 0){
+      if(g < 2){
+        m.telegraph = 0.8; m.warn = true;
+        floatText(m.x, m.y - m.h - 34, "¡CONVOCA GUARDIAS!", "#ff8a70", true);
+        rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.8, hex:0xff5a46, maxR:110 });
+        return true;
+      }
+      m.mechT = 3;
+    }
+    if(g > 0){
+      /* Alterna con su escolta: la guardia pelea y el rey guarda
+         distancia, rodeando al jugador sin dejarse pegar facil. */
+      var a1 = Math.atan2(S.y - m.y, S.x - m.x);
+      if(dP < 185){ m.x -= Math.cos(a1) * m.speed * 0.95 * dt; m.y -= Math.sin(a1) * m.speed * 0.95 * dt; }
+      else if(dP > 320){ m.x += Math.cos(a1) * m.speed * 0.75 * dt; m.y += Math.sin(a1) * m.speed * 0.75 * dt; }
+      else { m.x += -Math.sin(a1) * m.strafeDir * m.speed * 0.55 * dt; m.y += Math.cos(a1) * m.strafeDir * m.speed * 0.55 * dt; }
+      m.face = Math.cos(a1) >= 0 ? 1 : -1;
+      return true;
+    }
+    return false; /* sin escolta: ataca el mismo, cuerpo a cuerpo */
+  }
+  if(m.bossKey === "lobo-alfa"){
+    if(!m.mechState){ m.mechState = "stalk"; m.mechT = 2.2; }
+    m.mechT -= dt;
+    var a2 = Math.atan2(S.y - m.y, S.x - m.x);
+    m.face = Math.cos(a2) >= 0 ? 1 : -1;
+    if(m.mechState === "stalk"){
+      /* Acecha en circulo a media distancia, cambiando de ritmo. */
+      var radial = dP > 250 ? 1 : (dP < 190 ? -0.7 : 0);
+      var spd = dP > 520 ? 250 : 155;
+      m.x += (Math.cos(a2) * radial - Math.sin(a2) * m.strafeDir * 0.85) * spd * dt;
+      m.y += (Math.sin(a2) * radial + Math.cos(a2) * m.strafeDir * 0.85) * spd * dt;
+      if(dP < 64){ m.hitT -= dt; if(m.hitT <= 0){ m.hitT = 1.1; hurtPlayer(Math.max(1, irnd(m.atk - 2, m.atk + 3))); } }
+      if(m.mechT <= 0 && dP < 560){
+        m.mechState = "telegraph"; m.mechT = 0.7; m.warn = true;
+        floatText(m.x, m.y - m.h - 34, "¡VA A EMBESTIR!", "#ff8a70", true);
+        rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.7, hex:0xff5a46, maxR:100 });
+      } else if(m.mechT <= 0) m.mechT = 0.6;
+      return true;
+    }
+    if(m.mechState === "telegraph"){
+      m.warn = true; m.flash = 0.05;
+      if(m.mechT <= 0){
+        m.mechState = "lunge"; m.mechT = 0.48; m.hitDone = false;
+        m.dashX = Math.cos(a2); m.dashY = Math.sin(a2);
+        floatText(m.x, m.y - m.h - 34, "¡EMBISTE!", "#ffd94d", true);
+        if(window.__faSparks) window.__faSparks(m.x, m.y - 30, [0xffffff, 0xffd88a], 10, 120, 20, 240);
+      }
+      return true;
+    }
+    if(m.mechState === "lunge"){
+      m.x += m.dashX * 640 * dt; m.y += m.dashY * 640 * dt;
+      m.face = m.dashX >= 0 ? 1 : -1;
+      if(!m.hitDone && dP < 82){
+        m.hitDone = true;
+        hurtPlayer(Math.round(m.atk * 1.5));
+        S.x += m.dashX * 95; S.y += m.dashY * 95; /* empujon de la embestida */
+        shakeReq = 1;
+        floatText(S.x, S.y - 190, "¡EMBESTIDA!", "#ff8a70", true);
+      }
+      if(m.mechT <= 0){ m.mechState = "recover"; m.mechT = 1.1; }
+      return true;
+    }
+    /* recover: respira y vuelve a acechar con otro ritmo */
+    if(dP < 64){ m.hitT -= dt; if(m.hitT <= 0){ m.hitT = 1.1; hurtPlayer(Math.max(1, irnd(m.atk - 2, m.atk + 3))); } }
+    else if(dP > 200){ m.x += Math.cos(a2) * 110 * dt; m.y += Math.sin(a2) * 110 * dt; }
+    if(m.mechT <= 0){ m.mechState = "stalk"; m.mechT = rnd(1.6, 2.6); if(Math.random() < 0.6) m.strafeDir *= -1; }
+    return true;
+  }
+  if(m.bossKey === "ent-anciano"){
+    m.mechT -= dt;
+    if(m.telegraph > 0){
+      m.telegraph -= dt; m.warn = true; m.flash = 0.05;
+      return true; /* golpea el suelo: quieto mientras salen las raices */
+    }
+    if(m.mechT <= 0 && dP < 620){
+      m.telegraph = 1.0; m.warn = true; m.mechT = 6.5;
+      var offs = [[0, 0], [150, 60], [-150, 60]];
+      offs.forEach(function(o){
+        rootZones.push({ x:clamp(S.x + o[0], arena.x1 + 60, arena.x2 - 60),
+                         y:clamp(S.y + o[1], arena.y1 + 60, arena.y2 - 60),
+                         r:92, warn:1.0, active:0, tick:0 });
+      });
+      floatText(m.x, m.y - m.h - 34, "¡RAÍCES!", "#a7f36a", true);
+      rings.push({ id:++fxSeq, x:m.x, y:m.y + 4, t:0, life:0.8, hex:0x57c465, maxR:150 });
+      log("¡El Ent Anciano golpea el suelo! Sal de los circulos rojos: las raices quedan danando el suelo.", "bad");
+      shakeReq = 1;
+      return true;
+    }
+    if(m.mechT <= 0) m.mechT = 1;
+    return false; /* avance lento normal entre raices */
+  }
+  return false;
+}
+function updateRootZones(dt){
+  for(var i = rootZones.length - 1; i >= 0; i--){
+    var z = rootZones[i];
+    if(z.warn > 0){ z.warn -= dt; continue; }
+    z.active += dt; z.tick -= dt;
+    if(z.active > 4){ rootZones.splice(i, 1); continue; }
+    if(!S.dead && z.tick <= 0 && dist(S, z) < z.r){
+      z.tick = 0.5;
+      hurtPlayer(7);
+      floatText(S.x, S.y - 196, "¡RAÍCES!", "#a7f36a", false);
+    }
+  }
+}
 function killMonster(m){
   m.alive = false;
-  m.respawnT = m.mini ? 9999 : m.bossKey === "rey-slime" ? 300 : (m.boss ? 240 : m.spotId ? SPOT_BV_001.respawn : 6);
+  m.respawnT = (m.mini || m.guard) ? 9999 : m.bossKey === "rey-slime" ? 300 : (m.boss ? 240 : m.spotId ? SPOT_BV_001.respawn : 6);
   if(S.target === m) S.target = null;
   corpses.push({ id:++fxSeq, img:m.img, x:m.x, y:m.y, h:m.h, t:0, life:0.55, face:m.face || 1, phase:m.phase });
   if(m.type === "ent" && window.__faSparks){
@@ -3060,9 +3237,19 @@ function killMonster(m){
     S.bossDead = true; S.quest = 3;
     banner("¡REY SLIME DERROTADO!<small>Regresa con el Anciano Elian</small>");
     log("¡Derrotaste al Rey Slime! Regresa a Raíz Clara y habla con el Anciano Elian.", "gold");
+  } else if(m.bossKey === "ent-anciano" && !S.portalDesierto){
+    S.portalDesierto = true;
+    banner("¡ENT ANCIANO DERROTADO!<small>Portal al Desierto de Fuego desbloqueado</small>");
+    log("¡Derrotaste al Ent Anciano, jefe frontera del Bosque Verde! El portal dorado del este ya te deja pasar al Desierto de Fuego (Nv. 20-40). Podras regresar cuando quieras.", "gold");
+    if(window.__faSaveSoon) window.__faSaveSoon();
   } else if(m.boss){
     banner("¡" + m.name.split(" · ")[0].toUpperCase() + " DERROTADO!<small>Jefe de " + worldOf(m.hx).name + "</small>");
     log("¡Derrotaste a " + m.name + ", jefe de " + worldOf(m.hx).name + "!", "gold");
+  }
+  if(m.bossKey === "rey-duende"){
+    var _fled = 0;
+    monsters.forEach(function(o){ if(o.guard && o.alive){ o.alive = false; o.respawnT = 9999; _fled++; } });
+    if(_fled) log("La guardia del Rey Duende huye al caer su rey.", "gold");
   }
   if(S.quest === 1 && m.type === "slime" && !m.boss && !m.mini){
     S.kills++;
@@ -3165,6 +3352,12 @@ function update(dt){
     for(var pi = 0; pi < PORTALS.length; pi++){
       var po = PORTALS[pi];
       if(Math.abs(S.x - po.x) < 55 && Math.abs(S.y - po.y) < 55 && worldOf(po.x).id === S.worldId){
+        if(po.lock === "ent-anciano" && !portalDesiertoUnlocked()){
+          S.portalCd = 2.5;
+          banner("PORTAL BLOQUEADO<small>Derrota al Ent Anciano · Nv. 20</small>");
+          log("El portal al Desierto de Fuego esta bloqueado: primero derrota al Ent Anciano (Nv. 20), el jefe frontera al noreste del Bosque Verde.", "bad");
+          break;
+        }
         S.x = po.toX; S.y = po.toY; S.tx = null; S.ty = null; S.target = null;
         S.worldId = po.to; S.portalsVisited = S.portalsVisited || {}; S.portalsVisited[po.to] = true;
         S.portalCd = 2.5;
@@ -3245,6 +3438,7 @@ function update(dt){
       m.respawnT -= dt;
       if(m.respawnT <= 0 && !m.mini){
         m.alive = true; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.state = "idle";
+        m.mechState = null; m.telegraph = 0; m.mechT = 2;
         if(m.bossKey === "rey-slime"){ m.splitStage = 0; m.h = 168; S.reySlimeSplit = 0;
           log("El Rey Slime ha vuelto a su guarida, al norte del bosque.", "sys"); }
       }
@@ -3257,7 +3451,8 @@ function update(dt){
        responden (estado "chase") cuando el jugador los ataca primero,
        por orden suya: tocarlos o pulsar «Atacar». */
     if(m.state === "chase"){
-      if(S.dead || dH > (m.spotId ? SPOT_BV_001.leash : 560) || inRaizClara(S.x, S.y)){ m.state = "return"; if(S.target === m) S.target = null; }
+      if(S.dead || dH > (m.spotId ? SPOT_BV_001.leash : (bossArenaOf(m) ? 9999 : 560)) || inRaizClara(S.x, S.y)){ m.state = "return"; if(S.target === m) S.target = null; }
+      else if(bossChase(m, dt, dP)){ /* mecanica propia del jefe (v35) */ }
       else if(dP > (m.boss ? 62 : 48)){
         var a = Math.atan2(S.y - m.y, S.x - m.x);
         m.x += Math.cos(a) * m.speed * dt; m.y += Math.sin(a) * m.speed * dt;
@@ -3287,12 +3482,12 @@ function update(dt){
        de la esquina, el lobo ni siquiera lo sigue hasta el borde. */
     var zn = m.type === "lobo" ? WOLF_ZONE
       : (m.bossKey === "rey-slime" || m.mini) ? LAIR_ARENA
-      : { x1:m.zone.x1 + 70, y1:110, x2:m.zone.x2 - 70, y2:WORLD_H - 90 };
+      : bossArenaOf(m) || { x1:m.zone.x1 + 70, y1:110, x2:m.zone.x2 - 70, y2:WORLD_H - 90 };
     if(m.x < zn.x1 || m.x > zn.x2 || m.y < zn.y1 || m.y > zn.y2){
       m.x = clamp(m.x, zn.x1, zn.x2);
       m.y = clamp(m.y, zn.y1, zn.y2);
-      if(m.state === "chase"){ m.state = "return"; if(S.target === m) S.target = null; }
-    } else if(m.state === "chase" && (S.x < zn.x1 - 160 || S.x > zn.x2 + 160 || S.y < zn.y1 - 160 || S.y > zn.y2 + 160)){
+      if(m.state === "chase" && !bossArenaOf(m)){ m.state = "return"; if(S.target === m) S.target = null; }
+    } else if(m.state === "chase" && !bossArenaOf(m) && (S.x < zn.x1 - 160 || S.x > zn.x2 + 160 || S.y < zn.y1 - 160 || S.y > zn.y2 + 160)){
       m.state = "return"; if(S.target === m) S.target = null;
     }
     /* Raíz Clara: ningún monstruo entra en la ciudad segura. */
@@ -3304,6 +3499,8 @@ function update(dt){
       if(m.state === "chase"){ m.state = "return"; if(S.target === m) S.target = null; }
     }
   });
+
+  updateRootZones(dt);
 
   /* Aviso de peligro: un enemigo que NO es tu objetivo viene a pegarte por
      detrás o por el costado (fuera de tu cono de vista, ~70° hacia cada
@@ -3369,7 +3566,7 @@ function updateFx(dt){
    almacenes saves/backups/metadata, 5 respaldos rotativos, checksum,
    recuperación de la última copia válida y nunca partida vacía ante
    error. Solo datos por ID, nunca sprites. */
-var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v34";
+var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v35";
 var faSaveReady = false, faSaveTimer = null, faLastSnap = "";
 function faChecksum(str){ var h = 0x811c9dc5; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ("0000000" + h.toString(16)).slice(-8); }
 function faSnapshot(){
@@ -3386,6 +3583,9 @@ function faSnapshot(){
     reySlimeSplit: S.reySlimeSplit || 0,
     reySlimeHp: (function(){ var r = monsters && monsters.find(function(m){ return m.bossKey === "rey-slime" && m.alive; }); return r ? Math.ceil(r.hp) : (S.reySlimeHp || 0); })(),
     bossKills: S.bossKills || {}, portalsVisited: S.portalsVisited || {},
+    portalDesierto: !!S.portalDesierto,
+    bossHp: (function(){ var o = {}; if(monsters) monsters.forEach(function(m){
+      if(m.boss && m.alive && m.hp < m.maxHp) o[m.bossKey] = Math.ceil(m.hp); }); return o; })(),
     mounted: S.mounted, reforjas: S.reforjas || 0,
     classHistory: S.classHistory || ["titan"], pureClass: !!S.pureClass,
     signaturePowers: S.signaturePowers || [], pkMode: !!S.pkMode,
@@ -3452,7 +3652,7 @@ function faApplySave(d){
   ["x","y","worldId","hp","mp","level","xp","gold","diamonds","rayoStones","potions",
    "equipment","chest","warehouse","gemBag","quest","kills","bossSpawned","bossDead",
    "reySlimeSplit","reySlimeHp",
-   "bossKills","portalsVisited","mounted","reforjas","classHistory","pureClass",
+   "bossKills","portalsVisited","portalDesierto","bossHp","mounted","reforjas","classHistory","pureClass",
    "signaturePowers","pkMode","arenaWins","arenaLosses","arenaStreak"].forEach(function(k){
     if(d[k] !== undefined) S[k] = d[k];
   });
@@ -3463,6 +3663,9 @@ function faApplySave(d){
   recalcEquipStats();
   S.hp = Math.min(S.maxHp, Math.max(1, S.hp)); S.mp = Math.min(S.maxMp, Math.max(0, S.mp));
   elianTalked = S.quest > 0;
+  if(monsters && S.bossHp) monsters.forEach(function(m){
+    if(m.boss && S.bossHp[m.bossKey] > 0) m.hp = Math.min(m.maxHp, S.bossHp[m.bossKey]);
+  });
   /* El Rey Slime persiste: si la partida se cerro a mitad de la pelea,
      vuelve a su guarida con su vida y fase; tras la mision, reaparece
      en su arena para volver a pelearlo. */
@@ -4361,7 +4564,8 @@ var BootScene = {
     PORTALS.forEach(function(po){
       var pp2 = isoPt(po.x, po.y);
       var wid = worldOf(po.x).id;
-      regW(wid, sc.add.text(pp2.x, pp2.y - 96, po.label, { fontFamily:"system-ui, sans-serif", fontSize:"14px", fontStyle:"bold", color:"#ffe9a8", stroke:"#000000", strokeThickness:4 }).setOrigin(0.5, 1).setDepth(99001));
+      po._labelObj = sc.add.text(pp2.x, pp2.y - 96, po.label, { fontFamily:"system-ui, sans-serif", fontSize:"14px", fontStyle:"bold", color:"#ffe9a8", stroke:"#000000", strokeThickness:4 }).setOrigin(0.5, 1).setDepth(99001);
+      regW(wid, po._labelObj);
       regW(wid, sc.add.image(pp2.x, pp2.y - 40, "glow").setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd94d).setAlpha(0.35).setDisplaySize(190, 190).setDepth(po.x + po.y - 1));
     });
 
@@ -5082,6 +5286,47 @@ function syncVisuals(sc, now, dt){
     dg.lineStyle(1.5, 0xe9b949, 0.5);
     dg.strokeEllipse(ac.x, ac.y, (LAIR_ARENA.x2 - LAIR_ARENA.x1) * 1.34, (LAIR_ARENA.y2 - LAIR_ARENA.y1) * 1.34);
   }
+  if(S.worldId === "bosque"){
+    Object.keys(BOSS_ARENAS).forEach(function(k){
+      var ar2 = BOSS_ARENAS[k];
+      var cc = { x:(ar2.x1 + ar2.x2) / 2, y:(ar2.y1 + ar2.y2) / 2 };
+      if(dist(S, cc) > 1150) return;
+      var ac2 = isoPt(cc.x, cc.y);
+      dg.lineStyle(3, 0xc22e1d, 0.5);
+      dg.strokeEllipse(ac2.x, ac2.y, (ar2.x2 - ar2.x1) * 1.42, (ar2.y2 - ar2.y1) * 1.42);
+      dg.lineStyle(1.5, 0xe9b949, 0.45);
+      dg.strokeEllipse(ac2.x, ac2.y, (ar2.x2 - ar2.x1) * 1.34, (ar2.y2 - ar2.y1) * 1.34);
+    });
+    rootZones.forEach(function(z){
+      var zp = isoPt(z.x, z.y);
+      if(z.warn > 0){
+        var pul3 = REDUCED ? 0 : Math.sin(now / 120) * 6;
+        dg.fillStyle(0xff3b2a, 0.28);
+        dg.fillEllipse(zp.x, zp.y, (z.r + pul3) * 2.1, (z.r + pul3) * 1.05);
+        dg.lineStyle(3, 0xff5a46, 0.95);
+        dg.strokeEllipse(zp.x, zp.y, (z.r + pul3) * 2.1, (z.r + pul3) * 1.05);
+      } else {
+        dg.fillStyle(0x2e4d1e, 0.55);
+        dg.fillEllipse(zp.x, zp.y, z.r * 2.1, z.r * 1.05);
+        dg.lineStyle(4, 0x57c465, 0.9);
+        for(var ri2 = -2; ri2 <= 2; ri2++){
+          dg.beginPath();
+          dg.moveTo(zp.x + ri2 * 30, zp.y + 10);
+          dg.lineTo(zp.x + ri2 * 38, zp.y - 42 - Math.abs(ri2) * -6);
+          dg.strokePath();
+        }
+        dg.lineStyle(2.5, 0xa7f36a, 0.8);
+        dg.strokeEllipse(zp.x, zp.y, z.r * 2.1, z.r * 1.05);
+      }
+    });
+    monsters.forEach(function(m){
+      if(!m.alive || !(m.telegraph > 0)) return;
+      var tp = isoPt(m.x, m.y + 6);
+      var pul4 = REDUCED ? 0 : Math.sin(now / 110) * 7;
+      dg.lineStyle(4, 0xff5a46, 0.95);
+      dg.strokeEllipse(tp.x, tp.y, (86 + pul4) * 2, 86 + pul4);
+    });
+  }
   if(S.quest === 2 && !S.bossDead){
     var lp = isoPt(LAIR.x, LAIR.y + 16);
     var pul = REDUCED ? 0 : Math.sin(now / 380) * 4;
@@ -5095,9 +5340,15 @@ function syncVisuals(sc, now, dt){
       if(worldOf(po.x).id !== S.worldId) return;
       var pp3 = isoPt(po.x, po.y + 8);
       var pul2 = REDUCED ? 0 : Math.sin(now / 320) * 5;
-      sc.portalGfx.lineStyle(4, 0xffd94d, 0.95);
+      var locked = po.lock === "ent-anciano" && !portalDesiertoUnlocked();
+      if(po._labelObj){
+        var want = locked ? po.label + " · BLOQUEADO: Ent Anciano Nv.20" : po.label;
+        if(po._labelObj.text !== want) po._labelObj.setText(want);
+        po._labelObj.setColor(locked ? "#ff8a70" : "#ffe9a8");
+      }
+      sc.portalGfx.lineStyle(4, locked ? 0xff5a46 : 0xffd94d, 0.95);
       sc.portalGfx.strokeEllipse(pp3.x, pp3.y, (58 + pul2) * 2, 58 + pul2);
-      sc.portalGfx.lineStyle(2, 0xfff3c4, 0.8);
+      sc.portalGfx.lineStyle(2, locked ? 0x8a2a1d : 0xfff3c4, 0.8);
       sc.portalGfx.strokeEllipse(pp3.x, pp3.y, (42 + pul2) * 2, 42 + pul2);
     });
   }
