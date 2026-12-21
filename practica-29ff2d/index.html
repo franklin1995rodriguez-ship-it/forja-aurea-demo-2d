@@ -1615,7 +1615,7 @@ var WORLD_W = ZONE_W * 3, WORLD_H = 2560, MARGIN = 95;
    Internamente comparten coordenadas, pero solo se ve y se pisa el mundo
    actual: los demás no se dibujan ni se pueden alcanzar caminando. */
 var WORLDS = [
-  { id:"bosque",  name:"Bosque Verde",     lv:"Nv. 1-20",  x1:0,          x2:ZONE_W,     bg:"#5d8a3c" },
+  { id:"bosque",  name:"Bosque Verde · Costa de Hierro", lv:"Prueba Titán",  x1:0,          x2:ZONE_W,     bg:"#5d8a3c" },
   { id:"desierto",name:"Desierto de Fuego",lv:"Nv. 20-40", x1:ZONE_W,     x2:ZONE_W * 2, bg:"#c98a4b" },
   { id:"montana", name:"Montaña Oscura",   lv:"Nv. 40-60", x1:ZONE_W * 2, x2:ZONE_W * 3, bg:"#3a3f4a" }
 ];
@@ -4335,7 +4335,7 @@ function updateFx(dt){
    almacenes saves/backups/metadata, 5 respaldos rotativos, checksum,
    recuperación de la última copia válida y nunca partida vacía ante
    error. Solo datos por ID, nunca sprites. */
-var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v48";
+var FA_SAVE_VERSION = 1, FA_GAME_VERSION = "v49";
 var faSaveReady = false, faSaveTimer = null, faLastSnap = "";
 function faChecksum(str){ var h = 0x811c9dc5; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ("0000000" + h.toString(16)).slice(-8); }
 function faSnapshot(){
@@ -8086,6 +8086,47 @@ if(isLandscape()){
     startBtn.addEventListener("click", enterFS);
   }
   syncFsBtn();
+})();
+</script>
+
+<!-- v49 PRUEBA TITAN: plan Unity aplicado a la 2D (21 dic 2026) -->
+<style>
+#fa-trial{position:fixed;left:8px;top:64px;z-index:60;background:rgba(16,12,6,.88);border:1px solid #c9a227;border-radius:10px;color:#f3e5bb;font:12px/1.45 system-ui,sans-serif;padding:8px 10px;max-width:230px}
+#fa-trial b{color:#ffd94d;letter-spacing:.04em}
+#fa-trial .done{color:#9be15d;text-decoration:line-through}
+#fa-trial button{float:right;background:none;border:0;color:#ffd94d;font-size:14px}
+.class-box{display:none!important}
+</style>
+<div id="fa-trial"><button id="fa-trial-x" aria-label="Ocultar">–</button><b>⚔ PRUEBA TITÁN v49</b><div id="fa-trial-list"></div><div style="opacity:.8">Bosque Verde · Costa de Hierro<br>Guardado automático activo</div></div>
+<script>
+(function(){
+ var list=document.getElementById('fa-trial-list'), box=document.getElementById('fa-trial');
+ document.getElementById('fa-trial-x').onclick=function(){var h=list.style.display==='none';list.style.display=h?'':'none';this.textContent=h?'–':'+';};
+ var warned=false;
+ function getS(){try{return window.__faState?window.__faState().S:window.S}catch(e){return null}}
+ function items(){try{var all=[],S=getS();if(S){Object.values(S.equipment||{}).forEach(function(i){if(i)all.push(i)});(S.chest||[]).forEach(function(i){if(i)all.push(i)});}return all;}catch(e){return[]}}
+ function tick(){
+  try{
+   var S=getS();
+   if(S){
+    if(S.heroClass&&S.heroClass!=='titan'){S.heroClass='titan';}
+    if(S.worldId&&S.worldId!=='bosque'){S.worldId='bosque';S.x=1920;S.y=2020;}
+    if(S.x>3745){S.x=3745;if(!warned){warned=true;if(window.banner)banner('Costa de Hierro<small>Fin del mundo de la prueba v49: un solo mundo continuo.</small>');}}
+    var eq=S.equipment||{}, all=items();
+    var steps=[
+     ['Empieza sin equipo, a puños', true],
+     ['Habla con Elian en Raíz Clara', (S.quest||0)>=1],
+     ['Derrota 5 Slimes ('+Math.min(S.kills||0,5)+'/5)', (S.kills||0)>=5||(S.quest||0)>=2],
+     ['Equipa un arma del botín/baúl', !!(eq.espada1||eq.espada2)],
+     ['Forja: mejora una pieza en la Herrería', all.some(function(i){return (i.plus||0)>=2})],
+     ['Vence al Rey Slime', !!(S.bossDead||(S.bossKills&&Object.keys(S.bossKills).length))],
+     ['Cierra y reabre: tu partida se guarda', (S.quest||0)>=1]
+    ];
+    list.innerHTML=steps.map(function(st){return '<div class="'+(st[1]?'done':'')+'">'+(st[1]?'✅ ':'⬜ ')+st[0]+'</div>'}).join('');
+   }
+  }catch(e){}
+ }
+ setInterval(tick,700);tick();
 })();
 </script>
 </body>
