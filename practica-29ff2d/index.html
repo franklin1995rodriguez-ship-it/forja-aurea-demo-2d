@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0a141b"><title>Forja Áurea — Demo Titán v58</title>
+<meta name="theme-color" content="#0a141b"><title>Forja Áurea — Demo Titán v59</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100dvh;width:100dvw;overflow:hidden;background:#0a141b;position:fixed;inset:0;font-family:system-ui,sans-serif;color:#f3e5bb}
@@ -74,7 +74,7 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 @media (max-height:500px){#dock button{width:44px;height:44px;font-size:18px}#dock{gap:5px}}{#quest{font-size:11px;max-width:40vw}#top{min-width:168px}#map{width:84px;height:56px}#mapwrap{top:calc(76px + env(safe-area-inset-top))}#joy{width:104px;height:104px}#knob{left:29px;top:29px;width:46px;height:46px}}
 </style></head><body>
 <div id="game"><canvas id="cv"></canvas></div>
-<div class="hud" id="top"><button class="tog" id="tog-top" aria-label="Minimizar panel del Titán">−</button><b>⚔ DEMO TITÁN v58</b>
+<div class="hud" id="top"><button class="tog" id="tog-top" aria-label="Minimizar panel del Titán">−</button><b>⚔ DEMO TITÁN v59</b>
 <div class="bar"><i id="hpbar"></i><span id="hptext"></span></div>
 <div class="bar xp"><i id="xpbar"></i><span id="xptext">XP 0 / 60</span></div>
 <div id="stats"></div></div>
@@ -90,9 +90,9 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 <button id="btn-potion">Poción</button><button id="btn-attack">ATACAR</button>
 <button id="btn-act">Hablar</button><span></span></div>
 <div id="start"><h1>FORJA ÁUREA</h1>
-<p><b>Demo Titán v58 · Para probar</b> — una rebanada de Forja Áurea: solo el Titán, en Bosque Verde · Costa de Hierro.<br>
-Empiezas a puños y lo ganas jugando: 3 armas dobles, 2 armaduras, amuleto, corcel (Nv.9) y alas (Nv.11). <b>Meta del demo: derrotar al Ent Anciano y llegar a Nv.11 con alas</b> (tope Nv.12). Las otras clases, mundos y el equipo superior se ven bloqueados: eso es del juego completo.</p>
-<p style="font-size:13px;opacity:.92">🧭 Sigue la flecha amarilla · 🏘 Raíz Clara tiene vecinos en sus casas · 🐴 Corcel Nv.9 · 🪽 Alas Nv.11</p>
+<p><b>Demo Titán v59 · Para probar</b> — solo el Titán, en un Bosque Verde grande de verdad: cruzar a pie hasta la guarida lejana toma varios minutos, con caminos, campamentos y altares de descanso en el viaje.<br>
+Empiezas a puños y lo ganas jugando: armas dobles, armaduras, la <b>prueba de la Cazadora</b> para tu corcel y la <b>prueba del Arcano</b> para tus alas. Después, modo libre: contratos, Arena y la Grieta sobre Raíz Clara.</p>
+<p style="font-size:13px;opacity:.92">🧭 Sigue la flecha amarilla · 🔥 Los altares descubiertos te dejan viajar y descansar · 🐴 Corcel y 🪽 alas se ganan en misión, no por nivel</p>
 <button id="btn-continue">▶ Jugar</button>
 <button class="alt" id="btn-new">Empezar partida nueva</button>
 <button class="alt" id="btn-share">📤 Compartir demo con otra persona</button>
@@ -104,16 +104,46 @@ Empiezas a puños y lo ganas jugando: 3 armas dobles, 2 armaduras, amuleto, corc
    mapa rehecho por zonas. Solo Titán, empieza sin equipo a puños.
    Cadena: Elian → 5 Slimes → primera arma → 4 Duendes → forja +1 →
    3 Lobos → Rey Slime. XP, oro, niveles, pociones y guardado local. */
-var WORLD={w:9600,h:6400};
-var CITY={x:4800,y:5200,r:620,name:"Raíz Clara"};
-var ELIAN={x:4650,y:5480};
-var FORGE={x:5250,y:5350};
-var BOSS_HOME={x:8000,y:1050};
-var REY_DUENDE_HOME={x:7490,y:3950};
-var LOBO_ALFA_HOME={x:5600,y:1150};
-var ENT_ANCIANO_HOME={x:2050,y:1500};
+/* v59: mundo grande. A pie (330 px/s) Raíz Clara -> Ent Anciano son
+   ~121.000 px ≈ 6,1 min; con corcel +38% ≈ 4,4 min; corcel+alas ≈ 4,0 min.
+   Las zonas tempranas quedan cerca; lo lejano se gana con montura/altares. */
+var WORLD={w:140000,h:92000};
+var CITY={x:26000,y:78000,r:620,name:"Raíz Clara"};
+var ELIAN={x:25850,y:78280};
+var FORGE={x:26450,y:78150};
+var POI={
+ slime:{x:26000,y:66000,name:"Pradera de Slimes"},
+ duende:{x:46000,y:70000,name:"Campamento Duende"},
+ lobo:{x:42000,y:52000,name:"Bosque de Lobos"},
+ ent:{x:30000,y:42000,name:"Arboleda de Ents"},
+ cazadora:{x:56000,y:60000,name:"Campamento de la Cazadora"},
+ prado:{x:68000,y:54000,name:"Prado del Corcel"},
+ arena:{x:76000,y:46000,name:"Arena del Pacto"},
+ ruinas:{x:92000,y:64000,name:"Ruinas de Hierro"},
+ esqueleto:{x:96000,y:58000,name:"Cripta de las Ruinas"},
+ murcielago:{x:52000,y:22000,name:"Cueva del Norte"},
+ arcano:{x:104000,y:36000,name:"Torre del Arcano"},
+ costa:{x:14000,y:64000,name:"Costa de Hierro"}};
+var BOSS_HOME={x:64000,y:38000};
+var REY_DUENDE_HOME={x:92000,y:64000};
+var LOBO_ALFA_HOME={x:84000,y:30000};
+var ENT_ANCIANO_HOME={x:124000,y:9000};
+var CAZADORA={x:56000,y:60000};
+var ARCANO={x:104000,y:36000};
+var ARENA={x:76000,y:46000};
+var ALTARES=[
+ {id:"ciudad",name:"Raíz Clara",x:26000,y:76600},
+ {id:"pradera",name:"Pradera de Slimes",x:26000,y:66000},
+ {id:"duende",name:"Campamento Duende",x:46000,y:70000},
+ {id:"lobo",name:"Bosque de Lobos",x:42000,y:52000},
+ {id:"guarida",name:"Guarida del Rey Slime",x:64000,y:38000},
+ {id:"cazadora",name:"Campamento de la Cazadora",x:56000,y:60000},
+ {id:"ruinas",name:"Ruinas de Hierro",x:92000,y:64000},
+ {id:"arena",name:"Arena del Pacto",x:76000,y:46000},
+ {id:"arcano",name:"Torre del Arcano",x:104000,y:36000},
+ {id:"ent",name:"Arboleda del Ent Anciano",x:118000,y:14000}];
 var SAVE_KEY="forja-aurea-v50-save";
-var DEMO_GOAL_LEVEL=11,DEMO_MAX_LEVEL=12,DEMO_FORGE_MAX=5;
+var DEMO_GOAL_LEVEL=15,DEMO_MAX_LEVEL=17,DEMO_FORGE_MAX=8;
 var DIRS=["e","se","s","so","o","no","n","ne"];
 function dirName(dx,dy){var a=Math.atan2(dy,dx);var i=Math.round(a/(Math.PI/4));return DIRS[((i%8)+8)%8];}
 function clamp(v,a,b){return v<a?a:v>b?b:v;}
@@ -122,9 +152,9 @@ function rng(seed){return function(){seed=(seed*1103515245+12345)%2147483648;ret
 
 /* ---------- v57: catalogo del demo (ganado, no regalado; lo superior va al juego completo) ---------- */
 var WEAPON_TIERS=[
- {name:"Mazo y Hacha",atk:16,lv:1,icon:"assets/weapons/mazo_s.webp",pair:[{key:"mazo",hand:"R",disp:110},{key:"hacha",hand:"L",disp:116}],cost:null},
- {name:"Martillo y Hoz del Bosque",atk:30,lv:7,icon:"assets/weapons/martillo_s.webp",pair:[{key:"martillo",hand:"R",disp:118},{key:"hoz",hand:"L",disp:118}],cost:{gold:300,mats:{ent:2,duende:3}}},
- {name:"Garra y Dagas del Alba",atk:46,lv:10,icon:"assets/weapons/garra_s.webp",pair:[{key:"garra",hand:"R",disp:150},{key:"dagas",hand:"L",disp:130}],cost:{gold:650,mats:{lobo:4,esqueleto:3}}}
+ {name:"Mazo y Hacha",atk:16,lv:1,icon:"assets/weapons/mazo_s.webp",pair:[{key:"mazo",hand:"R",disp:132},{key:"hacha",hand:"L",disp:140}],cost:null},
+ {name:"Martillo y Hoz del Bosque",atk:30,lv:7,icon:"assets/weapons/martillo_s.webp",pair:[{key:"martillo",hand:"R",disp:140},{key:"hoz",hand:"L",disp:140}],cost:{gold:300,mats:{ent:2,duende:3}}},
+ {name:"Garra y Dagas del Alba",atk:46,lv:10,icon:"assets/weapons/garra_s.webp",pair:[{key:"garra",hand:"R",disp:168},{key:"dagas",hand:"L",disp:150}],cost:{gold:650,mats:{lobo:4,esqueleto:3}}}
 ];
 var ARMOR_TIERS=[
  {name:"Armadura de Cuero",def:0.75,lv:1,icon:"assets/iconos/pecho.webp",cost:null},
@@ -166,7 +196,7 @@ function craftGear(kind,tier){
 }
 function shareDemo(){
   var url=location.href.split("#")[0];
-  var data={title:"Forja Áurea — Demo Titán",text:"Prueba el demo de Forja Áurea: empieza a puños, gana tu equipo, tu corcel (Nv.9) y tus alas (Nv.11), y derrota al Ent Anciano.",url:url};
+  var data={title:"Forja Áurea — Demo Titán",text:"Prueba el demo de Forja Áurea: un Bosque Verde grande, empieza a puños, gana tu equipo, tu corcel con la Cazadora y tus alas con el Arcano.",url:url};
   if(navigator.share){navigator.share(data).catch(function(){});}
   else if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(url).then(function(){toast("📤 Enlace del demo copiado. Pégalo donde quieras.");},
@@ -180,7 +210,7 @@ function freshState(){return{
   hp:120,maxHp:120,weapon:0,forge:0,armor:0,chests:[],quest:0,kills:0,bossDead:false,
   materials:{},eqWeapon:1,eqArmor:1,amulet:0,
   weaponTier:0,weaponsOwned:[],armorTier:0,armorsOwned:[],amuletTier:0,amuletsOwned:[0],
-  mount:0,mountOn:0,wings:0,wingsOn:0,hunts:0,bossCycle:0,bossesDead:{},contract:null,
+  mount:0,mountOn:0,wings:0,wingsOn:0,hunts:0,bossCycle:0,bossesDead:{},contract:null,altars:["ciudad"],arenaWins:0,events:[],npcDone:[],v59:1,
   totalKills:0,started:Date.now()
 };}
 var S=freshState();
@@ -191,13 +221,13 @@ function playerAtk(){return 12+(S.level-1)*4+(weaponOn()?weaponTier().atk+S.forg
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
 function load(){try{var raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
   var d=JSON.parse(raw);if(!d||typeof d.x!=="number")return false;
-  S=Object.assign(freshState(),d);if(S.forge>0&&!S.armor)S.armor=1;if(!Array.isArray(S.chests))S.chests=[];if(!S.materials||typeof S.materials!=="object")S.materials={};if(S.eqWeapon===undefined)S.eqWeapon=1;if(S.eqArmor===undefined)S.eqArmor=1;if(S.level>=8)S.amulet=1;
+  var eraV59=d.v59;S=Object.assign(freshState(),d);if(S.forge>0&&!S.armor)S.armor=1;if(!Array.isArray(S.chests))S.chests=[];if(!S.materials||typeof S.materials!=="object")S.materials={};if(S.eqWeapon===undefined)S.eqWeapon=1;if(S.eqArmor===undefined)S.eqArmor=1;if(S.level>=8)S.amulet=1;
   if(!Array.isArray(S.weaponsOwned)||(S.weapon&&!S.weaponsOwned.length))S.weaponsOwned=S.weapon?[S.weaponTier||0]:[];
   if(!Array.isArray(S.armorsOwned)||(S.armor&&!S.armorsOwned.length))S.armorsOwned=S.armor?[S.armorTier||0]:[];
   if(!Array.isArray(S.amuletsOwned)||!S.amuletsOwned.length)S.amuletsOwned=[0];
   if(!S.bossesDead||typeof S.bossesDead!=="object")S.bossesDead={};
   if(S.bossDead)S.bossesDead.boss=1;
-  if(S.level>=9)S.mount=1;if(S.level>=11)S.wings=1;
+  /* v59: montura/alas ya no caen por nivel; quien ya las tenía las conserva */
   /* v57: quien venga de la v56 conserva nivel/oro/mision; el equipo que ya
      no entra en el demo se ajusta al mejor tier del demo, sin borrar progreso */
   S.forge=Math.min(S.forge||0,DEMO_FORGE_MAX);S.contract=null;
@@ -208,7 +238,21 @@ function load(){try{var raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
   S.armorsOwned=S.armorsOwned.filter(function(t){return t<ARMOR_TIERS.length;});
   if(S.weapon&&S.weaponsOwned.indexOf(S.weaponTier)<0)S.weaponsOwned.push(S.weaponTier);
   if(S.armor&&S.armorsOwned.indexOf(S.armorTier)<0)S.armorsOwned.push(S.armorTier);
-  if(S.quest>13)S.quest=13;
+  if(!eraV59){ /* migración v58 -> v59: nivel/oro/equipo intactos */
+    var qmap={0:0,1:1,2:2,3:3,4:4,5:5,6:6,7:7,8:11,9:12,10:13,11:14,12:17,13:23};
+    S.quest=qmap[Math.min(S.quest||0,13)];
+    if(S.level>=9)S.mount=1; /* ya lo había ganado en la v58 */
+    if(S.level>=11)S.wings=1;
+    if(S.quest>=11&&!S.mount)S.mount=1;
+    S.x=clamp(CITY.x+((S.x||4800)-4800)*6,1200,WORLD.w-1200);
+    S.y=clamp(CITY.y+((S.y||5200)-5200)*6,1200,WORLD.h-1200);
+    if(!Array.isArray(S.altars))S.altars=["ciudad"];
+    S.v59=1;
+  }
+  if(!Array.isArray(S.altars)||!S.altars.length)S.altars=["ciudad"];
+  if(!Array.isArray(S.events))S.events=[];
+  if(!Array.isArray(S.npcDone))S.npcDone=[];
+  if(S.quest>23)S.quest=23;
   return true;}catch(e){return false;}}
 var hadSave=load();
 
@@ -221,8 +265,9 @@ var UNLOCKS=[
  {id:"alchemy",lv:6,icon:"🧪",name:"Alquimia",desc:"Tu poción ahora cura 140 y puedes comprar pociones en el Inventario."},
  {id:"map",lv:7,icon:"🗺️",name:"Mapa completo",short:"Mapa",desc:"El minimapa ahora muestra monstruos, jefes y cofres sin abrir."},
  {id:"amulet",lv:8,icon:"🔆",name:"Amuleto del Alba",desc:"Amuleto equipado: +10% de XP en cada victoria."},
- {id:"mount",lv:9,icon:"🐴",name:"Corcel del Alba",desc:"¡Tu corcel! Actívalo en 🛡️ Equipamiento: +38% de velocidad."},
- {id:"wings",lv:11,icon:"🪽",name:"Alas Angelicales",desc:"¡Alas! Actívalas en 🛡️ Equipamiento: vuelas más rápido y se te ven en el mundo."}
+ {id:"mount",lv:10,icon:"🐴",name:"Corcel del Alba",desc:"Se gana en la prueba de la Cazadora, no por nivel. +38% de velocidad."},
+ {id:"wings",lv:15,icon:"🪽",name:"Alas Angelicales",desc:"Se ganan en la prueba del Arcano, no por nivel. Vuelas más rápido."},
+ {id:"hunt",lv:15,icon:"📜",name:"Caza y Arena",short:"Caza",desc:"Contratos de caza, Arena contra la Cazadora y el Arcano, y viaje entre altares."}
 ];
 function unlockOf(id){for(var i=0;i<UNLOCKS.length;i++)if(UNLOCKS[i].id===id)return UNLOCKS[i];return null;}
 function unlocked(id){var u=unlockOf(id);return !!u&&S.level>=u.lv;}
@@ -252,6 +297,7 @@ function refreshDock(){
 }
 function dockTap(id){
   var u=unlockOf(id);
+  if(id==="hunt"&&S.wings){openPanel("hunt");return;}
   if(!unlocked(id)){toast("🔒 <b>"+u.name+"</b> se desbloquea en el <b>Nv."+u.lv+"</b>. Tú vas en Nv."+S.level+".");return;}
   if(id==="skill"){useSkill();return;}
   openPanel(id);
@@ -271,14 +317,22 @@ var MATS={slime:["🟢","Gel de Slime"],duende:["🦷","Colmillo de Duende"],lob
 function slotImg(src,name,extra,locked){return '<div class="slot'+(locked?" locked":"")+'"><img '+(src.indexOf('assets/weapons/')===0?'class="weapon" ':'')+'src="'+src+'" alt="">'+name+(extra?"<br><b>"+extra+"</b>":"")+"</div>";}
 var CONTRACT_TYPES=[
  {type:"slime",need:8,lv:9},{type:"duende",need:8,lv:9},{type:"lobo",need:7,lv:10},
- {type:"ent",need:6,lv:11},{type:"esqueleto",need:7,lv:12},{type:"murcielago",need:7,lv:13}];
-function contractReward(type,need){var t=TYPES[type];return{gold:Math.round(need*(t.gold[0]+t.gold[1])/2*0.8),xp:Math.round(need*t.xp*0.55)};}
-function acceptContract(type){
-  var c=null;CONTRACT_TYPES.forEach(function(x){if(x.type===type)c=x;});if(!c)return;
+ {type:"ent",need:6,lv:11},{type:"esqueleto",need:7,lv:12},{type:"murcielago",need:7,lv:13},
+ {type:"lobo",need:5,lv:13,elite:true},{type:"esqueleto",need:5,lv:14,elite:true},
+ {type:"murcielago",need:5,lv:15,elite:true}];
+function contractReward(type,need,elite){var t=TYPES[type];
+  var k=elite?2.2:0.8;return{gold:Math.round(need*(t.gold[0]+t.gold[1])/2*k),
+  xp:Math.round(need*t.xp*(elite?1.1:0.55))};}
+function acceptContract(type,elite){
+  var c=null;CONTRACT_TYPES.forEach(function(x){
+    if(x.type===type&&!!x.elite===!!elite)c=x;});if(!c)return;
   if(S.contract){toast("Ya tienes un contrato activo. Termínalo o cancélalo.");return;}
-  var r=contractReward(type,c.need);
-  S.contract={type:type,need:c.need,done:0,gold:r.gold,xp:r.xp};
-  toast("📜 Contrato aceptado: derrota "+c.need+" "+TYPES[type].name+".");
+  var r=contractReward(type,c.need,c.elite);
+  S.contract={type:type,need:c.need,done:0,gold:r.gold,xp:r.xp,elite:!!c.elite};
+  if(c.elite){var poi={lobo:POI.prado,esqueleto:POI.esqueleto,murcielago:ARCANO}[type]||POI.lobo;
+    for(var i=0;i<c.need;i++){var em=spawn(type,poi.x+(i-2)*420,poi.y+((i%2)*2-1)*320,15);
+      em.maxHp=Math.round(em.maxHp*2.4);em.hp=em.maxHp;em.atk=Math.round(em.atk*1.5);em.elite=true;}}
+  toast((c.elite?"⭐ Contrato ÉLITE: derrota ":"📜 Contrato aceptado: derrota ")+c.need+" "+TYPES[type].name+(c.elite?" élite (marcados en el mapa de caza).":"."));
   save();syncHud();openPanel("hunt");
 }
 function slot(ic,name,extra,locked){return '<div class="slot'+(locked?" locked":"")+'"><span class="ic">'+ic+"</span>"+name+(extra?"<br><b>"+extra+"</b>":"")+"</div>";}
@@ -291,7 +345,7 @@ function openPanel(id){
       return slot(n?MATS[k][0]:"❔",n?MATS[k][1]:"Sin descubrir",n?("×"+n):"",!n);}).join("");
     body.innerHTML='<div class="grid">'
       +slot("🪙","Oro",S.gold)+slot("🧪","Poción"+(unlocked("alchemy")?" mayor":""),"×"+S.potions+" · cura "+(unlocked("alchemy")?140:70))
-      +slot("🎁","Cofres abiertos",S.chests.length+" / 5")
+      +slot("🎁","Cofres abiertos",S.chests.length+" / "+CHESTS.length)
       +(S.weapon?slotImg(weaponTier().icon,weaponName(),weaponOn()?"Equipada":"Guardada"):"")
       +(S.armor?slotImg(armorTier().icon,armorName(),armorOn()?"Equipada":"Guardada"):"")
       +(S.mount?slotImg("assets/iconos/montura.webp","Corcel del Alba",S.mountOn?"Montado":"En el establo"):"")
@@ -317,9 +371,9 @@ function openPanel(id){
       +(S.armor?slotImg(armorTier().icon,armorName(),armorOn()?defenseText():"Guardada"):slot("👕","Sin armadura",""))
       +slotImg(amuletTier().icon,amuletTier().name,unlocked("amulet")?("+"+Math.round((amuletTier().xp-1)*100)+"% XP"):"Nv.8",!unlocked("amulet"))
       +(S.mount?slotImg("assets/iconos/montura.webp","Corcel del Alba",S.mountOn?"Montado · +38% vel.":"En el establo")
-               :slot("🔒","Corcel del Alba","Nv.9",true))
+               :slot("🔒","Corcel del Alba","Prueba de la Cazadora",true))
       +(S.wings?slotImg("assets/equipment/alas-angelicales_s.webp","Alas Angelicales",S.wingsOn?"Desplegadas · +12% vel.":"Guardadas")
-               :slot("🔒","Alas Angelicales","Nv.11",true))
+               :slot("🔒","Alas Angelicales","Prueba del Arcano",true))
       +"</div>"
       +'<div class="row"><span>⚔ Ataque</span><b>'+playerAtk()+'</b></div>'
       +'<div class="row"><span>🛡 Defensa</span><b>'+(armorOn()?defenseText():"Sin armadura equipada")+'</b></div>'
@@ -366,13 +420,15 @@ function openPanel(id){
     Array.prototype.forEach.call(body.querySelectorAll("[data-craft]"),function(b){b.onclick=function(){
       var parts=b.getAttribute("data-craft").split(":");craftGear(parts[0],+parts[1]);};});
   }else if(id==="demo"){
-    var done=S.quest>=13&&S.level>=DEMO_GOAL_LEVEL;
+    var done=S.quest>=23;
     title.textContent=done?"🏆 ¡Demo completado!":"🏁 Meta del demo · Nv."+S.level+" / "+DEMO_GOAL_LEVEL;
     body.innerHTML="<p><b>Esto es una rebanada, no el juego completo:</b> solo el Titán en Bosque Verde, para probar la ciencia — pelear → materiales → forjar → jefe más fuerte.</p>"
-      +'<div class="row"><span>🎯 Meta</span><b>Ent Anciano + Nv.11 con alas</b></div>'
+      +'<div class="row"><span>🎯 Meta</span><b>Corcel (Cazadora) + alas (Arcano) + modo libre</b></div>'
       +'<div class="row"><span>⭐ Tu nivel</span><b>'+S.level+" / "+DEMO_MAX_LEVEL+" (tope del demo)</b></div>"
       +'<div class="row"><span>👑 Jefes</span><b>'+Object.keys(S.bossesDead).length+" / 4</b></div>"
-      +'<div class="row"><span>🐴 Corcel · 🪽 Alas</span><b>'+(S.mount?"Corcel sí":"Corcel Nv.9")+" · "+(S.wings?"Alas sí":"Alas Nv.11")+"</b></div>"
+      +'<div class="row"><span>🐴 Corcel · 🪽 Alas</span><b>'+(S.mount?"Corcel sí":"Corcel: prueba de la Cazadora")+" · "+(S.wings?"Alas sí":"Alas: prueba del Arcano")+'</b></div>'
+      +'<div class="row"><span>🔥 Altares descubiertos</span><b>'+S.altars.length+" / "+ALTARES.length+'</b></div>'
+      +'<div class="row"><span>🏟 Arena ganadas</span><b>'+(S.arenaWins||0)+'</b></div>'
       +"<p><b>🔒 En el juego completo:</b> Arcano y Cazador, Desierto de Fuego, Montaña Oscura, Doble Curva Dorada, Armadura del Titán, monturas y alas superiores con efectos.</p>"
       +(done?"<p><b>Gracias por probarlo.</b> Cuéntanos: ¿qué te gustó?, ¿qué no se entendió?, ¿seguirías jugando el completo?</p>"
              :"<p>Sigue la flecha amarilla: esa es toda la ruta del demo. Sin vueltas raras.</p>")
@@ -383,34 +439,112 @@ function openPanel(id){
       var txt="Probé el Demo Titán de Forja Áurea (Nv."+S.level+", jefes "+Object.keys(S.bossesDead).length+"/4).\nLo que me gustó: \nLo que no se entendió: \n¿Seguiría jugando el completo? ";
       if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){toast("✍️ Plantilla copiada. Pégala y complétala.");},function(){toast(txt);});
       else toast(txt);};
+  }else if(id==="hunt"){
+    title.textContent="📜 Caza y Arena · Nv."+S.level;
+    var rows=CONTRACT_TYPES.map(function(c){
+      var t=TYPES[c.type],r=contractReward(c.type,c.need,c.elite);
+      var dis=(S.contract||S.level<c.lv)?" disabled":"";
+      return '<div class="gear"><b>'+(c.elite?"⭐ ÉLITE ":"")+t.name+" ×"+c.need+"</b> · Nv."+c.lv+" · paga "+r.gold+" 🪙 · "+r.xp+" XP"+(c.elite?" · recompensa única: materiales ×3 y pociones":"")
+        +'<button class="act" data-contract="'+c.type+'" data-elite="'+(c.elite?1:0)+'"'+dis+'>Aceptar contrato</button></div>';}).join("");
+    body.innerHTML="<p><b>Modo libre con propósito:</b> contratos de caza, jefes que reaparecen más fuertes, forja hasta +"+DEMO_FORGE_MAX+" y Arena contra los héroes.</p>"
+      +(S.contract?'<div class="row"><span>📜 Contrato activo</span><b>'+TYPES[S.contract.type].name+" "+S.contract.done+"/"+S.contract.need+'</b></div>'
+        +'<button class="act" id="p-cancel-contract">Cancelar contrato</button>':"")
+      +rows
+      +'<div class="gear"><b>🏟 Arena del Pacto</b> · victorias: '+(S.arenaWins||0)+"<br>"
+      +'<button class="act" id="p-arena-caz">Pelear contra la Cazadora</button>'
+      +'<button class="act" id="p-arena-arc">Pelear contra el Arcano</button></div>'
+      +'<button class="act" id="p-altars">🔥 Viajar entre altares ('+S.altars.length+"/"+ALTARES.length+")</button>";
+    Array.prototype.forEach.call(body.querySelectorAll("[data-contract]"),function(b){
+      b.onclick=function(){acceptContract(b.getAttribute("data-contract"),b.getAttribute("data-elite")==="1");};});
+    var cc=document.getElementById("p-cancel-contract");
+    if(cc)cc.onclick=function(){S.contract=null;save();openPanel("hunt");};
+    document.getElementById("p-arena-caz").onclick=function(){startArena("cazadora");};
+    document.getElementById("p-arena-arc").onclick=function(){startArena("arcano");};
+    document.getElementById("p-altars").onclick=function(){openPanel("altar");};
+  }else if(id==="altar"){
+    title.textContent="🔥 Altares de descanso";
+    body.innerHTML="<p>Viaja a un altar que ya descubriste caminando. Al llegar, tu vida se restaura.</p>"
+      +ALTARES.map(function(a){
+        var known=S.altars.indexOf(a.id)>=0;
+        return '<div class="gear"><b>'+(known?"🔥 ":"🔒 ")+a.name+"</b>"
+          +(known?'<button class="act" data-altar="'+a.id+'">Viajar</button>':" · aún no descubierto")+"</div>";}).join("");
+    Array.prototype.forEach.call(body.querySelectorAll("[data-altar]"),function(b){
+      b.onclick=function(){travelTo(b.getAttribute("data-altar"));};});
   }else if(id==="map"){
     title.textContent="🗺️ Mapa completo · Nv."+S.level;
     body.innerHTML="<p>El minimapa marca <b>monstruos</b> (rojo), <b>jefes</b> (rojo grande), <b>cofres</b> (dorado), Raíz Clara, Elian y la Herrería.</p>"
       +'<div class="row"><span>🎁 Cofres por abrir</span><b>'+(5-S.chests.length)+'</b></div>'
       +'<div class="row"><span>⚔ Monstruos derrotados</span><b>'+S.totalKills+'</b></div>'
-      +'<div class="row"><span>🏁 Meta del demo</span><b>Ent Anciano + Nv.11 con alas</b></div>'
+      +'<div class="row"><span>🏁 Meta del demo</span><b>Alas del Arcano + modo libre</b></div>'
       +'<div class="row"><span>👑 Jefes derrotados</span><b>'+Object.keys(S.bossesDead).length+" / 4</b></div>"
-      +"<p>Jefes: Rey Slime (noreste), Rey Duende (Ruinas de Hierro), Lobo Alfa (norte) y Ent Anciano (noroeste). Si caen, reaparecen igual a los 3 minutos por si quieres materiales; el demo no te obliga a farmearlos.</p>";
+      +"<p>El Bosque es grande: a pie, Raíz Clara → Ent Anciano toma unos 6 minutos. Descubre altares 🔥 para descansar y viajar entre ellos; con corcel y alas el viaje se acorta. Jefes: Rey Slime, Rey Duende (Ruinas), Lobo Alfa y Ent Anciano (noreste lejano). En modo libre reaparecen más fuertes.</p>";
   }
 }
 function closePanel(){document.getElementById("panel").classList.remove("open");}
+var ROAD_EVENTS=[
+ {id:"emboscada",x:36000,y:72000,type:"duende",n:4,gold:160,
+  msg:"⚔ ¡Emboscada en el camino! Duendes salen del bosque."},
+ {id:"caravana",x:52000,y:56000,type:"lobo",n:4,gold:220,
+  msg:"🐺 ¡Una caravana pide ayuda! Lobos la rodean."},
+ {id:"ruinas",x:82000,y:60000,type:"esqueleto",n:4,gold:320,
+  msg:"💀 Los muertos de las Ruinas se levantan en el camino."},
+ {id:"grieta",x:94000,y:44000,type:"murcielago",n:5,gold:420,
+  msg:"🌌 La Grieta parpadea sobre el camino: ¡murciélagos!"}];
+function checkAltars(){
+  ALTARES.forEach(function(a){
+    if(S.altars.indexOf(a.id)>=0)return;
+    if(Math.hypot(S.x-a.x,S.y-a.y)<520){
+      S.altars.push(a.id);S.hp=S.maxHp;
+      toast("🔥 Altar descubierto: <b>"+a.name+"</b>. Descansa y viaja desde cualquier altar.");
+      save();syncHud();}});
+}
+function checkRoadEvents(){
+  ROAD_EVENTS.forEach(function(ev){
+    if(S.events.indexOf(ev.id)>=0)return;
+    if(Math.hypot(S.x-ev.x,S.y-ev.y)>1500)return;
+    S.events.push(ev.id);
+    for(var i=0;i<ev.n;i++){
+      var m=spawn(ev.type,ev.x+(i-1.5)*380,ev.y+((i%2)*2-1)*300,Math.max(3,S.level));
+      m.eventGold=Math.round(ev.gold/ev.n);}
+    toast(ev.msg+" Recompensa al limpiarlos: "+ev.gold+" 🪙");
+    save();
+  });
+}
+function travelTo(id){var a=null;ALTARES.forEach(function(x){if(x.id===id)a=x;});
+  if(!a||S.altars.indexOf(id)<0)return;
+  S.x=a.x+160;S.y=a.y+160;S.hp=S.maxHp;cam.x=S.x;cam.y=S.y;
+  closePanel();save();syncHud();toast("🔥 Llegaste a <b>"+a.name+"</b>. Vida restaurada.");}
+function startArena(who){
+  closePanel();S.x=ARENA.x-420;S.y=ARENA.y;cam.x=S.x;cam.y=S.y;
+  spawnRival(who);save();syncHud();
+  toast(who==="cazadora"?"🏟 La Cazadora entra a la Arena. ¡Pelea, Titán!":"🏟 El Arcano entra a la Arena. ¡Pelea, Titán!");}
 
 /* ---------- misiones ---------- */
 var QUESTS=[
  {text:"Habla con el Anciano Elian en Raíz Clara (botón Hablar).",target:function(){return ELIAN;}},
- {text:"Derrota 5 Slimes al norte de Raíz Clara.",need:5,type:"slime",target:function(){return{x:4800,y:3900};}},
+ {text:"Derrota 5 Slimes en la Pradera, al norte de Raíz Clara.",need:5,type:"slime",target:function(){return POI.slime;}},
  {text:"Vuelve con Elian: te dará tu primera arma.",target:function(){return ELIAN;}},
- {text:"Derrota 4 Duendes en el bosque del este.",need:4,type:"duende",target:function(){return{x:6600,y:3600};}},
+ {text:"Derrota 4 Duendes en su campamento del este.",need:4,type:"duende",target:function(){return POI.duende;}},
  {text:"Forja tu arma +1 en la Herrería de Raíz Clara (40 de oro).",target:function(){return FORGE;}},
- {text:"Derrota 3 Lobos en el bosque del norte.",need:3,type:"lobo",target:function(){return{x:5600,y:2100};}},
- {text:"Derrota al REY SLIME en su guarida del noreste.",target:function(){return BOSS_HOME;}},
- {text:"Derrota 4 Ents en el bosque del oeste y junta Raíz Viva para forjar.",need:4,type:"ent",target:function(){return{x:2800,y:1900};}},
- {text:"Derrota al REY DUENDE en las Ruinas de Hierro (este).",target:function(){return REY_DUENDE_HOME;}},
- {text:"Derrota 4 Esqueletos en las Ruinas de Hierro.",need:4,type:"esqueleto",target:function(){return{x:7490,y:4300};}},
+ {text:"Derrota 3 Lobos en el Bosque de Lobos.",need:3,type:"lobo",target:function(){return POI.lobo;}},
+ {text:"Derrota al REY SLIME en su guarida. Es un viaje largo: descubre altares 🔥 en el camino.",target:function(){return BOSS_HOME;}},
+ {text:"Derrota 4 Ents en la Arboleda y junta Raíz Viva para forjar.",need:4,type:"ent",target:function(){return POI.ent;}},
+ {text:"🏹 Busca a la Cazadora en su campamento: ella conoce al Corcel del Alba.",target:function(){return CAZADORA;}},
+ {text:"🐴 Prueba de la Cazadora: defiende el Prado del Corcel. Derrota 4 Lobos.",need:4,type:"lobo",target:function(){return POI.prado;}},
+ {text:"🐴 Vuelve con la Cazadora: el corcel te ha aceptado.",target:function(){return CAZADORA;}},
+ {text:"Derrota al REY DUENDE en las Ruinas de Hierro.",target:function(){return REY_DUENDE_HOME;}},
+ {text:"Derrota 4 Esqueletos en la Cripta de las Ruinas.",need:4,type:"esqueleto",target:function(){return POI.esqueleto;}},
  {text:"Derrota al LOBO ALFA en el norte profundo.",target:function(){return LOBO_ALFA_HOME;}},
- {text:"Derrota 4 Murciélagos en el noroeste oscuro.",need:4,type:"murcielago",target:function(){return{x:2050,y:1500};}},
- {text:"Derrota al ENT ANCIANO, jefe final del demo, en el noroeste.",target:function(){return ENT_ANCIANO_HOME;}},
- {text:"🏆 ¡Demo completado! Abre 🎒 → Meta del demo: ahí ves lo que viene en el juego completo y puedes compartirlo.",target:null}
+ {text:"Derrota 4 Murciélagos en la Cueva del Norte.",need:4,type:"murcielago",target:function(){return POI.murcielago;}},
+ {text:"🔮 Busca al Arcano en su torre: él sabe dónde están las alas y cómo despertarlas.",target:function(){return ARCANO;}},
+ {text:"🪽 Prueba del Arcano: la Grieta suelta su oleada. Derrota 6 Murciélagos junto a la torre.",need:6,type:"murcielago",target:function(){return ARCANO;}},
+ {text:"🪽 Vence al ENT ANCIANO, guardián de las alas, en el noreste lejano.",target:function(){return ENT_ANCIANO_HOME;}},
+ {text:"🪽 Vuelve con el Arcano: tus alas despiertan.",target:function(){return ARCANO;}},
+ {text:"🏟 Arena del Pacto: pelea contra la Cazadora.",target:function(){return ARENA;}},
+ {text:"🏟 Arena del Pacto: pelea contra el Arcano.",target:function(){return ARENA;}},
+ {text:"📜 Modo libre: acepta y completa un contrato de caza (📜 Caza).",target:function(){return ARENA;}},
+ {text:"🌌 Vuelve con Elian a Raíz Clara: algo se abre sobre el pueblo…",target:function(){return ELIAN;}},
+ {text:"🌌 Modo libre: contratos, Arena, jefes más fuertes y forja. La Grieta espera en el juego completo.",target:null}
 ];
 function compass(dx,dy){var a=Math.atan2(-dy,dx)*180/Math.PI;
   var dirs=["este","noreste","norte","noroeste","oeste","suroeste","sur","sureste"];
@@ -418,7 +552,7 @@ function compass(dx,dy){var a=Math.atan2(-dy,dx)*180/Math.PI;
 function questText(){var q=QUESTS[Math.min(S.quest,QUESTS.length-1)];var t=q.text;
   if(q.need)t+=" ("+Math.min(S.kills,q.need)+"/"+q.need+")";
   return t;}
-function advanceQuest(msg){S.quest++;S.kills=0;toast(msg);save();syncHud();}
+function advanceQuest(msg){S.quest++;S.kills=0;gainXp(90+S.quest*14);toast(msg);save();syncHud();}
 
 /* ---------- monstruos ---------- */
 var TYPES={
@@ -431,42 +565,101 @@ var TYPES={
  boss:{name:"REY SLIME",img:"assets/monsters/jefes/rey-slime.webp",hp:620,atk:20,xp:320,gold:[400,400],h:272,speed:105,aggro:520,glow:"#7ee25a",anim:"slime"},
  reyduende:{name:"REY DUENDE",img:"assets/monsters/jefes/rey-duende.webp",hp:950,atk:26,xp:520,gold:[650,650],h:244,speed:125,aggro:540,glow:"#ffd94d",anim:"duende"},
  loboalfa:{name:"LOBO ALFA",img:"assets/monsters/jefes/lobo-alfa.webp",hp:1250,atk:32,xp:700,gold:[850,850],h:254,speed:200,aggro:560,glow:"#9fc4e8",anim:"lobo"},
- entanciano:{name:"ENT ANCIANO",img:"assets/monsters/jefes/ent-anciano.webp",hp:1700,atk:38,xp:950,gold:[1200,1200],h:292,speed:90,aggro:560,glow:"#6abe30",anim:"ent"}
+ entanciano:{name:"ENT ANCIANO",img:"assets/monsters/jefes/ent-anciano.webp",hp:1700,atk:38,xp:950,gold:[1200,1200],h:292,speed:90,aggro:560,glow:"#6abe30",anim:"ent"},
+ cazadora_rival:{name:"CAZADORA",img:"assets/characters/cazadora/cazadora_walk_s.webp",hp:1500,atk:30,xp:700,gold:[600,600],h:150,speed:235,aggro:900,glow:"#8ae2a0",anim:"rival"},
+ arcano_rival:{name:"ARCANO",img:"assets/characters/arcano/arcano_walk_s.webp",hp:1700,atk:34,xp:800,gold:[700,700],h:156,speed:205,aggro:900,glow:"#b48ae0",anim:"rival"}
 };
 var monsters=[];
 function spawn(type,x,y,lv){var t=TYPES[type];var m={type:type,x:x,y:y,homeX:x,homeY:y,
   hp:t.hp+(lv-1)*14,maxHp:t.hp+(lv-1)*14,atk:t.atk+(lv-1)*2,lv:lv,dead:false,
   respawn:0,hitCd:0,flash:0,wob:Math.random()*6.28,face:1,gait:Math.random()*6.28,aggroOn:false};monsters.push(m);return m;}
 function buildMonsters(){
-  monsters=[];var r=rng(20261221);var i;
-  for(i=0;i<16;i++)spawn("slime",4000+r()*1700,3400+r()*1100,1+Math.floor(r()*3));
-  for(i=0;i<14;i++)spawn("duende",6000+r()*1800,2900+r()*1500,3+Math.floor(r()*3));
-  for(i=0;i<12;i++)spawn("lobo",4400+r()*2400,1500+r()*1300,5+Math.floor(r()*3));
-  for(i=0;i<10;i++)spawn("ent",1800+r()*2200,1200+r()*1800,7+Math.floor(r()*3));
-  for(i=0;i<10;i++)spawn("slime",1200+r()*1600,4200+r()*1200,2+Math.floor(r()*3));
-  for(i=0;i<10;i++)spawn("esqueleto",6900+r()*1200,3900+r()*900,8+Math.floor(r()*4));
-  for(i=0;i<10;i++)spawn("murcielago",1500+r()*1600,1000+r()*1200,9+Math.floor(r()*4));
+  monsters=[];var r=rng(20261221);
+  function camp(type,cx,cy,n,spread,lv0,lv1){
+    for(var i=0;i<n;i++)spawn(type,cx+(r()-0.5)*spread*2,cy+(r()-0.5)*spread*1.4,
+      lv0+Math.floor(r()*(lv1-lv0+1)));}
+  camp("slime",POI.slime.x,POI.slime.y,18,2600,1,3);
+  camp("slime",POI.costa.x+4000,POI.costa.y,10,3000,2,4);
+  camp("duende",POI.duende.x,POI.duende.y,16,3000,3,5);
+  camp("lobo",POI.lobo.x,POI.lobo.y,14,3200,5,7);
+  camp("lobo",POI.prado.x,POI.prado.y,10,2400,8,10);
+  camp("ent",POI.ent.x,POI.ent.y,12,3200,7,9);
+  camp("esqueleto",POI.esqueleto.x,POI.esqueleto.y,14,3000,8,11);
+  camp("murcielago",POI.murcielago.x,POI.murcielago.y,12,3000,9,12);
+  camp("murcielago",ARCANO.x,ARCANO.y,10,2600,11,13);
+  camp("duende",76000,64000,10,2800,6,8);
+  camp("lobo",64000,30000,10,3000,9,11);
+  camp("ent",104000,20000,10,3200,11,13);
+  camp("esqueleto",116000,26000,10,3000,12,14);
   var b=spawn("boss",BOSS_HOME.x,BOSS_HOME.y,10);b.isBoss=true;b.bossId="boss";
   var b2=spawn("reyduende",REY_DUENDE_HOME.x,REY_DUENDE_HOME.y,12);b2.isBoss=true;b2.bossId="reyduende";
   var b3=spawn("loboalfa",LOBO_ALFA_HOME.x,LOBO_ALFA_HOME.y,14);b3.isBoss=true;b3.bossId="loboalfa";
   var b4=spawn("entanciano",ENT_ANCIANO_HOME.x,ENT_ANCIANO_HOME.y,16);b4.isBoss=true;b4.bossId="entanciano";
 }
+function spawnRival(who){
+  monsters=monsters.filter(function(m){return !m.isRival;});
+  var m=spawn(who+"_rival",ARENA.x+420,ARENA.y,who==="cazadora"?14:15);
+  m.isRival=true;m.rivalId=who;m.respawn=1e9;m.aggroOn=true;return m;
+}
 buildMonsters();
 
 /* ---------- decoración determinista del mapa rehecho ---------- */
-var decor=[];(function(){var r=rng(777);
-  for(var i=0;i<650;i++){var x=r()*WORLD.w,y=r()*WORLD.h;
-    if(Math.hypot(x-CITY.x,y-CITY.y)<330)continue;
-    if(x<950)continue; /* costa */
-    var kind=r()<0.72?"arbol":(r()<0.62?"mata":"roca");
-    decor.push({kind:kind,x:x,y:y,s:0.7+r()*0.9});}
-})();
+var decor=[];
+function cellHash(gx,gy){var h=((gx*73856093)^(gy*19349663))>>>0;
+  h=(h^(h>>13))*1274126177>>>0;return (h^(h>>16))>>>0;}
+function decorInCell(gx,gy){
+  var out=[],h=cellHash(gx,gy),r=rng(h||7),n=2+(h%3);
+  for(var i=0;i<n;i++){
+    var x=gx*900+r()*900,y=gy*900+r()*900;
+    if(x<9800)continue; /* costa/mar */
+    if(Math.hypot(x-CITY.x,y-CITY.y)<760)continue;
+    var kind=r()<0.62?"arbol":(r()<0.55?"pino":(r()<0.68?"mata":"roca"));
+    out.push({kind:kind,x:x,y:y,s:0.85+r()*0.95});
+  }
+  return out;
+}
+function decorNear(x0,y0,x1,y1){
+  var out=[];
+  for(var gx=Math.floor(x0/900);gx*900<x1;gx++)
+    for(var gy=Math.floor(y0/900);gy*900<y1;gy++){
+      var cell=decorInCell(gx,gy);
+      for(var i=0;i<cell.length;i++)out.push(cell[i]);
+    }
+  return out;
+}
 
 /* ---------- imágenes ---------- */
 var IMG={};
 function img(src){if(!IMG[src]){var im=new Image();im.src=src;IMG[src]=im;}return IMG[src];}
 Object.keys(TYPES).forEach(function(k){img(TYPES[k].img);});
 ["arbol","pino","mata","roca"].forEach(function(k){img("assets/terrain/"+k+".webp");});
+img("assets/terrain/cesped.jpg");img("assets/terrain/arena.jpg");
+DIRS.forEach(function(d){
+  img("assets/characters/cazadora/cazadora_idle_"+d+".webp");
+  img("assets/characters/cazadora/cazadora_walk_"+d+".webp");
+  img("assets/characters/arcano/arcano_idle_"+d+".webp");
+  img("assets/characters/arcano/arcano_walk_"+d+".webp");});
+var TEX_CACHE={};
+function texPattern(src,size){
+  var im=img(src);
+  if(!im.complete||!im.naturalWidth)return null;
+  var key=src+":"+size;
+  if(!TEX_CACHE[key]){
+    var c=document.createElement("canvas");c.width=c.height=size;
+    c.getContext("2d").drawImage(im,0,0,size,size);
+    TEX_CACHE[key]=ctx.createPattern(c,"repeat");
+  }
+  return TEX_CACHE[key];
+}
+function fillTex(src,size,alpha){
+  var im=img(src);
+  if(!im.complete||!im.naturalWidth)return false;
+  ctx.save();ctx.globalAlpha=alpha;
+  var ox=-(((cam.x%size)+size)%size)-size,oy=-(((cam.y%size)+size)%size)-size;
+  for(var tx=ox;tx<VW+260;tx+=size)for(var ty=oy;ty<VH+260;ty+=size)
+    ctx.drawImage(im,tx,ty,size,size);
+  ctx.restore();return true;
+}
 /* hojas del Titán: carga bajo demanda por dirección */
 /* v54: armas buenas (mazo y hacha) precargadas en las 8 direcciones */
 DIRS.forEach(function(d){
@@ -478,11 +671,11 @@ DIRS.forEach(function(d){
 /* ---------- canvas / cámara ---------- */
 var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
 var VW=0,VH=0,DPR=1;
-function resize(){DPR=Math.min(window.devicePixelRatio||1,2.6);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2); /* tope 2: nitidez sin quemar fps */ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
   VW=window.innerWidth;VH=window.innerHeight;
   cv.width=VW*DPR;cv.height=VH*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
 window.addEventListener("resize",resize);window.addEventListener("orientationchange",function(){setTimeout(resize,120);setTimeout(resize,450);});if(window.visualViewport)window.visualViewport.addEventListener("resize",resize);resize();
-var cam={x:S.x,y:S.y};
+var cam={x:S.x,y:S.y};var hitStop=0,shakeT=0;
 
 /* ---------- entrada ---------- */
 var joy={active:false,dx:0,dy:0,id:null};
@@ -532,12 +725,59 @@ function syncHud(){
 }
 function nearInteract(){
   if(dist(S,ELIAN)<235)return{label:"Hablar",fn:talkElian};
+  if(dist(S,CAZADORA)<260)return{label:"Cazadora",fn:talkCazadora};
+  if(dist(S,ARCANO)<260)return{label:"Arcano",fn:talkArcano};
   if(dist(S,FORGE)<210)return{label:"Forjar",fn:useForge};
+  for(var ni=0;ni<NPCS.length;ni++){var nq=npcPos(NPCS[ni],performance.now()/1000);
+    if(Math.hypot(S.x-nq.x,S.y-nq.y)<190)
+      return{label:NPCS[ni].name,fn:(function(n){return function(){talkNpc(n);};})(NPCS[ni])};}
+  for(var i=0;i<ALTARES.length;i++)
+    if(Math.hypot(S.x-ALTARES[i].x,S.y-ALTARES[i].y)<240)
+      return{label:"Altar 🔥",fn:function(){openPanel("altar");}};
+  if(dist(S,ARENA)<520)return{label:"Arena",fn:function(){openPanel("hunt");}};
   return null;
+}
+function talkNpc(n){
+  if(S.npcDone.indexOf(n.name)>=0){toast("💬 "+n.name+" ("+n.role+"): «"+n.frase+"»");return;}
+  S.npcDone.push(n.name);
+  var ayuda={"Lía":"🌿 Lía te da una poción y te marca la Arboleda de Ents.",
+    "Tomás":"🛡 Tomás te cura y te avisa: los altares 🔥 son tu atajo.",
+    "Marta":"🍞 Marta te da 60 de oro para el camino.",
+    "Bruno":"🪓 Bruno: «Los Lobos cazan en manada. Golpe Áureo ✨ y a correr.» +1 🧪",
+    "Rosa":"🧵 Rosa remienda tu capa: vida restaurada.",
+    "Pedro":"🐟 Pedro: «En la Costa hay un cofre que nadie ha abierto.» +40 🪙",
+    "Iker":"🧭 Iker: «Camina una vez, descubre el altar, y ya no repites el viaje.» +1 🧪",
+    "Sabela":"🌿 Sabela te cura antes de la Arena.",
+    "Orin":"👁 Orin: «La Grieta suelta murciélagos cerca del Arcano.» +80 🪙"}[n.name]
+    ||("💬 "+n.name+": «"+n.frase+"»");
+  if(n.name==="Lía"||n.name==="Bruno"||n.name==="Iker")S.potions++;
+  if(n.name==="Marta")S.gold+=60;
+  if(n.name==="Pedro")S.gold+=40;
+  if(n.name==="Orin")S.gold+=80;
+  if(n.name==="Tomás"||n.name==="Rosa"||n.name==="Sabela")S.hp=S.maxHp;
+  toast(ayuda);save();syncHud();
+}
+function talkCazadora(){
+  if(S.quest===8){advanceQuest("🏹 Cazadora: «El Corcel del Alba pasta en el Prado. Defiéndelo de los Lobos y será tuyo.»");return;}
+  if(S.quest===10){S.mount=1;S.mountOn=1;
+    advanceQuest("🐴 ¡CORCEL DEL ALBA! La Cazadora sonríe: «Te aceptó. +38% de velocidad, actívalo en 🛡️.»");
+    showUnlock(unlockOf("mount"));return;}
+  toast(S.mount?"🏹 Cazadora: «Cuida a tu corcel, Titán. Nos vemos en la Arena.»"
+             :"🏹 Cazadora: «"+questText()+"»");
+}
+function talkArcano(){
+  if(S.quest===15){advanceQuest("🔮 Arcano: «Sé dónde están las alas. Primero resiste la oleada de la Grieta junto a mi torre.»");return;}
+  if(S.quest===18){S.wings=1;S.wingsOn=1;
+    advanceQuest("🪽 ¡ALAS ANGELICALES! El Arcano: «Ahora el Bosque entero es tuyo. Pero mira el cielo sobre Raíz Clara…»");
+    showUnlock(unlockOf("wings"));return;}
+  toast(S.wings?"🔮 Arcano: «La Grieta no se cierra sola, Titán. Prepárate en la Arena.»"
+              :"🔮 Arcano: «"+questText()+"»");
 }
 function talkElian(){
   if(S.quest===0){advanceQuest("Elian: «Los Slimes invaden el norte. Derrota 5 y vuelve.»");return;}
   if(S.quest===2){S.weapon=1;S.weaponTier=0;if(S.weaponsOwned.indexOf(0)<0)S.weaponsOwned.push(0);advanceQuest("¡Primera arma! 🔨 Mazo y Hacha equipados, con buen agarre.");return;}
+  if(S.quest===22){advanceQuest("🌌 Elian: «La Grieta se abrió sobre Raíz Clara. Lo que viene… es del juego completo. Sigue forjando, cazando y peleando en la Arena.»");
+    setTimeout(function(){openPanel("demo");},900);return;}
   toast("Elian: «"+questText()+"»");
 }
 function useForge(){
@@ -568,6 +808,8 @@ cv.addEventListener("pointerdown",function(e){
   if(!playing)return;
   var wx=e.clientX-VW/2+cam.x,wy=e.clientY-VH/2+cam.y;
   if(Math.hypot(wx-ELIAN.x,wy-ELIAN.y-70)<150&&dist(S,ELIAN)<340)talkElian();
+  else if(Math.hypot(wx-CAZADORA.x,wy-CAZADORA.y-70)<150&&dist(S,CAZADORA)<380)talkCazadora();
+  else if(Math.hypot(wx-ARCANO.x,wy-ARCANO.y-70)<150&&dist(S,ARCANO)<380)talkArcano();
   else if(Math.hypot(wx-FORGE.x,wy-FORGE.y)<140&&dist(S,FORGE)<300)useForge();
 });
 function usePotion(){if(S.potions<=0){toast("Sin pociones.");return;}
@@ -595,34 +837,49 @@ function kill(m){
   S.gold+=gold;gainXp(t.xp);
   floaters.push({x:m.x,y:m.y-t.h-26,text:"+"+gold+" 🪙  +"+t.xp+" XP",color:"#9be15d",t:0});
   if(Math.random()<0.18){S.potions++;floaters.push({x:m.x,y:m.y-t.h-52,text:"+1 🧪",color:"#7ee2ff",t:0});}
+  hitStop=Math.max(hitStop,m.isBoss?0.08:0.04);
+  if(m.isBoss||m.elite)shakeT=0.2;
+  if(m.eventGold){S.gold+=m.eventGold;
+    floaters.push({x:m.x,y:m.y-t.h-104,text:"⚔ +"+m.eventGold+" 🪙 evento",color:"#ffd94d",t:0});}
   if(unlocked("inv")||m.isBoss){var mk=m.type;S.materials[mk]=(S.materials[mk]||0)+1;
     if(MATS[mk])floaters.push({x:m.x,y:m.y-t.h-78,text:MATS[mk][0]+" "+MATS[mk][1],color:"#ffe9a8",t:0});}
   if(S.contract&&S.contract.type===m.type&&!m.isBoss){
     S.contract.done++;
     if(S.contract.done>=S.contract.need){
       var c=S.contract;S.contract=null;S.hunts++;S.gold+=c.gold;gainXp(c.xp);
+      if(c.elite){S.materials[c.type]=(S.materials[c.type]||0)+3;S.potions+=2;
+        toast("⭐ ¡Contrato ÉLITE completado! Recompensa única: materiales ×3 y +2 🧪.");}
       toast("📜 ¡Contrato completado! +"+c.gold+" 🪙 · +"+c.xp+" XP. Acepta otro en 📜 Caza.");
+      if(S.quest===21)advanceQuest("📜 ¡Contrato cumplido! Vuelve con Elian a Raíz Clara: algo se abre sobre el pueblo…");
     }
   }
   var q=QUESTS[Math.min(S.quest,QUESTS.length-1)];
-  if(m.isBoss){
+  if(m.isRival){
+    S.arenaWins=(S.arenaWins||0)+1;
+    if(m.rivalId==="cazadora"&&S.quest===19)
+      advanceQuest("🏟 ¡Venciste a la Cazadora en la Arena! Ahora el Arcano te espera.");
+    else if(m.rivalId==="arcano"&&S.quest===20)
+      advanceQuest("🏟 ¡Venciste al Arcano en la Arena! Acepta un contrato en 📜 Caza.");
+    else toast("🏟 ¡Victoria en la Arena! Victorias: "+S.arenaWins);
+  }else if(m.isBoss){
     S.bossesDead[m.bossId]=1;S.bossCycle++;
     if(m.bossId==="boss")S.bossDead=true;
-    var bossQuest={boss:6,reyduende:8,loboalfa:10,entanciano:12}[m.bossId];
+    var bossQuest={boss:6,reyduende:11,loboalfa:13,entanciano:17}[m.bossId];
     if(S.quest===bossQuest){
-      advanceQuest(m.bossId==="entanciano"?"🏆 ¡ENT ANCIANO DERROTADO! Demo completado: mira la vitrina de lo que viene."
+      advanceQuest(m.bossId==="entanciano"?"🏆 ¡ENT ANCIANO DERROTADO! Vuelve con el Arcano: tus alas despiertan."
         :"🏆 ¡"+t.name+" DERROTADO! Sigue la flecha amarilla.");
-      if(m.bossId==="entanciano")setTimeout(function(){openPanel("demo");},1600);
-    }else toast("🏆 ¡"+t.name+" derrotado! Reaparecerá igual en 3 minutos.");
+    }else toast("🏆 ¡"+t.name+" derrotado! En modo libre reaparece más fuerte en 3 minutos.");
   }else if(q.need&&q.type===m.type){
     S.kills++;
     if(S.kills>=q.need){
       var msgs={1:"¡5 Slimes derrotados! Vuelve con Elian por tu arma.",
         3:"¡Duendes derrotados! Forja tu arma en Raíz Clara.",
-        5:"¡Lobos derrotados! El Rey Slime te espera al noreste.",
-        7:"¡Ents derrotados! Con Raíz Viva puedes forjar el Martillo y Hoz en 🔨.",
-        9:"¡Esqueletos derrotados! El Lobo Alfa caza en el norte.",
-        11:"¡Murciélagos derrotados! El Ent Anciano te espera al noroeste."};
+        5:"¡Lobos derrotados! El Rey Slime te espera en su guarida.",
+        7:"¡Ents derrotados! Busca a la Cazadora: ella conoce al Corcel del Alba.",
+        9:"🐴 ¡Prado defendido! Vuelve con la Cazadora por tu corcel.",
+        12:"¡Esqueletos derrotados! El Lobo Alfa caza en el norte profundo.",
+        14:"¡Murciélagos derrotados! Busca al Arcano en su torre.",
+        16:"🪽 ¡Oleada resistida! Vence al Ent Anciano, guardián de las alas."};
       advanceQuest(msgs[S.quest]||"¡Misión completada!");
     }
   }
@@ -632,8 +889,6 @@ function gainXp(n){n=Math.round(n*xpMult());S.xp+=n;
   while(S.level<DEMO_MAX_LEVEL&&S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;
     S.maxHp+=22;S.hp=S.maxHp;
     if(S.level>=8)S.amulet=1;
-    if(S.level>=9)S.mount=1;
-    if(S.level>=11)S.wings=1;
     var u=null;UNLOCKS.forEach(function(x){if(x.lv===S.level)u=x;});
     toast("⭐ ¡Nivel "+S.level+"! Vida restaurada. Ataque "+playerAtk());
     if(u)setTimeout(function(){showUnlock(u);},650);}
@@ -677,6 +932,28 @@ var CHESTS=[
  {id:"c5",x:7450,y:4250,gold:220,potions:2}];
 var LAMPS=[[4550,5050],[5050,5050],[4550,5520],[5050,5520],[4800,4780],[4800,5780]];
 var STALLS=[[4480,5380,"#c0392b"],[5120,5250,"#2a6ea8"]];
+(function(){var dx=CITY.x-4800,dy=CITY.y-5200;
+  HOUSES.forEach(function(h){h.x+=dx;h.y+=dy;});
+  NPCS.forEach(function(n){n.x+=dx;n.y+=dy;});
+  LAMPS.forEach(function(p){p[0]+=dx;p[1]+=dy;});
+  STALLS.forEach(function(p){p[0]+=dx;p[1]+=dy;});
+  CHESTS[0].x+=dx;CHESTS[0].y+=dy;
+  /* casas de campamento y vecinos viajeros repartidos por el Bosque */
+  HOUSES.push({x:POI.cazadora.x-700,y:POI.cazadora.y-500,wall:"#e8dcc0",wallD:"#c2ad84",roof:"#3f7a4a",roofD:"#2a5533",sign:"🏹"});
+  HOUSES.push({x:ARCANO.x-800,y:ARCANO.y-700,wall:"#ddd8ea",wallD:"#a8a2c2",roof:"#4a3a7a",roofD:"#32265a",sign:"🔮"});
+  HOUSES.push({x:POI.duende.x+900,y:POI.duende.y-800,wall:"#e9e2d0",wallD:"#bfb49a",roof:"#7a5a2a",roofD:"#553e1c",sign:"🧭"});
+  HOUSES.push({x:ARENA.x-1600,y:ARENA.y-1200,wall:"#efe3c2",wallD:"#cdbb92",roof:"#a83a2a",roofD:"#75281c",sign:"🏟"});
+  NPCS.push({name:"Iker",role:"Explorador",x:POI.duende.x+500,y:POI.duende.y+300,c:"#5a6a3a",c2:"#e8f0d8",skin:"#c98d5f",hair:"#2a1a10",style:"gorra",prop:"cesta",ph:6,frase:"Los altares 🔥 te dejan viajar"});
+  NPCS.push({name:"Sabela",role:"Curandera",x:ARENA.x-1200,y:ARENA.y+500,c:"#8a4a6a",c2:"#f0d8f0",skin:"#e8c39a",hair:"#5a3220",style:"mono",prop:"hierbas",ph:7,frase:"Descansa en el altar, Titán 🌿"});
+  NPCS.push({name:"Orin",role:"Vigía",x:POI.murcielago.x+600,y:POI.murcielago.y+400,c:"#3a4a6a",c2:"#d8e4f8",skin:"#b87a4a",hair:"#241408",style:"barba",prop:"lanza",ph:8,frase:"La Grieta se mueve al norte…"});
+  CHESTS[1]={id:"c2",x:POI.costa.x+2000,y:POI.costa.y-3000,gold:140,potions:1};
+  CHESTS[2]={id:"c3",x:POI.duende.x+2400,y:POI.duende.y-2200,gold:180,potions:2};
+  CHESTS[3]={id:"c4",x:POI.lobo.x+2600,y:POI.lobo.y-2400,gold:240,potions:2};
+  CHESTS[4]={id:"c5",x:POI.ruinas.x+2600,y:POI.ruinas.y+2200,gold:340,potions:2};
+  CHESTS.push({id:"c6",x:POI.prado.x-2400,y:POI.prado.y+2000,gold:300,potions:2});
+  CHESTS.push({id:"c7",x:ARCANO.x+2600,y:ARCANO.y-2400,gold:460,potions:3});
+  CHESTS.push({id:"c8",x:118000,y:16000,gold:700,potions:3});
+})();
 function npcPos(n,t){return{x:n.x+Math.sin(t*0.22+n.ph)*95,
   y:n.y+Math.cos(t*0.17+n.ph*1.7)*42};}
 function drawNpc(n,t){var q=npcPos(n,t),p=w2s(q.x,q.y);
@@ -789,121 +1066,137 @@ function drawNpc(n,t){var q=npcPos(n,t),p=w2s(q.x,q.y);
     ctx.fill();ctx.beginPath();ctx.moveTo(bx-6,by+24);ctx.lineTo(bx+6,by+24);
     ctx.lineTo(bx,by+34);ctx.closePath();ctx.fill();
     ctx.fillStyle="#4a3220";ctx.fillText(n.frase,bx,by+17);}}
+function stoneWall(x,y,w,hh){
+  var g=ctx.createLinearGradient(x,0,x+w,0);
+  g.addColorStop(0,"#8a7f6c");g.addColorStop(0.5,"#b3a68c");g.addColorStop(1,"#7d7260");
+  ctx.fillStyle=g;ctx.fillRect(x,y,w,hh);
+  ctx.strokeStyle="rgba(70,60,45,.55)";ctx.lineWidth=2;
+  var rows=Math.max(2,Math.round(hh/26));
+  for(var r2=1;r2<rows;r2++){ctx.beginPath();ctx.moveTo(x,y+r2*hh/rows);
+    ctx.lineTo(x+w,y+r2*hh/rows);ctx.stroke();}
+  for(var r3=0;r3<rows;r3++){var off=(r3%2)*34;
+    for(var cx=x+off+20;cx<x+w-8;cx+=68){ctx.beginPath();
+      ctx.moveTo(cx,y+r3*hh/rows);ctx.lineTo(cx,y+(r3+1)*hh/rows);ctx.stroke();}}
+  ctx.fillStyle="rgba(90,140,70,.5)";
+  for(var v=0;v<w/90;v++){ctx.beginPath();
+    ctx.ellipse(x+30+v*90+((v*37)%40),y+hh-8-((v*23)%26),22,9,0.3,0,6.29);ctx.fill();}
+}
 function drawHouse(hs){var p=w2s(hs.x,hs.y);
-  if(p[0]<-240||p[0]>VW+240||p[1]<-280||p[1]>VH+180)return;
-  /* camino de piedras a la puerta y sombra */
-  ctx.fillStyle="rgba(0,0,0,.22)";ctx.beginPath();
-  ctx.ellipse(p[0]+12,p[1]+52,104,17,0,0,6.29);ctx.fill();
-  ctx.fillStyle="#cbb98e";
-  for(var si=0;si<4;si++){ctx.beginPath();
-    ctx.ellipse(p[0]+(si%2?7:-7),p[1]+62+si*19,17-si*1.5,7,0,0,6.29);ctx.fill();}
-  /* pared lateral (volumen) */
-  ctx.fillStyle=hs.wallD;ctx.beginPath();
-  ctx.moveTo(p[0]+70,p[1]-58);ctx.lineTo(p[0]+94,p[1]-76);
-  ctx.lineTo(p[0]+94,p[1]+32);ctx.lineTo(p[0]+70,p[1]+50);ctx.closePath();ctx.fill();
-  ctx.fillStyle="#ffe9a8";ctx.fillRect(p[0]+76,p[1]-30,13,20);
-  ctx.strokeStyle="#6a4a26";ctx.lineWidth=2.4;ctx.strokeRect(p[0]+76,p[1]-30,13,20);
-  /* pared frontal con degradado y vigas */
-  var wg=ctx.createLinearGradient(p[0]-70,0,p[0]+70,0);
-  wg.addColorStop(0,hs.wallD);wg.addColorStop(0.35,hs.wall);wg.addColorStop(1,hs.wallD);
-  ctx.fillStyle=wg;ctx.fillRect(p[0]-70,p[1]-58,140,108);
-  ctx.fillStyle="#6a4a26";
-  ctx.fillRect(p[0]-70,p[1]-58,9,108);ctx.fillRect(p[0]+61,p[1]-58,9,108);
-  ctx.fillRect(p[0]-70,p[1]-58,140,9);ctx.fillRect(p[0]-70,p[1]+24,140,8);
-  ctx.fillRect(p[0]-38,p[1]-58,7,82);ctx.fillRect(p[0]+31,p[1]-58,7,82);
-  ctx.strokeStyle="#6a4a26";ctx.lineWidth=6;ctx.beginPath();
-  ctx.moveTo(p[0]-61,p[1]-49);ctx.lineTo(p[0]-38,p[1]-24);
-  ctx.moveTo(p[0]+61,p[1]-49);ctx.lineTo(p[0]+38,p[1]-24);ctx.stroke();
-  /* cimiento de piedra */
-  ctx.fillStyle="#8d8574";ctx.fillRect(p[0]-70,p[1]+34,140,16);
-  ctx.strokeStyle="#6f6757";ctx.lineWidth=2;
-  for(var fi=0;fi<6;fi++){ctx.beginPath();
-    ctx.arc(p[0]-56+fi*23,p[1]+50,11,3.14,6.29);ctx.stroke();}
-  /* ventanas con luz, contraventanas y flores */
-  [-52,26].forEach(function(wx){
-    ctx.fillStyle=hs.roofD;ctx.fillRect(p[0]+wx-11,p[1]-38,9,34);ctx.fillRect(p[0]+wx+28,p[1]-38,9,34);
-    var lg=ctx.createRadialGradient(p[0]+wx+13,p[1]-21,3,p[0]+wx+13,p[1]-21,26);
-    lg.addColorStop(0,"#fff3c4");lg.addColorStop(1,"#e8a83c");
-    ctx.fillStyle=lg;ctx.fillRect(p[0]+wx,p[1]-38,26,34);
-    ctx.strokeStyle="#5a3a1a";ctx.lineWidth=3.4;ctx.strokeRect(p[0]+wx,p[1]-38,26,34);
-    ctx.lineWidth=2.4;ctx.beginPath();
-    ctx.moveTo(p[0]+wx+13,p[1]-38);ctx.lineTo(p[0]+wx+13,p[1]-4);
-    ctx.moveTo(p[0]+wx,p[1]-21);ctx.lineTo(p[0]+wx+26,p[1]-21);ctx.stroke();
-    ctx.fillStyle="#7a4a22";ctx.fillRect(p[0]+wx-3,p[1]-3,32,9);
-    ["#e85a7a","#ffd94d","#ff8a5c","#e85a7a"].forEach(function(fc,fj){
-      ctx.fillStyle=fc;ctx.beginPath();
-      ctx.arc(p[0]+wx+3+fj*7,p[1]-5,3.6,0,6.29);ctx.fill();});
-    ctx.fillStyle="#3f7a2e";ctx.beginPath();
-    ctx.ellipse(p[0]+wx+13,p[1]-7,15,5,0,0,6.29);ctx.fill();});
-  /* puerta arqueada de tablones */
-  ctx.fillStyle="#5a3a1a";ctx.beginPath();
-  ctx.moveTo(p[0]-19,p[1]+50);ctx.lineTo(p[0]-19,p[1]-2);
-  ctx.arc(p[0],p[1]-2,19,3.14,6.29);ctx.lineTo(p[0]+19,p[1]+50);ctx.closePath();ctx.fill();
-  ctx.strokeStyle="#3e2810";ctx.lineWidth=2.4;ctx.beginPath();
-  [-10,0,10].forEach(function(dx){ctx.moveTo(p[0]+dx,p[1]-14);ctx.lineTo(p[0]+dx,p[1]+50);});
-  ctx.stroke();
-  ctx.fillStyle="#2e2e36";ctx.fillRect(p[0]-19,p[1]+8,38,5);ctx.fillRect(p[0]-19,p[1]+36,38,5);
-  ctx.strokeStyle="#ffd94d";ctx.lineWidth=3;ctx.beginPath();
-  ctx.arc(p[0]+11,p[1]+24,5.5,0,6.29);ctx.stroke();
-  ctx.fillStyle="#9a8f78";ctx.fillRect(p[0]-25,p[1]+50,50,8);
-  /* farol junto a la puerta + letrero del oficio */
-  var fg=ctx.createRadialGradient(p[0],p[1]-30,2,p[0],p[1]-30,36);
-  fg.addColorStop(0,"rgba(255,220,120,.85)");fg.addColorStop(1,"rgba(255,220,120,0)");
-  ctx.fillStyle=fg;ctx.beginPath();ctx.arc(p[0],p[1]-30,36,0,6.29);ctx.fill();
-  ctx.strokeStyle="#3a2c18";ctx.lineWidth=3;ctx.beginPath();
-  ctx.moveTo(p[0],p[1]-49);ctx.lineTo(p[0],p[1]-40);ctx.stroke();
-  ctx.fillStyle="#3a2c18";ctx.fillRect(p[0]-5,p[1]-40,10,15);
-  ctx.fillStyle="#ffe9a8";ctx.fillRect(p[0]-2.5,p[1]-37,5,9);
-  ctx.strokeStyle="#4a3220";ctx.lineWidth=3.4;ctx.beginPath();
-  ctx.moveTo(p[0]-61,p[1]-52);ctx.lineTo(p[0]-61,p[1]-30);ctx.stroke();
-  ctx.fillStyle="#7a5526";ctx.beginPath();
-  if(ctx.roundRect)ctx.roundRect(p[0]-76,p[1]-30,30,26,5);else ctx.rect(p[0]-76,p[1]-30,30,26);
-  ctx.fill();ctx.strokeStyle="#ffd94d";ctx.lineWidth=1.8;ctx.stroke();
-  ctx.font="17px system-ui";ctx.textAlign="center";ctx.fillText(hs.sign,p[0]-61,p[1]-11);
-  /* enredadera */
-  ctx.strokeStyle="#3f7a2e";ctx.lineWidth=3;ctx.beginPath();
-  ctx.moveTo(p[0]-66,p[1]+48);ctx.quadraticCurveTo(p[0]-54,p[1]+6,p[0]-64,p[1]-34);ctx.stroke();
-  ctx.fillStyle="#4f9a3a";
-  for(var vi=0;vi<6;vi++){ctx.beginPath();
-    ctx.ellipse(p[0]-64+(vi%2)*10,p[1]+40-vi*15,6.5,4.2,vi,0,6.29);ctx.fill();}
-  /* barril y caja junto a la casa */
-  ctx.fillStyle="#8a5c2e";ctx.beginPath();ctx.ellipse(p[0]-86,p[1]+38,14,17,0,0,6.29);ctx.fill();
-  ctx.strokeStyle="#5f3f1e";ctx.lineWidth=2.6;ctx.beginPath();
-  ctx.moveTo(p[0]-99,p[1]+30);ctx.lineTo(p[0]-73,p[1]+30);
-  ctx.moveTo(p[0]-99,p[1]+46);ctx.lineTo(p[0]-73,p[1]+46);ctx.stroke();
-  ctx.fillStyle="#a8763a";ctx.fillRect(p[0]+78,p[1]+30,26,24);
-  ctx.strokeStyle="#7a5526";ctx.lineWidth=2.4;ctx.strokeRect(p[0]+78,p[1]+30,26,24);
-  ctx.beginPath();ctx.moveTo(p[0]+78,p[1]+30);ctx.lineTo(p[0]+104,p[1]+54);
-  ctx.moveTo(p[0]+104,p[1]+30);ctx.lineTo(p[0]+78,p[1]+54);ctx.stroke();
-  /* techo lateral + frontal con tejas */
-  ctx.fillStyle=hs.roofD;ctx.beginPath();
-  ctx.moveTo(p[0],p[1]-130);ctx.lineTo(p[0]+24,p[1]-148);
-  ctx.lineTo(p[0]+110,p[1]-76);ctx.lineTo(p[0]+88,p[1]-56);ctx.closePath();ctx.fill();
-  var rg=ctx.createLinearGradient(p[0]-88,0,p[0]+88,0);
-  rg.addColorStop(0,hs.roofD);rg.addColorStop(0.45,hs.roof);rg.addColorStop(1,hs.roofD);
+  if(p[0]<-260||p[0]>VW+260||p[1]<-340||p[1]>VH+220)return;
+  var w=hs.big?232:182,hh=hs.big?158:126;
+  ctx.fillStyle="rgba(0,0,0,.32)";ctx.beginPath();ctx.ellipse(p[0]+14,p[1]+8,w*0.62,22,0,0,6.29);ctx.fill();
+  /* planta baja de piedra, planta alta de madera y cal */
+  stoneWall(p[0]-w/2,p[1]-hh*0.52,w,hh*0.52);
+  var wg=ctx.createLinearGradient(p[0]-w/2,0,p[0]+w/2,0);
+  wg.addColorStop(0,"#d8c8a4");wg.addColorStop(0.5,"#f0e2c0");wg.addColorStop(1,"#c4ae84");
+  ctx.fillStyle=wg;ctx.fillRect(p[0]-w/2,p[1]-hh,w,hh*0.5);
+  ctx.fillStyle="#5a3d1e";
+  [-w/2,-w/6,w/6,w/2-10].forEach(function(dx){ctx.fillRect(p[0]+dx,p[1]-hh,10,hh*0.52);});
+  ctx.fillRect(p[0]-w/2,p[1]-hh,w,11);ctx.fillRect(p[0]-w/2,p[1]-hh*0.52-5,w,10);
+  ctx.save();ctx.strokeStyle="#5a3d1e";ctx.lineWidth=8;
+  ctx.beginPath();ctx.moveTo(p[0]-w/2+6,p[1]-hh*0.52);ctx.lineTo(p[0]-w/6,p[1]-hh+8);
+  ctx.moveTo(p[0]+w/2-6,p[1]-hh*0.52);ctx.lineTo(p[0]+w/6,p[1]-hh+8);ctx.stroke();ctx.restore();
+  /* techo de teja con filas y cumbrera */
+  var rh=hs.big?104:84;
+  ctx.fillStyle=hs.roof;ctx.beginPath();
+  ctx.moveTo(p[0]-w/2-28,p[1]-hh);ctx.lineTo(p[0],p[1]-hh-rh);
+  ctx.lineTo(p[0]+w/2+28,p[1]-hh);ctx.closePath();ctx.fill();
+  var rg=ctx.createLinearGradient(0,p[1]-hh-rh,0,p[1]-hh);
+  rg.addColorStop(0,"rgba(255,255,255,.22)");rg.addColorStop(0.6,"rgba(0,0,0,0)");
+  rg.addColorStop(1,"rgba(0,0,0,.34)");
   ctx.fillStyle=rg;ctx.beginPath();
-  ctx.moveTo(p[0]-88,p[1]-56);ctx.lineTo(p[0],p[1]-130);ctx.lineTo(p[0]+88,p[1]-56);
-  ctx.closePath();ctx.fill();
-  ctx.save();ctx.beginPath();
-  ctx.moveTo(p[0]-88,p[1]-56);ctx.lineTo(p[0],p[1]-130);ctx.lineTo(p[0]+88,p[1]-56);
-  ctx.closePath();ctx.clip();
-  ctx.strokeStyle="rgba(0,0,0,.28)";ctx.lineWidth=2.6;
-  for(var ri=0;ri<5;ri++){var ry=p[1]-66-ri*14;
-    ctx.beginPath();
-    for(var rj=-4;rj<5;rj++)ctx.arc(p[0]+rj*20+(ri%2)*10,ry,10,0.15,3.0);
-    ctx.stroke();}
-  ctx.restore();
-  ctx.strokeStyle="#4a2c14";ctx.lineWidth=5;ctx.lineCap="round";ctx.beginPath();
-  ctx.moveTo(p[0]-90,p[1]-55);ctx.lineTo(p[0]+90,p[1]-55);ctx.stroke();
-  ctx.lineWidth=6;ctx.beginPath();
-  ctx.moveTo(p[0],p[1]-130);ctx.lineTo(p[0]+24,p[1]-148);ctx.stroke();
+  ctx.moveTo(p[0]-w/2-28,p[1]-hh);ctx.lineTo(p[0],p[1]-hh-rh);
+  ctx.lineTo(p[0]+w/2+28,p[1]-hh);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.30)";ctx.lineWidth=3.4;
+  for(var ti=1;ti<5;ti++){var ty=p[1]-hh-ti*rh/5.2;
+    ctx.beginPath();ctx.moveTo(p[0]-(w/2+28)*(1-ti/5.6),ty);
+    ctx.lineTo(p[0]+(w/2+28)*(1-ti/5.6),ty);ctx.stroke();}
+  ctx.strokeStyle="rgba(255,235,200,.35)";ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(p[0]-26,p[1]-hh-rh+7);ctx.lineTo(p[0]+26,p[1]-hh-rh+7);ctx.stroke();
   /* chimenea de piedra */
-  ctx.fillStyle="#8d8574";ctx.fillRect(p[0]+36,p[1]-150,21,48);
-  ctx.strokeStyle="#6f6757";ctx.lineWidth=2;
-  for(var ci=0;ci<3;ci++){ctx.beginPath();
-    ctx.moveTo(p[0]+36,p[1]-138+ci*13);ctx.lineTo(p[0]+57,p[1]-138+ci*13);ctx.stroke();}
-  ctx.fillStyle="#6f6757";ctx.fillRect(p[0]+32,p[1]-156,29,9);
-  ctx.fillStyle="#2e2a24";ctx.fillRect(p[0]+40,p[1]-154,13,5);}
+  stoneWall(p[0]+w*0.24,p[1]-hh-rh+8,30,58);
+  ctx.fillStyle="#5c554c";ctx.fillRect(p[0]+w*0.24-5,p[1]-hh-rh+2,40,11);
+  /* puerta de arco con herrajes */
+  ctx.fillStyle="#3a2410";ctx.beginPath();
+  ctx.moveTo(p[0]-27,p[1]);ctx.lineTo(p[0]-27,p[1]-58);
+  ctx.arc(p[0],p[1]-58,27,Math.PI,0);ctx.lineTo(p[0]+27,p[1]);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#6a4520";ctx.beginPath();
+  ctx.moveTo(p[0]-21,p[1]);ctx.lineTo(p[0]-21,p[1]-56);
+  ctx.arc(p[0],p[1]-56,21,Math.PI,0);ctx.lineTo(p[0]+21,p[1]);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#2a1a0a";ctx.lineWidth=3;
+  [-10,0,10].forEach(function(dx){ctx.beginPath();
+    ctx.moveTo(p[0]+dx,p[1]-72);ctx.lineTo(p[0]+dx,p[1]);ctx.stroke();});
+  ctx.fillStyle="#1c1c22";ctx.fillRect(p[0]-21,p[1]-48,42,6);ctx.fillRect(p[0]-21,p[1]-18,42,6);
+  ctx.strokeStyle="#ffd94d";ctx.lineWidth=3.4;ctx.beginPath();
+  ctx.arc(p[0]+13,p[1]-34,6,0,6.29);ctx.stroke();
+  /* ventanas con luz, marco y flores */
+  [-w*0.33,w*0.33].forEach(function(dx){
+    ctx.fillStyle="#4a3018";ctx.fillRect(p[0]+dx-19,p[1]-hh+32,38,44);
+    var vg=ctx.createLinearGradient(0,p[1]-hh+36,0,p[1]-hh+72);
+    vg.addColorStop(0,"#ffe9a8");vg.addColorStop(1,"#e8a84d");
+    ctx.fillStyle=vg;ctx.fillRect(p[0]+dx-15,p[1]-hh+36,30,36);
+    ctx.strokeStyle="#4a3018";ctx.lineWidth=3.4;ctx.strokeRect(p[0]+dx-19,p[1]-hh+32,38,44);
+    ctx.beginPath();ctx.moveTo(p[0]+dx,p[1]-hh+32);ctx.lineTo(p[0]+dx,p[1]-hh+76);
+    ctx.moveTo(p[0]+dx-19,p[1]-hh+54);ctx.lineTo(p[0]+dx+19,p[1]-hh+54);ctx.stroke();
+    ctx.fillStyle="#5a7a3a";ctx.fillRect(p[0]+dx-23,p[1]-hh+78,46,10);
+    ctx.fillStyle="#d84a6a";[-14,0,14].forEach(function(fx){
+      ctx.beginPath();ctx.arc(p[0]+dx+fx,p[1]-hh+80,4,0,6.29);ctx.fill();});});
+}
+function drawFortress(){
+  var p=w2s(CITY.x,CITY.y);
+  /* plaza de piedra */
+  if(p[0]>-2400&&p[0]<VW+2400&&p[1]>-1600&&p[1]<VH+1600){
+    ctx.fillStyle="rgba(150,138,112,.5)";ctx.beginPath();
+    ctx.ellipse(p[0],p[1]+120,1500,760,0,0,6.29);ctx.fill();
+    ctx.save();ctx.beginPath();ctx.ellipse(p[0],p[1]+120,1500,760,0,0,6.29);ctx.clip();
+    ctx.strokeStyle="rgba(90,80,60,.35)";ctx.lineWidth=3;
+    for(var gx2=-1500;gx2<1500;gx2+=150){ctx.beginPath();
+      ctx.moveTo(p[0]+gx2,p[1]-700);ctx.lineTo(p[0]+gx2,p[1]+940);ctx.stroke();}
+    for(var gy2=-700;gy2<940;gy2+=110){ctx.beginPath();
+      ctx.moveTo(p[0]-1600,p[1]+gy2);ctx.lineTo(p[0]+1600,p[1]+gy2);ctx.stroke();}
+    ctx.restore();}
+  /* muralla con almenas y torres (puerta al sur) */
+  var R=1900;
+  for(var a=0;a<6.283;a+=0.055){
+    if(a>1.25&&a<1.9)continue; /* puerta sur */
+    var wx=CITY.x+Math.cos(a)*R,wy=CITY.y+Math.sin(a)*R*0.72;
+    var q=w2s(wx,wy);
+    if(q[0]<-200||q[0]>VW+200||q[1]<-320||q[1]>VH+160)continue;
+    stoneWall(q[0]-58,q[1]-118,116,118);
+    ctx.fillStyle="#6f6350";
+    for(var m2=0;m2<4;m2++)ctx.fillRect(q[0]-56+m2*30,q[1]-142,19,26);}
+  [0.4,2.2,3.6,5.2].forEach(function(a){
+    var tx=CITY.x+Math.cos(a)*R,ty=CITY.y+Math.sin(a)*R*0.72;
+    var q=w2s(tx,ty);
+    if(q[0]<-260||q[0]>VW+260||q[1]<-460||q[1]>VH+200)return;
+    ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(q[0]+10,q[1]+6,96,20,0,0,6.29);ctx.fill();
+    stoneWall(q[0]-74,q[1]-268,148,268);
+    ctx.fillStyle="#2a2018";ctx.fillRect(q[0]-13,q[1]-218,26,44);
+    ctx.fillStyle="rgba(255,205,110,.92)";ctx.fillRect(q[0]-9,q[1]-214,18,36);
+    ctx.fillStyle="#6f6350";
+    for(var m3=0;m3<5;m3++)ctx.fillRect(q[0]-80+m3*34,q[1]-300,22,34);
+    ctx.fillStyle="#8a4a2a";ctx.beginPath();
+    ctx.moveTo(q[0]-88,q[1]-268);ctx.lineTo(q[0],q[1]-392);ctx.lineTo(q[0]+88,q[1]-268);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(0,0,0,.3)";ctx.lineWidth=3;
+    for(var ti2=1;ti2<4;ti2++){ctx.beginPath();
+      ctx.moveTo(q[0]-88*(1-ti2/4.4),q[1]-268-ti2*28);
+      ctx.lineTo(q[0]+88*(1-ti2/4.4),q[1]-268-ti2*28);ctx.stroke();}
+    ctx.fillStyle="#ffd94d";ctx.fillRect(q[0]-2,q[1]-438,4,48);
+    ctx.beginPath();ctx.moveTo(q[0]+2,q[1]-438);ctx.lineTo(q[0]+46,q[1]-426);
+    ctx.lineTo(q[0]+2,q[1]-414);ctx.closePath();ctx.fill();});
+  /* puerta sur con arco y estandartes */
+  var gp=w2s(CITY.x,CITY.y+R*0.72);
+  if(gp[0]>-400&&gp[0]<VW+400&&gp[1]>-420&&gp[1]<VH+200){
+    stoneWall(gp[0]-190,gp[1]-210,120,210);stoneWall(gp[0]+70,gp[1]-210,120,210);
+    ctx.fillStyle="#6f6350";ctx.fillRect(gp[0]-190,gp[1]-252,380,46);
+    for(var m4=0;m4<10;m4++)ctx.fillRect(gp[0]-186+m4*39,gp[1]-282,23,32);
+    ctx.fillStyle="#a83a2a";[-150,118].forEach(function(dx){
+      ctx.fillRect(gp[0]+dx,gp[1]-206,34,96);
+      ctx.fillStyle="#ffd94d";ctx.font="bold 22px system-ui";ctx.textAlign="center";
+      ctx.fillText("⚔",gp[0]+dx+17,gp[1]-156);ctx.fillStyle="#a83a2a";});
+    label(CITY.x,CITY.y+R*0.72-330,"Puerta de Raíz Clara");}
+}
 function drawStall(st,idx){var p=w2s(st[0],st[1]);
   if(p[0]<-200||p[0]>VW+200||p[1]<-220||p[1]>VH+140)return;
   ctx.fillStyle="rgba(0,0,0,.24)";ctx.beginPath();
@@ -996,7 +1289,7 @@ function checkChests(){CHESTS.forEach(function(c){
     save();syncHud();}});}
 function drawAnimals(t){
   /* conejos que saltan cerca del camino y la costa */
-  [[4200,4600],[5450,4500],[2500,4900],[6100,4100]].forEach(function(pt,i){
+  [[CITY.x-600,CITY.y-1400],[CITY.x+900,CITY.y-1100],[POI.slime.x+1200,POI.slime.y+900],[POI.prado.x-900,POI.prado.y+700]].forEach(function(pt,i){
     var hx=pt[0]+Math.sin(t*0.35+i*2.1)*260,hy=pt[1]+Math.cos(t*0.28+i)*120;
     var p=w2s(hx,hy);if(p[0]<-60||p[0]>VW+60||p[1]<-60||p[1]>VH+60)return;
     var hop=Math.abs(Math.sin(t*5+i*1.7))*16;
@@ -1009,7 +1302,7 @@ function drawAnimals(t){
     ctx.fillStyle="#222";ctx.beginPath();ctx.arc(p[0]+19,p[1]-21-hop,2,0,6.29);ctx.fill();});
   /* pájaros cruzando el cielo */
   for(var i=0;i<6;i++){var bx=((t*(46+i*9)+i*1700)%(WORLD.w+800))-400;
-    var by=900+i*620+Math.sin(t*0.8+i)*90,p2=w2s(bx,by);
+    var by=cam.y-900+i*340+Math.sin(t*0.8+i)*90,p2=w2s(bx,by);
     if(p2[0]<-40||p2[0]>VW+40||p2[1]<-40||p2[1]>VH+40)continue;
     var flap=Math.sin(t*11+i*2)*7;
     ctx.strokeStyle="rgba(20,30,40,.85)";ctx.lineWidth=3.4;ctx.beginPath();
@@ -1023,7 +1316,40 @@ function drawAnimals(t){
     ctx.beginPath();ctx.ellipse(p3[0]-w,p3[1],w,5,-0.5,0,6.29);ctx.fill();
     ctx.beginPath();ctx.ellipse(p3[0]+w,p3[1],w,5,0.5,0,6.29);ctx.fill();}
 }
+var VIGNETTE=null;
 function drawLight(t){
+  /* tinte ambiental cálido sobre toda la escena (quita lo plano) */
+  ctx.fillStyle="rgba(255,214,140,.055)";ctx.fillRect(0,0,VW,VH);
+  ctx.fillStyle="rgba(30,60,90,.045)";ctx.fillRect(0,VH*0.62,VW,VH*0.38);
+  /* viñeta cacheada */
+  if(!VIGNETTE||VIGNETTE.width!==VW||VIGNETTE.height!==VH){
+    VIGNETTE=document.createElement("canvas");VIGNETTE.width=VW;VIGNETTE.height=VH;
+    var vc=VIGNETTE.getContext("2d");
+    var vg=vc.createRadialGradient(VW/2,VH/2,VH*0.42,VW/2,VH/2,VW*0.72);
+    vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(10,16,8,.34)");
+    vc.fillStyle=vg;vc.fillRect(0,0,VW,VH);}
+  ctx.drawImage(VIGNETTE,0,0);
+  /* hojas a la deriva (pool determinista, sin asignar en el bucle) */
+  for(var li=0;li<22;li++){
+    var lx2=((li*337+t*(22+(li%4)*7))%(VW+80))-40;
+    var ly2=((li*191+t*(9+(li%3)*4)+Math.sin(t*1.3+li)*30)%(VH+60)+VH)%VH;
+    ctx.save();ctx.translate(lx2,ly2);ctx.rotate(t*(0.7+(li%3)*0.3)+li);
+    ctx.fillStyle=li%3?"rgba(120,180,70,.5)":"rgba(200,170,80,.5)";
+    ctx.beginPath();ctx.ellipse(0,0,7,3.4,0,0,6.29);ctx.fill();ctx.restore();}
+  /* luz y chispas de la herrería */
+  var fp=w2s(FORGE.x,FORGE.y);
+  if(fp[0]>-260&&fp[0]<VW+260&&fp[1]>-300&&fp[1]<VH+160){
+    var ffl=0.8+Math.sin(t*11)*0.12+Math.sin(t*23)*0.08;
+    var fgr=ctx.createRadialGradient(fp[0],fp[1]-70,6,fp[0],fp[1]-70,190*ffl);
+    fgr.addColorStop(0,"rgba(255,170,70,.5)");fgr.addColorStop(1,"rgba(255,120,40,0)");
+    ctx.fillStyle=fgr;ctx.beginPath();ctx.arc(fp[0],fp[1]-70,190*ffl,0,6.29);ctx.fill();
+    ctx.fillStyle="rgba(255,220,140,.95)";
+    for(var spi=0;spi<14;spi++){
+      var sph=((t*0.9+spi*0.37)%1);
+      ctx.globalAlpha=1-sph;
+      ctx.beginPath();
+      ctx.arc(fp[0]+Math.sin(spi*7.3+t*2)*36*sph,fp[1]-64-sph*120,2.2,0,6.29);ctx.fill();}
+    ctx.globalAlpha=1;}
   /* luz del sol en movimiento + viñeta suave */
   var lx=VW*(0.72+Math.sin(t*0.05)*0.08),ly=VH*0.12;
   var g=ctx.createRadialGradient(lx,ly,40,lx,ly,VW*0.95);
@@ -1045,13 +1371,25 @@ function drawLight(t){
     lg.addColorStop(0,"rgba(255,205,90,"+(0.75*fl)+")");lg.addColorStop(1,"rgba(255,205,90,0)");
     ctx.fillStyle=lg;ctx.beginPath();ctx.arc(p[0],p[1]-96,74,0,6.29);ctx.fill();
     ctx.fillStyle="#ffe9a8";ctx.beginPath();ctx.arc(p[0],p[1]-96,9,0,6.29);ctx.fill();});
-  [[4300,4900],[5300,4900],[4400,5550],[5200,5600],[4800,5750]].forEach(function(pt,i){
-    var p=w2s(pt[0]+46,pt[1]-158);
+  HOUSES.slice(0,5).forEach(function(hs,i){
+    var p=w2s(hs.x+46,hs.y-158);
     for(var k=0;k<4;k++){var ph=((t*0.16+k*0.25+i*0.13)%1);
       ctx.fillStyle="rgba(240,240,240,"+(0.34*(1-ph))+")";
       ctx.beginPath();ctx.arc(p[0]+ph*36,p[1]-ph*96,9+ph*22,0,6.29);ctx.fill();}});
+  ALTARES.forEach(function(a){
+    var p=w2s(a.x,a.y);
+    if(p[0]<-160||p[0]>VW+160||p[1]<-220||p[1]>VH+120)return;
+    var fl=0.8+Math.sin(t*9+a.x)*0.2;
+    var fg=ctx.createRadialGradient(p[0],p[1]-34,4,p[0],p[1]-34,96*fl);
+    fg.addColorStop(0,"rgba(255,220,130,.9)");fg.addColorStop(0.45,"rgba(255,140,50,.45)");
+    fg.addColorStop(1,"rgba(255,100,30,0)");
+    ctx.fillStyle=fg;ctx.beginPath();ctx.arc(p[0],p[1]-34,96*fl,0,6.29);ctx.fill();
+    ctx.fillStyle="#ffb84d";ctx.beginPath();
+    ctx.ellipse(p[0],p[1]-30,15*fl,27*fl,Math.sin(t*7+a.x)*0.14,0,6.29);ctx.fill();
+    ctx.fillStyle="#fff3c4";ctx.beginPath();
+    ctx.ellipse(p[0],p[1]-24,7*fl,15*fl,0,0,6.29);ctx.fill();});
   /* olas animadas de la Costa de Hierro */
-  var shore=w2s(950,0)[0];
+  var shore=w2s(9200,0)[0];
   if(shore>-260){ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=3.4;
     for(var wv=0;wv<9;wv++){var wy=((wv*173+t*44)%(VH+80))-40;
       var wx=shore-190+((wv*67)%150)+Math.sin(t*1.6+wv)*16;
@@ -1063,54 +1401,121 @@ function drawLight(t){
 function w2s(x,y){return[x-cam.x+VW/2,y-cam.y+VH/2];}
 var staticCache={key:'',cv:null,camX:0,camY:0};
 function drawWorld(t){
-  var key=Math.round(cam.x/700)+':'+Math.round(cam.y/700)+':'+VW+'x'+VH+'@'+DPR;
+  var key=Math.round(cam.x/240)+':'+Math.round(cam.y/240)+':'+VW+'x'+VH+'@'+DPR;
   if(staticCache.key!==key){
     if(!staticCache.cv)staticCache.cv=document.createElement('canvas');
-    staticCache.cv.width=VW*DPR;staticCache.cv.height=VH*DPR;
-    var mainCtx=ctx;ctx=staticCache.cv.getContext('2d');ctx.setTransform(DPR,0,0,DPR,0,0);
+    staticCache.cv.width=(VW+520)*DPR;staticCache.cv.height=(VH+520)*DPR;
+    var mainCtx=ctx;ctx=staticCache.cv.getContext('2d');
+    ctx.setTransform(DPR,0,0,DPR,260*DPR,260*DPR);
     drawStatic(t);ctx=mainCtx;staticCache.key=key;staticCache.camX=cam.x;staticCache.camY=cam.y;
   }
-  ctx.fillStyle='#4a7a34';ctx.fillRect(0,0,VW,VH);
-  ctx.drawImage(staticCache.cv,staticCache.camX-cam.x,staticCache.camY-cam.y,VW,VH);
+  ctx.fillStyle='#3d6628';ctx.fillRect(0,0,VW,VH);
+  ctx.drawImage(staticCache.cv,staticCache.camX-cam.x-260,staticCache.camY-cam.y-260,VW+520,VH+520);
   drawDynamic(t);
 }
 function drawStatic(t){
   var x0=cam.x-VW/2-80,y0=cam.y-VH/2-80,x1=cam.x+VW/2+80,y1=cam.y+VH/2+80;
-  /* suelo base bosque */
-  ctx.fillStyle="#4a7a34";ctx.fillRect(0,0,VW,VH);
-  /* manchas de hierba deterministas */
-  var cell=260,gx,gy;
+  /* suelo: textura real de césped en dos escalas + manchas de luz/sombra */
+  ctx.fillStyle="#3d6628";ctx.fillRect(-260,-260,VW+520,VH+520);
+  fillTex("assets/terrain/cesped.jpg",512,0.92);
+  fillTex("assets/terrain/cesped.jpg",173,0.35);
+  var cell=900,gx,gy;
   for(gx=Math.floor(x0/cell);gx*cell<x1;gx++)for(gy=Math.floor(y0/cell);gy*cell<y1;gy++){
-    var h=((gx*73856093)^(gy*19349663))>>>0;
-    ctx.fillStyle=h%3?"rgba(255,255,220,0.045)":"rgba(0,40,0,0.07)";
-    var p=w2s(gx*cell,gy*cell);ctx.fillRect(p[0],p[1],cell,cell);}
-  /* Costa de Hierro: mar al oeste */
-  if(x0<1150){var shore=w2s(950,0)[0];
-    var grad=ctx.createLinearGradient(shore-500,0,shore+160,0);
-    grad.addColorStop(0,"#1d5f7a");grad.addColorStop(0.75,"#2e86a8");grad.addColorStop(1,"#c9b078");
-    ctx.fillStyle=grad;ctx.fillRect(0,0,Math.max(0,shore+160),VH);
-    ctx.fillStyle="rgba(255,255,255,.35)";
-    for(var i=0;i<14;i++){var wy=((i*173+t*28)%(VH+60))-30;
-      ctx.fillRect(shore-140+((i*67)%120),wy,54,3);}}
-  /* río norte-sur */
-  ctx.strokeStyle="rgba(46,134,168,.85)";ctx.lineWidth=90;ctx.lineCap="round";
-  ctx.beginPath();
-  for(var ry=y0-100;ry<y1+100;ry+=160){var rx=3000+Math.sin(ry/700)*260;
-    var rp=w2s(rx,ry);if(ry===y0-100)ctx.moveTo(rp[0],rp[1]);else ctx.lineTo(rp[0],rp[1]);}
-  ctx.stroke();
-  /* caminos: ciudad→norte, ciudad→este, norte→guarida */
-  ctx.strokeStyle="#b99a62";ctx.lineWidth=110;
-  road([[CITY.x,CITY.y],[4800,4300],[4700,3500],[5000,2600],[5600,1900],[6800,1400],[BOSS_HOME.x,BOSS_HOME.y+260]]);
-  road([[CITY.x,CITY.y],[5900,4700],[6600,3900],[7000,3000]]);
-  road([[CITY.x,CITY.y],[3600,5000],[2200,4700],[1150,4500]]);
-  function road(pts){ctx.beginPath();pts.forEach(function(pt,i){
-    var p=w2s(pt[0],pt[1]);if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});ctx.stroke();}
-  /* ruinas del este */
-  ctx.fillStyle="#8d8574";
-  [[7400,4300],[7580,4300],[7490,4120],[7300,4480],[7680,4480]].forEach(function(pt){
-    var p=w2s(pt[0],pt[1]);ctx.fillRect(p[0]-26,p[1]-90,52,90);
-    ctx.fillStyle="#6f6757";ctx.fillRect(p[0]-32,p[1]-102,64,16);ctx.fillStyle="#8d8574";});
-  label(7490,4020,"Ruinas de Hierro");
+    var h=cellHash(gx,gy);
+    var p=w2s(gx*cell+(h%500),gy*cell+((h>>8)%500));
+    var rg=ctx.createRadialGradient(p[0],p[1],10,p[0],p[1],420+(h%260));
+    rg.addColorStop(0,h%3?"rgba(255,240,170,0.10)":"rgba(0,45,0,0.13)");
+    rg.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=rg;ctx.beginPath();ctx.arc(p[0],p[1],680,0,6.29);ctx.fill();}
+  /* zonas con identidad: tinte suave por región */
+  [[POI.ent,9000,"rgba(20,70,25,0.20)"],[POI.murcielago,8000,"rgba(35,25,70,0.22)"],
+   [POI.ruinas,9000,"rgba(120,105,80,0.20)"],[ENT_ANCIANO_HOME,10000,"rgba(15,60,35,0.24)"],
+   [POI.prado,7000,"rgba(255,230,140,0.10)"]].forEach(function(z){
+    var zp=w2s(z[0].x,z[0].y);
+    if(zp[0]<-z[1]||zp[0]>VW+z[1]||zp[1]<-z[1]||zp[1]>VH+z[1])return;
+    var zg=ctx.createRadialGradient(zp[0],zp[1],100,zp[0],zp[1],z[1]);
+    zg.addColorStop(0,z[2]);zg.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=zg;ctx.beginPath();ctx.arc(zp[0],zp[1],z[1],0,6.29);ctx.fill();});
+  /* Costa de Hierro: mar con profundidad + arena con textura */
+  if(x0<10800){var shore=w2s(9200,0)[0];
+    var grad=ctx.createLinearGradient(shore-1400,0,shore+220,0);
+    grad.addColorStop(0,"#0e3d55");grad.addColorStop(0.55,"#1d6a8a");
+    grad.addColorStop(0.88,"#3aa0b8");grad.addColorStop(1,"#d8c08a");
+    ctx.fillStyle=grad;ctx.fillRect(0,0,Math.max(0,shore+220),VH);
+    ctx.save();ctx.beginPath();ctx.rect(Math.max(0,shore-60),0,560,VH);ctx.clip();
+    fillTex("assets/terrain/arena.jpg",384,0.85);ctx.restore();
+    ctx.fillStyle="rgba(255,255,255,.4)";
+    for(var i=0;i<16;i++){var wy=((i*173+t*28)%(VH+60))-30;
+      ctx.fillRect(shore-220+((i*67)%190),wy,64,3);}}
+  /* río con orillas de arena y agua con brillo */
+  function riverPath(off){ctx.beginPath();
+    for(var ry=y0-160;ry<y1+160;ry+=200){
+      var rx=47000+Math.sin(ry/5200)*4200+off;
+      var rp=w2s(rx,ry);if(ry===y0-160)ctx.moveTo(rp[0],rp[1]);else ctx.lineTo(rp[0],rp[1]);}}
+  ctx.lineCap="round";
+  ctx.strokeStyle="rgba(201,178,120,.9)";ctx.lineWidth=210;riverPath(0);ctx.stroke();
+  ctx.strokeStyle="rgba(24,95,125,.95)";ctx.lineWidth=168;riverPath(0);ctx.stroke();
+  ctx.strokeStyle="rgba(70,170,200,.85)";ctx.lineWidth=118;riverPath(-14);ctx.stroke();
+  ctx.strokeStyle="rgba(190,240,255,.5)";ctx.lineWidth=26;riverPath(-38);ctx.stroke();
+  /* caminos de tierra con borde, centro pisado y piedras */
+  var ROADS=[
+   [[CITY.x,CITY.y],[POI.slime.x,POI.slime.y],[POI.lobo.x,POI.lobo.y],[BOSS_HOME.x,BOSS_HOME.y]],
+   [[CITY.x,CITY.y],[POI.duende.x,POI.duende.y],[POI.cazadora.x,POI.cazadora.y],[POI.prado.x,POI.prado.y],[ARENA.x,ARENA.y],[POI.ruinas.x,POI.ruinas.y]],
+   [[POI.lobo.x,POI.lobo.y],[POI.murcielago.x,POI.murcielago.y],[LOBO_ALFA_HOME.x,LOBO_ALFA_HOME.y],[ARCANO.x,ARCANO.y],[ENT_ANCIANO_HOME.x,ENT_ANCIANO_HOME.y]],
+   [[CITY.x,CITY.y],[POI.costa.x+3000,POI.costa.y]],
+   [[POI.slime.x,POI.slime.y],[POI.ent.x,POI.ent.y],[POI.murcielago.x,POI.murcielago.y]]];
+  function roadStroke(w,style,dash){ctx.strokeStyle=style;ctx.lineWidth=w;
+    ctx.setLineDash(dash||[]);ROADS.forEach(function(pts){ctx.beginPath();
+      pts.forEach(function(pt,i){var p=w2s(pt[0],pt[1]);
+        if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});ctx.stroke();});
+    ctx.setLineDash([]);}
+  ctx.lineCap="round";ctx.lineJoin="round";
+  roadStroke(196,"rgba(70,52,28,.55)");
+  roadStroke(168,"#9a7c4c");
+  roadStroke(128,"#b99a62");
+  roadStroke(72,"#cbb078");
+  roadStroke(10,"rgba(90,68,38,.5)",[26,64]);
+  roadStroke(6,"rgba(255,240,200,.35)",[14,110]);
+  /* ruinas del este: columnas rotas con piedra y musgo */
+  [[-420,-300],[420,-300],[0,-560],[-620,260],[620,260],[-260,520],[300,520]].forEach(function(off,i){
+    var p=w2s(POI.ruinas.x+off[0],POI.ruinas.y+off[1]);
+    if(p[0]<-160||p[0]>VW+160||p[1]<-240||p[1]>VH+160)return;
+    var hh=120+(i%3)*46;
+    var cg=ctx.createLinearGradient(p[0]-30,0,p[0]+30,0);
+    cg.addColorStop(0,"#6f6757");cg.addColorStop(0.45,"#a89c84");cg.addColorStop(1,"#6f6757");
+    ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(p[0]+8,p[1],52,13,0,0,6.29);ctx.fill();
+    ctx.fillStyle=cg;ctx.fillRect(p[0]-30,p[1]-hh,60,hh);
+    ctx.strokeStyle="rgba(60,52,40,.55)";ctx.lineWidth=2.4;
+    for(var bi=1;bi<5;bi++){ctx.beginPath();
+      ctx.moveTo(p[0]-30,p[1]-hh+bi*hh/5);ctx.lineTo(p[0]+30,p[1]-hh+bi*hh/5);ctx.stroke();}
+    ctx.fillStyle="#5c554c";ctx.fillRect(p[0]-40,p[1]-hh-16,80,18);
+    ctx.fillStyle="rgba(70,140,60,.75)";
+    ctx.beginPath();ctx.ellipse(p[0]-16,p[1]-hh+22,17,9,0.4,0,6.29);ctx.fill();
+    ctx.beginPath();ctx.ellipse(p[0]+20,p[1]-34,13,8,-0.3,0,6.29);ctx.fill();});
+  var kp=w2s(POI.ruinas.x,POI.ruinas.y-240);
+  if(kp[0]>-520&&kp[0]<VW+520&&kp[1]>-760&&kp[1]<VH+260){
+    ctx.fillStyle="rgba(0,0,0,.32)";ctx.beginPath();
+    ctx.ellipse(kp[0]+16,kp[1]+8,300,44,0,0,6.29);ctx.fill();
+    stoneWall(kp[0]-250,kp[1]-430,500,430);
+    ctx.fillStyle="#6f6350";
+    [0,1,2,4,5,7,8].forEach(function(m5){ctx.fillRect(kp[0]-252+m5*58,kp[1]-472,34,44);});
+    ctx.fillStyle="#241c12";
+    [[-150,-330],[90,-360],[-40,-210]].forEach(function(win){
+      ctx.beginPath();ctx.moveTo(kp[0]+win[0]-24,kp[1]+win[1]+70);
+      ctx.lineTo(kp[0]+win[0]-24,kp[1]+win[1]);
+      ctx.arc(kp[0]+win[0],kp[1]+win[1],24,Math.PI,0);
+      ctx.lineTo(kp[0]+win[0]+24,kp[1]+win[1]+70);ctx.closePath();ctx.fill();});
+    ctx.fillStyle="#1c140c";ctx.beginPath();
+    ctx.moveTo(kp[0]-58,kp[1]);ctx.lineTo(kp[0]-58,kp[1]-120);
+    ctx.arc(kp[0],kp[1]-120,58,Math.PI,0);ctx.lineTo(kp[0]+58,kp[1]);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(40,32,22,.7)";ctx.lineWidth=5;ctx.beginPath();
+    ctx.moveTo(kp[0]+150,kp[1]-430);ctx.lineTo(kp[0]+110,kp[1]-280);
+    ctx.lineTo(kp[0]+170,kp[1]-150);ctx.stroke();
+    ctx.fillStyle="rgba(70,140,60,.8)";
+    [[-210,-60],[190,-120],[-90,-420],[230,-30]].forEach(function(vn){
+      ctx.beginPath();ctx.ellipse(kp[0]+vn[0],kp[1]+vn[1],56,22,0.4,0,6.29);ctx.fill();});}
+  label(POI.ruinas.x,POI.ruinas.y-860,"🏰 Ruinas del Castillo de Hierro");
   /* ciudad segura */
   var cp=w2s(CITY.x,CITY.y);
   ctx.beginPath();ctx.arc(cp[0],cp[1],CITY.r,0,6.29);
@@ -1128,11 +1533,19 @@ function drawStatic(t){
   ctx.arc(cp[0],cp[1],66,0,6.29);ctx.stroke();
   ctx.font="34px system-ui";ctx.textAlign="center";ctx.fillText("🌳",cp[0],cp[1]+12);
   /* casas */
+  drawFortress();
   HOUSES.forEach(drawHouse);
-  STALLS.forEach(function(st,si){drawStall(st,si);});label(4480,5300,"Mercado");
+  STALLS.forEach(function(st,si){drawStall(st,si);});
+  label(CITY.x-320,CITY.y+180,"Mercado");
   label(CITY.x,CITY.y-CITY.r-24,"🏰 Raíz Clara · zona segura");
-  label(1150,4300,"🌊 Costa de Hierro");
-  label(4800,3150,"🌲 Bosque Verde");
+  label(POI.costa.x,POI.costa.y-500,"🌊 Costa de Hierro");
+  label(POI.slime.x,POI.slime.y-700,"🌲 Bosque Verde · Pradera");
+  label(POI.duende.x,POI.duende.y-760,"Campamento Duende");
+  label(POI.lobo.x,POI.lobo.y-760,"Bosque de Lobos");
+  label(POI.ent.x,POI.ent.y-760,"Arboleda de Ents");
+  label(POI.prado.x,POI.prado.y-700,"🐴 Prado del Corcel");
+  label(POI.murcielago.x,POI.murcielago.y-760,"Cueva del Norte");
+  drawArenaRing();drawAltaresStatic();
   /* herrería */
   var fp=w2s(FORGE.x,FORGE.y);drawForgeBuilding(fp);
   label(FORGE.x,FORGE.y-152,"⚒ Herrería");
@@ -1142,19 +1555,92 @@ function drawStatic(t){
   ctx.fillStyle="rgba(60,20,60,.28)";ctx.fill();
   ctx.strokeStyle="rgba(255,90,90,.75)";ctx.lineWidth=4;ctx.stroke();
   label(BOSS_HOME.x,BOSS_HOME.y-470,"👑 Guarida del Rey Slime");
-  label(REY_DUENDE_HOME.x,REY_DUENDE_HOME.y-300,"👑 Rey Duende");
-  label(LOBO_ALFA_HOME.x,LOBO_ALFA_HOME.y-320,"🐺 Lobo Alfa");
-  label(ENT_ANCIANO_HOME.x,ENT_ANCIANO_HOME.y-340,"🌳 Ent Anciano");
+  label(REY_DUENDE_HOME.x,REY_DUENDE_HOME.y-900,"👑 Rey Duende");
+  label(LOBO_ALFA_HOME.x,LOBO_ALFA_HOME.y-420,"🐺 Lobo Alfa");
+  label(ENT_ANCIANO_HOME.x,ENT_ANCIANO_HOME.y-460,"🌳 Ent Anciano · guardián de las alas");
+}
+function drawArenaRing(){
+  var p=w2s(ARENA.x,ARENA.y);
+  if(p[0]<-900||p[0]>VW+900||p[1]<-700||p[1]>VH+700)return;
+  ctx.fillStyle="rgba(0,0,0,.28)";ctx.beginPath();ctx.ellipse(p[0],p[1]+26,560,150,0,0,6.29);ctx.fill();
+  ctx.fillStyle="#c9b078";ctx.beginPath();ctx.ellipse(p[0],p[1],540,142,0,0,6.29);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.ellipse(p[0],p[1],540,142,0,0,6.29);ctx.clip();
+  fillTex("assets/terrain/arena.jpg",320,0.75);ctx.restore();
+  ctx.strokeStyle="#7a5526";ctx.lineWidth=16;ctx.beginPath();
+  ctx.ellipse(p[0],p[1],540,142,0,0,6.29);ctx.stroke();
+  ctx.strokeStyle="rgba(255,217,77,.9)";ctx.lineWidth=4;ctx.beginPath();
+  ctx.ellipse(p[0],p[1],492,124,0,0,6.29);ctx.stroke();
+  for(var i=0;i<10;i++){var a=i/10*6.283;
+    var px=p[0]+Math.cos(a)*560,py=p[1]+Math.sin(a)*150;
+    ctx.fillStyle="#6a4a26";ctx.fillRect(px-7,py-96,14,96);
+    ctx.fillStyle=i%2?"#a83a2a":"#ffd94d";ctx.beginPath();
+    ctx.moveTo(px,py-96);ctx.lineTo(px+44,py-84);ctx.lineTo(px,py-70);ctx.closePath();ctx.fill();}
+  label(ARENA.x,ARENA.y-330,"🏟 Arena del Pacto");
+}
+function drawAltaresStatic(){
+  ALTARES.forEach(function(a){
+    var p=w2s(a.x,a.y);
+    if(p[0]<-220||p[0]>VW+220||p[1]<-280||p[1]>VH+180)return;
+    ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(p[0],p[1]+8,72,16,0,0,6.29);ctx.fill();
+    [-52,0,52].forEach(function(dx,i){
+      var hh=i===1?118:84;
+      var cg=ctx.createLinearGradient(p[0]+dx-18,0,p[0]+dx+18,0);
+      cg.addColorStop(0,"#6f6757");cg.addColorStop(0.45,"#b0a48c");cg.addColorStop(1,"#6f6757");
+      ctx.fillStyle=cg;ctx.fillRect(p[0]+dx-18,p[1]-hh,36,hh);
+      ctx.fillStyle="#5c554c";ctx.fillRect(p[0]+dx-24,p[1]-hh-10,48,12);});
+    ctx.fillStyle="#4a3a28";ctx.beginPath();ctx.ellipse(p[0],p[1]-6,44,13,0,0,6.29);ctx.fill();
+    label(a.x,a.y-196,"🔥 Altar · "+a.name);
+  });
+}
+function drawHero(who,pos,t){
+  var p=w2s(pos.x,pos.y);
+  if(p[0]<-220||p[0]>VW+220||p[1]<-300||p[1]>VH+180)return;
+  var dir=S.x<pos.x?"o":"e";
+  var im=img("assets/characters/"+who+"/"+who+"_idle_"+dir+".webp");
+  var glow=who==="cazadora"?"rgba(138,226,160,":"rgba(180,138,224,";
+  var g=ctx.createRadialGradient(p[0],p[1]-80,8,p[0],p[1]-80,118);
+  g.addColorStop(0,glow+(0.34+Math.sin(t*2.6)*0.09)+")");g.addColorStop(1,glow+"0)");
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1]-80,118,0,6.29);ctx.fill();
+  ctx.fillStyle="rgba(0,0,0,.34)";ctx.beginPath();ctx.ellipse(p[0],p[1],46,13,0,0,6.29);ctx.fill();
+  if(im.complete&&im.naturalWidth){
+    var frame=Math.floor(t*6)%6,size=158;
+    ctx.drawImage(im,frame*192,0,192,192,p[0]-size/2,p[1]-size+16,size,size);
+  }
+  label(pos.x,pos.y-188,who==="cazadora"?"🏹 Cazadora":"🔮 Arcano");
+}
+function drawGrieta(t){
+  if(S.quest<22)return;
+  var p=w2s(CITY.x,CITY.y-2600);
+  if(p[0]<-700||p[0]>VW+700||p[1]<-500||p[1]>VH+500)return;
+  ctx.save();ctx.translate(p[0],p[1]);
+  var pulse=0.75+Math.sin(t*2.2)*0.25;
+  var g=ctx.createRadialGradient(0,0,10,0,0,430*pulse);
+  g.addColorStop(0,"rgba(190,120,255,.55)");g.addColorStop(0.5,"rgba(110,50,200,.28)");
+  g.addColorStop(1,"rgba(60,20,120,0)");
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,430*pulse,190*pulse,0,0,6.29);ctx.fill();
+  ctx.strokeStyle="rgba(230,190,255,.95)";ctx.lineWidth=5;ctx.beginPath();
+  ctx.moveTo(-330,20);ctx.lineTo(-180,-26);ctx.lineTo(-60,14);ctx.lineTo(70,-34);
+  ctx.lineTo(190,8);ctx.lineTo(330,-18);ctx.stroke();
+  ctx.strokeStyle="rgba(150,90,255,.8)";ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(-60,14);ctx.lineTo(-20,86);ctx.moveTo(70,-34);ctx.lineTo(120,52);
+  ctx.moveTo(-180,-26);ctx.lineTo(-230,48);ctx.stroke();
+  ctx.restore();
+  label(CITY.x,CITY.y-2920,"🌌 La Grieta");
 }
 function drawDynamic(t){
   var x0=cam.x-VW/2-80,y0=cam.y-VH/2-80,x1=cam.x+VW/2+80,y1=cam.y+VH/2+80;
   /* decoración ordenada por Y junto a entidades */
   var drawables=[];
-  decor.forEach(function(d){if(d.x>x0-220&&d.x<x1+220&&d.y>y0-260&&d.y<y1+120)
+  decorNear(x0-220,y0-260,x1+220,y1+120).forEach(function(d){
     drawables.push({y:d.y,fn:function(){drawDecor(d,t);}});});
   monsters.forEach(function(m){if(!m.dead&&m.x>x0-260&&m.x<x1+260&&m.y>y0-300&&m.y<y1+160)
     drawables.push({y:m.y,fn:function(){drawMonster(m,t);}});});
-  NPCS.forEach(function(n){var q=npcPos(n,t);drawables.push({y:q.y,fn:function(){drawNpc(n,t);}});});CHESTS.forEach(function(c){drawables.push({y:c.y,fn:function(){drawChest(c,t);}});});drawables.push({y:ELIAN.y,fn:function(){drawElian(t);}});
+  NPCS.forEach(function(n){var q=npcPos(n,t);drawables.push({y:q.y,fn:function(){drawNpc(n,t);}});});
+  CHESTS.forEach(function(c){drawables.push({y:c.y,fn:function(){drawChest(c,t);}});});
+  drawables.push({y:ELIAN.y,fn:function(){drawElian(t);}});
+  drawables.push({y:CAZADORA.y,fn:function(){drawHero("cazadora",CAZADORA,t);}});
+  drawables.push({y:ARCANO.y,fn:function(){drawHero("arcano",ARCANO,t);}});
+  drawables.push({y:CITY.y-2600,fn:function(){drawGrieta(t);}});
   drawables.push({y:S.y,fn:function(){drawPlayer(t);}});
   drawables.sort(function(a,b){return a.y-b.y;});
   drawables.forEach(function(d){d.fn();});
@@ -1212,9 +1698,41 @@ function auraSprite(color){if(AURA_CACHE[color])return AURA_CACHE[color];
   gr.addColorStop(0,color+"66");gr.addColorStop(0.55,color+"2e");gr.addColorStop(1,color+"00");
   g.fillStyle=gr;g.fillRect(0,0,128,128);AURA_CACHE[color]=c;return c;}
 function drawMonster(m,t){var tp=TYPES[m.type];var im=img(tp.img);
+  if(tp.anim==="rival"){
+    var who=m.rivalId||"cazadora";
+    var dir=dirName(S.x-m.x,S.y-m.y);
+    var rim=img("assets/characters/"+who+"/"+who+"_walk_"+dir+".webp");
+    var rp=w2s(m.x,m.y),rsize=162;
+    ctx.fillStyle="rgba(0,0,0,.34)";ctx.beginPath();
+    ctx.ellipse(rp[0],rp[1],48,13,0,0,6.29);ctx.fill();
+    var asp2=auraSprite(tp.glow);
+    ctx.globalAlpha=0.8;ctx.drawImage(asp2,rp[0]-110,rp[1]-190,220,220);ctx.globalAlpha=1;
+    if(rim.complete&&rim.naturalWidth){
+      var rframe=Math.floor(m.gait*2.4)%8;
+      if(m.flash>0){ctx.save();ctx.globalCompositeOperation="lighter";}
+      ctx.drawImage(rim,rframe*192,0,192,192,rp[0]-rsize/2,rp[1]-rsize+16,rsize,rsize);
+      if(m.flash>0)ctx.restore();
+    }
+    var rname="🏟 "+tp.name+" · Nv."+m.lv;
+    ctx.font="bold 14px system-ui";ctx.textAlign="center";
+    var rnw=ctx.measureText(rname).width+20,rny=rp[1]-rsize-22;
+    ctx.fillStyle="rgba(8,6,2,.78)";ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(rp[0]-rnw/2,rny,rnw,21,8);else ctx.rect(rp[0]-rnw/2,rny,rnw,21);
+    ctx.fill();ctx.strokeStyle=tp.glow;ctx.lineWidth=1.6;ctx.stroke();
+    ctx.fillStyle="#fff";ctx.fillText(rname,rp[0],rny+15);
+    var rbw=110,rby=rny+25;
+    ctx.fillStyle="rgba(0,0,0,.65)";ctx.fillRect(rp[0]-rbw/2,rby,rbw,9);
+    ctx.fillStyle="#e84a30";ctx.fillRect(rp[0]-rbw/2+1,rby+1,Math.max(0,(rbw-2)*clamp(m.hp/m.maxHp,0,1)),7);
+    return;
+  }
   var p=w2s(m.x,m.y);
   var sc=0.94+(((m.wob*37)%1)+1)%1*0.14; /* cada individuo, un tamaño */
-  var h=tp.h*sc,w=h*(tp.anim==="murcielago"?1.18:1);
+  var h=tp.h*1.14*sc,w=h*(tp.anim==="murcielago"?1.18:1);
+  /* embestida al atacar: el cuerpo se lanza hacia el Titán */
+  var lunge=(m.lunge>0)?Math.sin((0.28-m.lunge)/0.28*Math.PI)*26:0;
+  var ldx=0,ldy=0;
+  if(lunge){var la=Math.atan2(S.y-m.y,S.x-m.x);ldx=Math.cos(la)*lunge;ldy=Math.sin(la)*lunge*0.6;}
+  p=[p[0]+ldx,p[1]+ldy];
   var bob=0,sx=1,sy=1,rot=0,jx=0,hover=0;
   if(tp.anim==="slime"){var sq=Math.sin(t*6+m.wob);sy=1+sq*0.09;sx=1-sq*0.07;bob=Math.abs(Math.sin(t*6+m.wob))*6;}
   else if(tp.anim==="duende"){bob=Math.abs(Math.sin(m.gait*1.6))*10;rot=Math.sin(m.gait*1.6)*0.05;}
@@ -1382,15 +1900,45 @@ function drawWeapons54(p,size,act,frame,bodyIm,t){
   draws.forEach(function(d){
     var w=d.w,px=d.px,py=d.py;
     var wim=img("assets/weapons/"+w.key+"_"+dir+".webp");
-    if(S.forge>=1){ /* forja +1: brillo dorado tras el arma */
-      var gg=ctx.createRadialGradient(px,py-w.disp*0.2,4,px,py-w.disp*0.2,w.disp*0.55);
-      gg.addColorStop(0,"rgba(255,190,60,.40)");gg.addColorStop(1,"rgba(255,190,60,0)");
-      ctx.fillStyle=gg;ctx.beginPath();ctx.arc(px,py-w.disp*0.2,w.disp*0.55,0,6.29);ctx.fill();
-    }
+    /* brillo del metal: halo cálido siempre, más fuerte con la forja */
+    var glowK=0.30+Math.min(0.4,S.forge*0.06)+(atkAnim>0?0.35:0);
+    var gg=ctx.createRadialGradient(px,py-w.disp*0.28,4,px,py-w.disp*0.28,w.disp*0.72);
+    gg.addColorStop(0,"rgba(255,205,90,"+glowK+")");
+    gg.addColorStop(0.55,"rgba(255,170,60,"+(glowK*0.4)+")");
+    gg.addColorStop(1,"rgba(255,170,60,0)");
+    ctx.fillStyle=gg;ctx.beginPath();ctx.arc(px,py-w.disp*0.28,w.disp*0.72,0,6.29);ctx.fill();
     if(wim.complete&&wim.naturalWidth){
+      /* estela luminosa del golpe, como en la demo grande */
+      if(atkAnim>0){
+        var pw2=1-atkAnim/0.32;
+        ctx.save();ctx.translate(px,py);ctx.rotate(d.rot);
+        ctx.globalCompositeOperation="lighter";
+        for(var tr=1;tr<=3;tr++){
+          ctx.save();ctx.rotate(-tr*0.16*(d.rot>=0?1:-1)*Math.sin(pw2*Math.PI));
+          ctx.globalAlpha=0.20-tr*0.045;
+          ctx.drawImage(wim,-w.disp/2,-w.disp*0.62,w.disp,w.disp);
+          ctx.restore();}
+        ctx.restore();ctx.globalAlpha=1;
+      }
       ctx.save();ctx.translate(px,py);ctx.rotate(d.rot);
+      ctx.shadowColor="rgba(0,0,0,.45)";ctx.shadowBlur=7;ctx.shadowOffsetY=4;
       ctx.drawImage(wim,-w.disp/2,-w.disp*0.62,w.disp,w.disp);
+      ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+      /* reflejo: pasada luminosa desplazada + destello en la cabeza */
+      ctx.globalCompositeOperation="lighter";ctx.globalAlpha=0.34;
+      ctx.drawImage(wim,-w.disp/2-2,-w.disp*0.62-3,w.disp,w.disp);
+      ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+      var hx2=Math.sin(t*3.1+(w.hand==="R"?0:2.2))*w.disp*0.13;
+      var hg=ctx.createRadialGradient(hx2,-w.disp*0.44,1,hx2,-w.disp*0.44,w.disp*0.30);
+      hg.addColorStop(0,"rgba(255,255,235,.85)");hg.addColorStop(1,"rgba(255,255,235,0)");
+      ctx.fillStyle=hg;ctx.beginPath();ctx.arc(hx2,-w.disp*0.44,w.disp*0.30,0,6.29);ctx.fill();
       ctx.restore();
+      if(atkAnim>0){ /* chispas del golpe */
+        ctx.fillStyle="rgba(255,230,150,.95)";
+        for(var sp=0;sp<5;sp++){
+          var sa=t*17+sp*1.7,sr=w.disp*(0.34+((sp*37)%10)/38);
+          ctx.beginPath();
+          ctx.arc(px+Math.cos(sa)*sr,py-w.disp*0.34+Math.sin(sa)*sr*0.7,2.6,0,6.29);ctx.fill();}}
     }
     /* el puno cerrado SOBRE el mango: el mango pasa por la mano */
     if(handPos&&bodyIm&&bodyIm.complete&&bodyIm.naturalWidth){
@@ -1445,16 +1993,25 @@ var mapCv=document.getElementById("map"),mapCtx=mapCv.getContext("2d");
 function drawMinimap(){
   var w=192,h=128,sx=w/WORLD.w,sy=h/WORLD.h;
   mapCtx.fillStyle="#3d6b2c";mapCtx.fillRect(0,0,w,h);
-  mapCtx.fillStyle="#2e86a8";mapCtx.fillRect(0,0,950*sx,h);
-  mapCtx.strokeStyle="rgba(185,154,98,.9)";mapCtx.lineWidth=3;
-  mapCtx.beginPath();mapCtx.moveTo(CITY.x*sx,CITY.y*sy);
-  mapCtx.lineTo(4800*sx,3500*sy);mapCtx.lineTo(5600*sx,1900*sy);
-  mapCtx.lineTo(BOSS_HOME.x*sx,BOSS_HOME.y*sy);mapCtx.stroke();
+  mapCtx.fillStyle="#2e86a8";mapCtx.fillRect(0,0,9200*sx,h);
+  mapCtx.strokeStyle="rgba(185,154,98,.9)";mapCtx.lineWidth=2.4;
+  [[CITY,POI.slime,POI.lobo,BOSS_HOME],
+   [CITY,POI.duende,POI.cazadora,ARENA,POI.ruinas],
+   [POI.lobo,POI.murcielago,LOBO_ALFA_HOME,ARCANO,ENT_ANCIANO_HOME]].forEach(function(route){
+    mapCtx.beginPath();route.forEach(function(pt,i){
+      if(i===0)mapCtx.moveTo(pt.x*sx,pt.y*sy);else mapCtx.lineTo(pt.x*sx,pt.y*sy);});
+    mapCtx.stroke();});
   function dot(x,y,r,c){mapCtx.fillStyle=c;mapCtx.beginPath();mapCtx.arc(x*sx,y*sy,r,0,6.29);mapCtx.fill();}
   if(unlocked("map")){monsters.forEach(function(m){if(!m.dead&&!m.isBoss)dot(m.x,m.y,2.6,"#ff5040");});
     CHESTS.forEach(function(c){if(S.chests.indexOf(c.id)<0)dot(c.x,c.y,3.4,"#ffd94d");});}
   dot(CITY.x,CITY.y,6,"#ffd94d");dot(ELIAN.x,ELIAN.y,4,"#7ee2ff");
   dot(FORGE.x,FORGE.y,4,"#ff8a3c");
+  dot(CAZADORA.x,CAZADORA.y,4.5,"#8ae2a0");dot(ARCANO.x,ARCANO.y,4.5,"#b48ae0");
+  dot(ARENA.x,ARENA.y,4.5,"#ffb84d");
+  ALTARES.forEach(function(a){
+    if(S.altars.indexOf(a.id)>=0)dot(a.x,a.y,3.6,"#ff8a3c");});
+  if(S.contract&&S.contract.elite)monsters.forEach(function(m){
+    if(m.elite&&!m.dead)dot(m.x,m.y,4,"#ffe600");});
   monsters.forEach(function(m){if(m.isBoss&&!m.dead)dot(m.x,m.y,6,"#ff5040");});
   var q=QUESTS[S.quest];
   if(q&&q.target){var tg=q.target(),px=tg.x*sx,py=tg.y*sy;
@@ -1468,12 +2025,13 @@ function drawMinimap(){
 }
 /* ---------- v54: colisiones reales ---------- */
 var SOLIDS_R=[]; /* rects {x,y,w,h} esquina superior */
-[[4300,4900],[5300,4900],[4400,5550],[5200,5600],[4800,5750]].forEach(function(pt){
-  SOLIDS_R.push({x:pt[0]-72,y:pt[1]-58,w:144,h:108});});
+HOUSES.forEach(function(hs){
+  SOLIDS_R.push({x:hs.x-72,y:hs.y-58,w:144,h:108});});
 STALLS.forEach(function(st){SOLIDS_R.push({x:st[0]-60,y:st[1]-32,w:120,h:48});});
 SOLIDS_R.push({x:FORGE.x-58,y:FORGE.y-46,w:116,h:88});
-[[7400,4300],[7580,4300],[7490,4120],[7300,4480],[7680,4480]].forEach(function(pt){
-  SOLIDS_R.push({x:pt[0]-28,y:pt[1]-92,w:56,h:92});});
+[[-420,-300],[420,-300],[0,-560],[-620,260],[620,260],[-260,520],[300,520]].forEach(function(off){
+  SOLIDS_R.push({x:POI.ruinas.x+off[0]-32,y:POI.ruinas.y+off[1]-120,w:64,h:120});});
+ALTARES.forEach(function(a){SOLIDS_R.push({x:a.x-64,y:a.y-110,w:128,h:104});});
 function collides(x,y){
   var r=26,i,d;
   for(i=0;i<SOLIDS_R.length;i++){var b=SOLIDS_R[i];
@@ -1481,7 +2039,10 @@ function collides(x,y){
   for(i=0;i<LAMPS.length;i++)
     if(Math.hypot(x-LAMPS[i][0],y-LAMPS[i][1])<r+8)return true;
   if(Math.hypot(x-ELIAN.x,y-ELIAN.y)<r+22)return true;
-  for(i=0;i<decor.length;i++){d=decor[i];
+  if(Math.hypot(x-CAZADORA.x,y-CAZADORA.y)<r+24)return true;
+  if(Math.hypot(x-ARCANO.x,y-ARCANO.y)<r+24)return true;
+  var nearDecor=decorNear(x-160,y-160,x+160,y+160);
+  for(i=0;i<nearDecor.length;i++){d=nearDecor[i];
     if(d.kind==="mata")continue;
     var rr=(d.kind==="arbol"?24:30)*d.s;
     if(Math.abs(d.x-x)<rr+r&&Math.abs(d.y-y)<rr+r&&
@@ -1493,6 +2054,8 @@ var playing=false,last=performance.now(),saveTimer=0;
 function loop(now){
   requestAnimationFrame(loop);
   var rdt=(now-last)/1000;var dt=Math.min(0.05,rdt);last=now;var t=now/1000;
+  if(hitStop>0){hitStop-=rdt;dt=0;} /* hit-stop 40-80ms: peso al impacto */
+  shakeT=Math.max(0,shakeT-rdt);
   if(playing){
     var dx=joy.dx,dy=joy.dy;
     if(keys["a"]||keys["arrowleft"])dx-=1;
@@ -1504,7 +2067,7 @@ function loop(now){
       var speed=330*speedMult();
       var nx=clamp(S.x+dx*speed*dt,180,WORLD.w-180);
       var ny=clamp(S.y+dy*speed*dt,180,WORLD.h-180);
-      if(nx<1080)nx=1080; /* no caminar sobre el mar */
+      if(nx<9850)nx=9850; /* no caminar sobre el mar */
       if(!collides(nx,S.y))S.x=nx;
       if(!collides(S.x,ny))S.y=ny;
       S.dir=dirName(dx,dy);walkCycle+=dt;}
@@ -1515,12 +2078,14 @@ function loop(now){
     monsters.forEach(function(mo){
       if(mo.dead){if(mo.respawn<1e8){mo.respawn-=dt;
         if(mo.respawn<=0){mo.dead=false;
+          if(mo.isBoss&&S.quest>=19){mo.maxHp=Math.round(mo.maxHp*1.25);mo.atk=Math.round(mo.atk*1.12);mo.lv+=2;}
           mo.hp=mo.maxHp;mo.x=mo.homeX;mo.y=mo.homeY;}}return;}
-      mo.flash=Math.max(0,mo.flash-dt);mo.hitCd-=dt;var ox=mo.x,oy=mo.y;
+      mo.flash=Math.max(0,mo.flash-dt);mo.hitCd-=dt;mo.lunge=Math.max(0,(mo.lunge||0)-dt);
+      var ox=mo.x,oy=mo.y;
       var tp=TYPES[mo.type],d=dist(S,mo),inCity=dist(S,CITY)<CITY.r;
       if(d<tp.aggro&&!inCity){
         if(d>86){mo.x+=(S.x-mo.x)/d*tp.speed*dt;mo.y+=(S.y-mo.y)/d*tp.speed*dt;}
-        else if(mo.hitCd<=0){mo.hitCd=1.05;hurtPlayer(mo.atk*(0.8+Math.random()*0.5));}
+        else if(mo.hitCd<=0){mo.hitCd=1.05;mo.lunge=0.28;hurtPlayer(mo.atk*(0.8+Math.random()*0.5));}
       }else{
         var dh=Math.hypot(mo.homeX-mo.x,mo.homeY-mo.y);
         if(dh>24){mo.x+=(mo.homeX-mo.x)/dh*tp.speed*0.5*dt;
@@ -1536,13 +2101,19 @@ function loop(now){
     });
     /* descanso en ciudad */
     if(dist(S,CITY)<CITY.r&&S.hp<S.maxHp){S.hp=Math.min(S.maxHp,S.hp+9*dt);syncHud();}
+    ALTARES.forEach(function(a){
+      if(Math.hypot(S.x-a.x,S.y-a.y)<420&&S.hp<S.maxHp){
+        S.hp=Math.min(S.maxHp,S.hp+26*dt);}});
     if(skillCd>0){var _sc=skillCd;skillCd=Math.max(0,skillCd-dt);if(Math.ceil(_sc)!==Math.ceil(skillCd))refreshDock();}
-    checkChests();checkElianAuto();saveTimer+=dt;if(saveTimer>4){saveTimer=0;save();}
+    checkChests();checkElianAuto();checkRoadEvents();checkAltars();
+    saveTimer+=dt;if(saveTimer>4){saveTimer=0;save();}
     if(Math.floor(t*2)!==Math.floor((t-dt)*2))syncHud();
   }
   cam.x+=(S.x-cam.x)*Math.min(1,dt*7);
   cam.y+=(S.y-cam.y)*Math.min(1,dt*7);
   cam.x=clamp(cam.x,VW/2-200,WORLD.w-VW/2+200);
+  if(shakeT>0){var shk=Math.min(6,shakeT*34);
+    cam.x+=(Math.random()-0.5)*2*shk;cam.y+=(Math.random()-0.5)*2*shk;}
   cam.y=clamp(cam.y,VH/2-200,WORLD.h-VH/2+200);
   drawWorld(t);
 }
@@ -1589,10 +2160,14 @@ wireToggle("tog-map","mapwrap","fa-v55-min-map");
   b.addEventListener("click",function(){apply(!document.body.classList.contains("controls-hidden"));});
 })();
 /* gancho de QA: estado real, sin trampas de juego */
-window.__faV58=window.__faV57=window.__faV56=window.__faV55=window.__faV54=window.__faV53={get S(){return S;},get monsters(){return monsters;},WORLD:WORLD,
+window.__faV59=window.__faV58=window.__faV57=window.__faV56=window.__faV55=window.__faV54=window.__faV53={get S(){return S;},get monsters(){return monsters;},WORLD:WORLD,
   get playing(){return playing;},attack:attack,interact:interact,save:save,
   UNLOCKS:UNLOCKS,QUESTS:QUESTS,TYPES:TYPES,WEAPON_TIERS:WEAPON_TIERS,ARMOR_TIERS:ARMOR_TIERS,AMULET_TIERS:AMULET_TIERS,
   unlocked:unlocked,nextUnlock:nextUnlock,openPanel:openPanel,closePanel:closePanel,useSkill:useSkill,
   gainXp:gainXp,playerAtk:playerAtk,weaponOn:weaponOn,armorOn:armorOn,craftGear:craftGear,
-  DEMO_GOAL_LEVEL:DEMO_GOAL_LEVEL,DEMO_MAX_LEVEL:DEMO_MAX_LEVEL,DEMO_FORGE_MAX:DEMO_FORGE_MAX,NPCS:NPCS,HOUSES:HOUSES,shareDemo:shareDemo,speedMult:speedMult,weaponName:weaponName};
+  DEMO_GOAL_LEVEL:DEMO_GOAL_LEVEL,DEMO_MAX_LEVEL:DEMO_MAX_LEVEL,DEMO_FORGE_MAX:DEMO_FORGE_MAX,NPCS:NPCS,HOUSES:HOUSES,shareDemo:shareDemo,speedMult:speedMult,weaponName:weaponName,
+  POI:POI,ALTARES:ALTARES,CAZADORA:CAZADORA,ARCANO:ARCANO,ARENA:ARENA,CITY:CITY,ELIAN:ELIAN,FORGE:FORGE,
+  BOSS_HOME:BOSS_HOME,ENT_ANCIANO_HOME:ENT_ANCIANO_HOME,travelTo:travelTo,startArena:startArena,
+  acceptContract:acceptContract,talkCazadora:talkCazadora,talkArcano:talkArcano,talkNpc:talkNpc,
+  ROAD_EVENTS:ROAD_EVENTS,decorNear:decorNear};
 </script></body></html>
