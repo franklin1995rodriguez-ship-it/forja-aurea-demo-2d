@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0a141b"><title>Forja Áurea — Prueba Titán v52</title>
+<meta name="theme-color" content="#0a141b"><title>Forja Áurea — Prueba Titán v53</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100dvh;width:100dvw;overflow:hidden;background:#0a141b;position:fixed;inset:0;font-family:system-ui,sans-serif;color:#f3e5bb}
@@ -35,7 +35,7 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 .btns{right:14px;bottom:calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:64px 76px;gap:10px;align-items:end;pointer-events:auto}
 .btns button{border-radius:50%;border:2.5px solid #ffd94d;background:rgba(90,20,10,.92);color:#fff;font-weight:800;font-size:14px;height:64px;touch-action:none;text-shadow:0 1px 3px #000;box-shadow:0 3px 10px rgba(0,0,0,.55);transition:transform .07s ease,filter .07s ease,box-shadow .07s ease}.btns button:active,.btns button.pressed{transform:scale(.88);filter:brightness(1.75);box-shadow:0 0 0 5px rgba(255,217,77,.85),0 0 22px rgba(255,217,77,.9)}.btns button:focus-visible,.tog:focus-visible,#tog-controls:focus-visible{outline:3px solid #fff;outline-offset:2px}#joy:active{border-color:#fff;background:rgba(255,217,77,.22)}.tog:active,#tog-controls:active,#start button:active{transform:scale(.9);filter:brightness(1.5)}
 #btn-attack{height:84px;background:rgba(150,30,12,.92);font-size:16px}
-#btn-potion{background:rgba(20,70,35,.9)}#btn-act{background:rgba(20,50,90,.9)}
+#btn-potion{background:rgba(20,70,35,.9)}#btn-act{background:rgba(20,80,150,.95);font-size:16px;border-color:#7ee2ff}
 #start{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 35%,#2c4a22,#0a141b 75%);text-align:center;padding:20px}
 #start h1{margin:0;color:#ffd94d;font-size:clamp(28px,7vw,52px);letter-spacing:.06em;text-shadow:0 3px 0 #6b4a00}
 #start p{max-width:560px;margin:0;font-size:16px;line-height:1.5}
@@ -44,11 +44,11 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 @media (max-height:500px){#quest{font-size:11px;max-width:40vw}#top{min-width:168px}#map{width:84px;height:56px}#mapwrap{top:calc(76px + env(safe-area-inset-top))}#joy{width:104px;height:104px}#knob{left:29px;top:29px;width:46px;height:46px}}
 </style></head><body>
 <div id="game"><canvas id="cv"></canvas></div>
-<div class="hud" id="top"><button class="tog" id="tog-top" aria-label="Minimizar panel del Titán">−</button><b>⚔ PRUEBA TITÁN v52</b>
+<div class="hud" id="top"><button class="tog" id="tog-top" aria-label="Minimizar panel del Titán">−</button><b>⚔ PRUEBA TITÁN v53</b>
 <div class="bar"><i id="hpbar"></i><span id="hptext"></span></div>
 <div class="bar xp"><i id="xpbar"></i><span id="xptext">XP 0 / 60</span></div>
 <div id="stats"></div></div>
-<div class="hud" id="quest"><button class="tog" id="tog-quest" aria-label="Minimizar misión">−</button><b>MISIÓN</b><span id="quest-text"></span></div>
+<div class="hud" id="quest"><button class="tog" id="tog-quest" aria-label="Minimizar misión">−</button><b>MISIÓN</b><span id="quest-text"></span><span id="quest-guide" style="display:block;color:#ffe600;font-weight:800;margin-top:3px"></span></div>
 <div class="hud" id="mapwrap"><span class="maplabel">Mapa</span><button class="tog" id="tog-map" aria-label="Minimizar mapa">−</button><canvas id="map" width="192" height="128"></canvas></div>
 <button class="hud" id="tog-controls">Ocultar controles</button>
 <div class="hud" id="toast"></div>
@@ -57,11 +57,11 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 <button id="btn-potion">Poción</button><button id="btn-attack">ATACAR</button>
 <button id="btn-act">Hablar</button><span></span></div>
 <div id="start"><h1>FORJA ÁUREA</h1>
-<p><b>Prueba Titán v52</b> — Un solo mundo continuo: Bosque Verde · Costa de Hierro.<br>
+<p><b>Prueba Titán v53</b> — Un solo mundo continuo: Bosque Verde · Costa de Hierro.<br>
 Empiezas sin equipo, a puños. Sigue la flecha amarilla hasta el Anciano Elian en Raíz Clara, gana tu primera arma y tu armadura, abre cofres y derrota al Rey Slime.</p>
 <button id="btn-continue">▶ Jugar</button>
 <button class="alt" id="btn-new">Empezar partida nueva</button>
-<p style="font-size:13px;opacity:.8">Joystick para caminar · ATACAR para pelear · La flecha amarilla te guía · Guardado automático</p></div>
+<p style="font-size:13px;opacity:.8">Acércate a Elian y te hablará solo · Joystick para caminar · ATACAR para pelear · Guardado automático</p></div>
 <script>
 "use strict";
 /* ===== Forja Áurea v50 · Prueba Titán (21 dic 2026) =====
@@ -107,6 +107,9 @@ var QUESTS=[
  {text:"Derrota al REY SLIME en su guarida del noreste.",target:function(){return BOSS_HOME;}},
  {text:"¡Prueba completada! Explora el mundo libremente.",target:null}
 ];
+function compass(dx,dy){var a=Math.atan2(-dy,dx)*180/Math.PI;
+  var dirs=["este","noreste","norte","noroeste","oeste","suroeste","sur","sureste"];
+  return dirs[((Math.round(a/45)%8)+8)%8];}
 function questText(){var q=QUESTS[S.quest];var t=q.text;
   if(q.need)t+=" ("+Math.min(S.kills,q.need)+"/"+q.need+")";return t;}
 function advanceQuest(msg){S.quest++;S.kills=0;toast(msg);save();syncHud();}
@@ -195,10 +198,14 @@ function syncHud(){
     "<br>"+(S.weapon?("⚔ Espada de Hierro"+(S.forge?" +"+S.forge:"")):"✊ A puños, sin equipo")+(S.armor?"<br>🛡 Armadura de Cuero (−25% daño)":"")+
     " · Ataque "+playerAtk();
   document.getElementById("quest-text").textContent=questText();
+  var _q=QUESTS[S.quest],_g=document.getElementById("quest-guide");
+  if(_g){if(_q&&_q.target){var _t=_q.target(),_d=Math.round(dist(S,_t)/10);
+    _g.textContent=_d<=12?"🧭 ¡Ya llegaste al objetivo!":"🧭 Objetivo: "+_d+" m al "+compass(_t.x-S.x,_t.y-S.y);
+  }else _g.textContent="";}
   document.getElementById("btn-potion").textContent="Poción ×"+S.potions;
   var near=nearInteract();
   document.getElementById("btn-act").textContent=near?near.label:"Hablar";
-  document.getElementById("btn-act").style.opacity=near?1:0.45;
+  document.getElementById("btn-act").style.opacity=near?1:0.85;
 }
 function nearInteract(){
   if(dist(S,ELIAN)<235)return{label:"Hablar",fn:talkElian};
@@ -219,7 +226,25 @@ function useForge(){
   else toast("⚒ Espada forjada +"+S.forge+" · Ataque "+playerAtk());
   save();syncHud();
 }
-function interact(){var n=nearInteract();if(n)n.fn();else toast("Acércate a Elian o a la Herrería en Raíz Clara.");}
+function interact(){var n=nearInteract();if(n){n.fn();return;}
+  var q=QUESTS[S.quest];
+  if(q&&q.target){var t=q.target();
+    toast("🧭 Tu objetivo está a "+Math.round(dist(S,t)/10)+" m al "+compass(t.x-S.x,t.y-S.y)+". Sigue la flecha amarilla.");}
+  else toast("Acércate a Elian o a la Herrería en Raíz Clara.");}
+/* v53: dialogo automatico con Elian + toque directo en el mundo */
+var elianAutoArmed=true;
+function checkElianAuto(){
+  var d=dist(S,ELIAN);
+  if(d>340){elianAutoArmed=true;return;}
+  if(elianAutoArmed&&d<265&&(S.quest===0||S.quest===2)){
+    elianAutoArmed=false;talkElian();}
+}
+cv.addEventListener("pointerdown",function(e){
+  if(!playing)return;
+  var wx=e.clientX-VW/2+cam.x,wy=e.clientY-VH/2+cam.y;
+  if(Math.hypot(wx-ELIAN.x,wy-ELIAN.y-70)<150&&dist(S,ELIAN)<340)talkElian();
+  else if(Math.hypot(wx-FORGE.x,wy-FORGE.y)<140&&dist(S,FORGE)<300)useForge();
+});
 function usePotion(){if(S.potions<=0){toast("Sin pociones.");return;}
   if(S.hp>=S.maxHp){toast("Vida completa.");return;}
   S.potions--;S.hp=Math.min(S.maxHp,S.hp+70);toast("🧪 +70 de vida");save();syncHud();}
@@ -248,7 +273,7 @@ function kill(m){
   var q=QUESTS[S.quest];
   if(m.isBoss){
     S.bossDead=true;
-    if(S.quest===6)advanceQuest("🏆 ¡REY SLIME DERROTADO! Prueba Titán v52 completada.");
+    if(S.quest===6)advanceQuest("🏆 ¡REY SLIME DERROTADO! Prueba Titán v53 completada.");
     else toast("🏆 ¡Rey Slime derrotado!");
   }else if(q.need&&q.type===m.type){
     S.kills++;
@@ -280,7 +305,7 @@ function pressFx(id,fn){var b=document.getElementById(id);
 pressFx("btn-attack",attack);pressFx("btn-act",interact);pressFx("btn-potion",usePotion);
 
 
-/* ===== v52: mundo vivo (ChatGPT) + Raíz Clara poblada + cofres ===== */
+/* ===== v53: mundo vivo (ChatGPT) + Raíz Clara poblada + cofres ===== */
 var NPCS=[
  {name:"Marta",x:4420,y:5480,c:"#a8487a",ph:0},
  {name:"Bruno",x:5120,y:5480,c:"#6a5a3a",ph:2},
@@ -596,6 +621,28 @@ function drawMinimap(){
   mapCtx.fillStyle="#fff";mapCtx.strokeStyle="#000";mapCtx.lineWidth=2.5;
   mapCtx.beginPath();mapCtx.arc(S.x*sx,S.y*sy,6,0,6.29);mapCtx.fill();mapCtx.stroke();
 }
+/* ---------- v53: colisiones reales ---------- */
+var SOLIDS_R=[]; /* rects {x,y,w,h} esquina superior */
+[[4300,4900],[5300,4900],[4400,5550],[5200,5600],[4800,5750]].forEach(function(pt){
+  SOLIDS_R.push({x:pt[0]-72,y:pt[1]-58,w:144,h:108});});
+STALLS.forEach(function(st){SOLIDS_R.push({x:st[0]-60,y:st[1]-32,w:120,h:48});});
+SOLIDS_R.push({x:FORGE.x-58,y:FORGE.y-46,w:116,h:88});
+[[7400,4300],[7580,4300],[7490,4120],[7300,4480],[7680,4480]].forEach(function(pt){
+  SOLIDS_R.push({x:pt[0]-28,y:pt[1]-92,w:56,h:92});});
+function collides(x,y){
+  var r=26,i,d;
+  for(i=0;i<SOLIDS_R.length;i++){var b=SOLIDS_R[i];
+    if(x>b.x-r&&x<b.x+b.w+r&&y>b.y-r&&y<b.y+b.h+r)return true;}
+  for(i=0;i<LAMPS.length;i++)
+    if(Math.hypot(x-LAMPS[i][0],y-LAMPS[i][1])<r+8)return true;
+  if(Math.hypot(x-ELIAN.x,y-ELIAN.y)<r+22)return true;
+  for(i=0;i<decor.length;i++){d=decor[i];
+    if(d.kind==="mata")continue;
+    var rr=(d.kind==="arbol"?24:30)*d.s;
+    if(Math.abs(d.x-x)<rr+r&&Math.abs(d.y-y)<rr+r&&
+       Math.hypot(x-d.x,y-d.y)<rr+r)return true;}
+  return false;
+}
 /* ---------- bucle ---------- */
 var playing=false,last=performance.now(),saveTimer=0;
 function loop(now){
@@ -610,9 +657,11 @@ function loop(now){
     var m=Math.hypot(dx,dy);moving=m>0.18;
     if(moving){dx/=Math.max(1,m);dy/=Math.max(1,m);
       var speed=330;
-      S.x=clamp(S.x+dx*speed*dt,180,WORLD.w-180);
-      S.y=clamp(S.y+dy*speed*dt,180,WORLD.h-180);
-      if(S.x<1080)S.x=1080; /* no caminar sobre el mar */
+      var nx=clamp(S.x+dx*speed*dt,180,WORLD.w-180);
+      var ny=clamp(S.y+dy*speed*dt,180,WORLD.h-180);
+      if(nx<1080)nx=1080; /* no caminar sobre el mar */
+      if(!collides(nx,S.y))S.x=nx;
+      if(!collides(S.x,ny))S.y=ny;
       S.dir=dirName(dx,dy);walkCycle+=dt;}
     atkCd=Math.max(0,atkCd-rdt);atkAnim=Math.max(0,atkAnim-rdt);
     hurtFlash=Math.max(0,hurtFlash-dt);
@@ -637,7 +686,7 @@ function loop(now){
     });
     /* descanso en ciudad */
     if(dist(S,CITY)<CITY.r&&S.hp<S.maxHp){S.hp=Math.min(S.maxHp,S.hp+9*dt);syncHud();}
-    checkChests();saveTimer+=dt;if(saveTimer>4){saveTimer=0;save();}
+    checkChests();checkElianAuto();saveTimer+=dt;if(saveTimer>4){saveTimer=0;save();}
     if(Math.floor(t*2)!==Math.floor((t-dt)*2))syncHud();
   }
   cam.x+=(S.x-cam.x)*Math.min(1,dt*7);
@@ -663,7 +712,7 @@ document.getElementById("btn-new").addEventListener("click",function(){startGame
 window.addEventListener("beforeunload",save);
 document.addEventListener("visibilitychange",function(){if(document.hidden)save();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
-/* ---------- paneles minimizables (v52) ---------- */
+/* ---------- paneles minimizables (v53) ---------- */
 function wireToggle(btnId,panelId,key){
   var btn=document.getElementById(btnId),panel=document.getElementById(panelId);
   function apply(min){panel.classList.toggle("collapsed",min);
@@ -676,18 +725,18 @@ function wireToggle(btnId,panelId,key){
     apply(!panel.classList.contains("collapsed"));});
   btn.addEventListener("pointerdown",function(e){e.stopPropagation();});
 }
-wireToggle("tog-top","top","fa-v52-min-top");
-wireToggle("tog-quest","quest","fa-v52-min-quest");
-wireToggle("tog-map","mapwrap","fa-v52-min-map");
+wireToggle("tog-top","top","fa-v53-min-top");
+wireToggle("tog-quest","quest","fa-v53-min-quest");
+wireToggle("tog-map","mapwrap","fa-v53-min-map");
 (function(){var b=document.getElementById("tog-controls");
   function apply(hide){document.body.classList.toggle("controls-hidden",hide);
     b.textContent=hide?"Mostrar controles":"Ocultar controles";
-    try{localStorage.setItem("fa-v52-hide-controls",hide?"1":"0");}catch(e){}}
-  var saved=false;try{saved=localStorage.getItem("fa-v52-hide-controls")==="1";}catch(e){}
+    try{localStorage.setItem("fa-v53-hide-controls",hide?"1":"0");}catch(e){}}
+  var saved=false;try{saved=localStorage.getItem("fa-v53-hide-controls")==="1";}catch(e){}
   apply(saved);
   b.addEventListener("click",function(){apply(!document.body.classList.contains("controls-hidden"));});
 })();
 /* gancho de QA: estado real, sin trampas de juego */
-window.__faV52=window.__faV51=window.__faV50={get S(){return S;},monsters:monsters,WORLD:WORLD,
+window.__faV53=window.__faV51=window.__faV50={get S(){return S;},monsters:monsters,WORLD:WORLD,
   get playing(){return playing;},attack:attack,interact:interact,save:save};
 </script></body></html>
