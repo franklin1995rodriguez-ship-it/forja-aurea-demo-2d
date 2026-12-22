@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0a141b"><title>Forja Áurea — Demo Titán v56</title>
+<meta name="theme-color" content="#0a141b"><title>Forja Áurea — Demo Titán v57</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100dvh;width:100dvw;overflow:hidden;background:#0a141b;position:fixed;inset:0;font-family:system-ui,sans-serif;color:#f3e5bb}
@@ -74,7 +74,7 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 @media (max-height:500px){#dock button{width:44px;height:44px;font-size:18px}#dock{gap:5px}}{#quest{font-size:11px;max-width:40vw}#top{min-width:168px}#map{width:84px;height:56px}#mapwrap{top:calc(76px + env(safe-area-inset-top))}#joy{width:104px;height:104px}#knob{left:29px;top:29px;width:46px;height:46px}}
 </style></head><body>
 <div id="game"><canvas id="cv"></canvas></div>
-<div class="hud" id="top"><button class="tog" id="tog-top" aria-label="Minimizar panel del Titán">−</button><b>⚔ DEMO TITÁN v56</b>
+<div class="hud" id="top"><button class="tog" id="tog-top" aria-label="Minimizar panel del Titán">−</button><b>⚔ DEMO TITÁN v57</b>
 <div class="bar"><i id="hpbar"></i><span id="hptext"></span></div>
 <div class="bar xp"><i id="xpbar"></i><span id="xptext">XP 0 / 60</span></div>
 <div id="stats"></div></div>
@@ -90,12 +90,13 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 <button id="btn-potion">Poción</button><button id="btn-attack">ATACAR</button>
 <button id="btn-act">Hablar</button><span></span></div>
 <div id="start"><h1>FORJA ÁUREA</h1>
-<p><b>Demo Titán v56 · Expandido</b> — Bosque Verde · Costa de Hierro.<br>
-Empiezas sin equipo, a puños, y lo ganas todo jugando: 4 armas dobles, 3 armaduras, amuletos, corcel (Nv.10), alas (Nv.15), contratos de caza y 4 jefes. La ciencia es pelear → materiales → forjar equipo mejor → jefes más fuertes. Meta del demo: nivel 15 con alas.</p>
+<p><b>Demo Titán v57 · Para probar</b> — una rebanada de Forja Áurea: solo el Titán, en Bosque Verde · Costa de Hierro.<br>
+Empiezas a puños y lo ganas jugando: 3 armas dobles, 2 armaduras, amuleto, corcel (Nv.9) y alas (Nv.11). <b>Meta del demo: derrotar al Ent Anciano y llegar a Nv.11 con alas</b> (tope Nv.12). Las otras clases, mundos y el equipo superior se ven bloqueados: eso es del juego completo.</p>
+<p style="font-size:13px;opacity:.92">🧭 Sigue la flecha amarilla · 🔨 Forja en Raíz Clara · 🐴 Corcel Nv.9 · 🪽 Alas Nv.11</p>
 <button id="btn-continue">▶ Jugar</button>
 <button class="alt" id="btn-new">Empezar partida nueva</button>
 <button class="alt" id="btn-share">📤 Compartir demo con otra persona</button>
-<p style="font-size:13px;opacity:.8">Acércate a Elian y te hablará solo · Joystick para caminar · ATACAR para pelear · Guardado automático</p></div>
+<p style="font-size:13px;opacity:.8">Teléfono acostado se juega mejor · Joystick para caminar · ATACAR para pelear · Guardado automático en este teléfono</p></div>
 <script>
 "use strict";
 /* ===== Forja Áurea v50 · Prueba Titán (21 dic 2026) =====
@@ -112,28 +113,25 @@ var REY_DUENDE_HOME={x:7490,y:3950};
 var LOBO_ALFA_HOME={x:5600,y:1150};
 var ENT_ANCIANO_HOME={x:2050,y:1500};
 var SAVE_KEY="forja-aurea-v50-save";
+var DEMO_GOAL_LEVEL=11,DEMO_MAX_LEVEL=12,DEMO_FORGE_MAX=5;
 var DIRS=["e","se","s","so","o","no","n","ne"];
 function dirName(dx,dy){var a=Math.atan2(dy,dx);var i=Math.round(a/(Math.PI/4));return DIRS[((i%8)+8)%8];}
 function clamp(v,a,b){return v<a?a:v>b?b:v;}
 function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.hypot(dx,dy);}
 function rng(seed){return function(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};}
 
-/* ---------- v56: catalogo de equipamiento (ganado, no regalado) ---------- */
+/* ---------- v57: catalogo del demo (ganado, no regalado; lo superior va al juego completo) ---------- */
 var WEAPON_TIERS=[
  {name:"Mazo y Hacha",atk:16,lv:1,icon:"assets/weapons/mazo_s.webp",pair:[{key:"mazo",hand:"R",disp:110},{key:"hacha",hand:"L",disp:116}],cost:null},
- {name:"Martillo y Hoz del Bosque",atk:30,lv:7,icon:"assets/weapons/martillo_s.webp",pair:[{key:"martillo",hand:"R",disp:118},{key:"hoz",hand:"L",disp:118}],cost:{gold:350,mats:{ent:3,duende:4}}},
- {name:"Garra y Dagas del Alba",atk:46,lv:11,icon:"assets/weapons/garra_s.webp",pair:[{key:"garra",hand:"R",disp:150},{key:"dagas",hand:"L",disp:130}],cost:{gold:900,mats:{lobo:6,esqueleto:4}}},
- {name:"Doble Curva Dorada",atk:68,lv:15,icon:"assets/weapons/doble-curva-dorada_s.webp",pair:[{key:"doble-curva-dorada",hand:"R",disp:128},{key:"doble-curva-dorada",hand:"L",disp:128}],cost:{gold:2000,mats:{boss:1,entanciano:1,ent:4}}}
+ {name:"Martillo y Hoz del Bosque",atk:30,lv:7,icon:"assets/weapons/martillo_s.webp",pair:[{key:"martillo",hand:"R",disp:118},{key:"hoz",hand:"L",disp:118}],cost:{gold:300,mats:{ent:2,duende:3}}},
+ {name:"Garra y Dagas del Alba",atk:46,lv:10,icon:"assets/weapons/garra_s.webp",pair:[{key:"garra",hand:"R",disp:150},{key:"dagas",hand:"L",disp:130}],cost:{gold:650,mats:{lobo:4,esqueleto:3}}}
 ];
 var ARMOR_TIERS=[
  {name:"Armadura de Cuero",def:0.75,lv:1,icon:"assets/iconos/pecho.webp",cost:null},
- {name:"Armadura de Hierro",def:0.62,lv:8,icon:"assets/iconos/escudo.webp",cost:{gold:500,mats:{duende:6,lobo:4}}},
- {name:"Armadura del Titán",def:0.50,lv:13,icon:"assets/iconos/casco.webp",cost:{gold:1500,mats:{ent:5,esqueleto:5}}}
+ {name:"Armadura de Hierro",def:0.62,lv:8,icon:"assets/iconos/escudo.webp",cost:{gold:400,mats:{duende:4,lobo:3}}}
 ];
 var AMULET_TIERS=[
- {name:"Amuleto del Alba",xp:1.10,lv:8,icon:"assets/iconos/collar.webp",cost:null},
- {name:"Amuleto del Bosque",xp:1.20,lv:12,icon:"assets/iconos/gema-roja.webp",cost:{gold:800,mats:{ent:4,slime:8}}},
- {name:"Amuleto de la Corona",xp:1.35,lv:14,icon:"assets/iconos/diamante.webp",cost:{gold:1600,mats:{reyduende:1,slime:12}}}
+ {name:"Amuleto del Alba",xp:1.10,lv:8,icon:"assets/iconos/collar.webp",cost:null}
 ];
 function weaponTier(){return WEAPON_TIERS[clamp(S.weaponTier||0,0,WEAPON_TIERS.length-1)];}
 function armorTier(){return ARMOR_TIERS[clamp(S.armorTier||0,0,ARMOR_TIERS.length-1)];}
@@ -168,7 +166,7 @@ function craftGear(kind,tier){
 }
 function shareDemo(){
   var url=location.href.split("#")[0];
-  var data={title:"Forja Áurea — Demo Titán",text:"Juega el demo de Forja Áurea: empieza a puños, gana tu equipo, tu corcel y tus alas. Meta: nivel 15.",url:url};
+  var data={title:"Forja Áurea — Demo Titán",text:"Prueba el demo de Forja Áurea: empieza a puños, gana tu equipo, tu corcel (Nv.9) y tus alas (Nv.11), y derrota al Ent Anciano.",url:url};
   if(navigator.share){navigator.share(data).catch(function(){});}
   else if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(url).then(function(){toast("📤 Enlace del demo copiado. Pégalo donde quieras.");},
@@ -186,7 +184,7 @@ function freshState(){return{
   totalKills:0,started:Date.now()
 };}
 var S=freshState();
-function xpNeed(lv){return 60+(lv-1)*70;}
+function xpNeed(lv){return 60+(lv-1)*62;}
 function weaponOn(){return !!(S.weapon&&S.eqWeapon);}
 function armorOn(){return !!(S.armor&&S.eqArmor);}
 function playerAtk(){return 12+(S.level-1)*4+(weaponOn()?weaponTier().atk+S.forge*7:0);}
@@ -199,7 +197,18 @@ function load(){try{var raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
   if(!Array.isArray(S.amuletsOwned)||!S.amuletsOwned.length)S.amuletsOwned=[0];
   if(!S.bossesDead||typeof S.bossesDead!=="object")S.bossesDead={};
   if(S.bossDead)S.bossesDead.boss=1;
-  if(S.level>=10)S.mount=1;if(S.level>=15)S.wings=1;
+  if(S.level>=9)S.mount=1;if(S.level>=11)S.wings=1;
+  /* v57: quien venga de la v56 conserva nivel/oro/mision; el equipo que ya
+     no entra en el demo se ajusta al mejor tier del demo, sin borrar progreso */
+  S.forge=Math.min(S.forge||0,DEMO_FORGE_MAX);S.contract=null;
+  S.weaponTier=clamp(S.weaponTier||0,0,WEAPON_TIERS.length-1);
+  S.armorTier=clamp(S.armorTier||0,0,ARMOR_TIERS.length-1);
+  S.amuletTier=0;S.amuletsOwned=[0];
+  S.weaponsOwned=S.weaponsOwned.filter(function(t){return t<WEAPON_TIERS.length;});
+  S.armorsOwned=S.armorsOwned.filter(function(t){return t<ARMOR_TIERS.length;});
+  if(S.weapon&&S.weaponsOwned.indexOf(S.weaponTier)<0)S.weaponsOwned.push(S.weaponTier);
+  if(S.armor&&S.armorsOwned.indexOf(S.armorTier)<0)S.armorsOwned.push(S.armorTier);
+  if(S.quest>13)S.quest=13;
   return true;}catch(e){return false;}}
 var hadSave=load();
 
@@ -212,9 +221,8 @@ var UNLOCKS=[
  {id:"alchemy",lv:6,icon:"🧪",name:"Alquimia",desc:"Tu poción ahora cura 140 y puedes comprar pociones en el Inventario."},
  {id:"map",lv:7,icon:"🗺️",name:"Mapa completo",short:"Mapa",desc:"El minimapa ahora muestra monstruos, jefes y cofres sin abrir."},
  {id:"amulet",lv:8,icon:"🔆",name:"Amuleto del Alba",desc:"Amuleto equipado: +10% de XP en cada victoria."},
- {id:"hunt",lv:9,icon:"📜",name:"Contratos de Caza",short:"Caza",desc:"Toca 📜 y acepta contratos repetibles: caza, cobra oro y XP, y forja equipo mejor."},
- {id:"mount",lv:10,icon:"🐴",name:"Corcel del Alba",desc:"¡Tu corcel! Actívalo en 🛡️ Equipamiento: +38% de velocidad."},
- {id:"wings",lv:15,icon:"🪽",name:"Alas Angelicales",desc:"¡Alas! Actívalas en 🛡️ Equipamiento: vuelas más rápido y se te ven en el mundo."}
+ {id:"mount",lv:9,icon:"🐴",name:"Corcel del Alba",desc:"¡Tu corcel! Actívalo en 🛡️ Equipamiento: +38% de velocidad."},
+ {id:"wings",lv:11,icon:"🪽",name:"Alas Angelicales",desc:"¡Alas! Actívalas en 🛡️ Equipamiento: vuelas más rápido y se te ven en el mundo."}
 ];
 function unlockOf(id){for(var i=0;i<UNLOCKS.length;i++)if(UNLOCKS[i].id===id)return UNLOCKS[i];return null;}
 function unlocked(id){var u=unlockOf(id);return !!u&&S.level>=u.lv;}
@@ -292,9 +300,11 @@ function openPanel(id){
       +'<button class="act" id="p-potion">Usar poción ×'+S.potions+"</button>"
       +(unlocked("alchemy")?'<button class="act" id="p-buy">Comprar poción · 30 🪙</button>'
         :'<p>🔒 Alquimia en Nv.6: poción mayor y compra de pociones.</p>')
+      +'<button class="act" id="p-demo">🏁 Meta del demo y lo que viene</button>'
       +'<button class="act" id="p-share">📤 Compartir demo</button>';
     document.getElementById("p-potion").onclick=function(){usePotion();openPanel("inv");};
     document.getElementById("p-share").onclick=shareDemo;
+    document.getElementById("p-demo").onclick=function(){openPanel("demo");};
     var buy=document.getElementById("p-buy");
     if(buy)buy.onclick=function(){if(S.gold<30){toast("Necesitas 30 de oro. Tienes "+S.gold+".");return;}
       S.gold-=30;S.potions++;save();syncHud();openPanel("inv");};
@@ -307,9 +317,9 @@ function openPanel(id){
       +(S.armor?slotImg(armorTier().icon,armorName(),armorOn()?defenseText():"Guardada"):slot("👕","Sin armadura",""))
       +slotImg(amuletTier().icon,amuletTier().name,unlocked("amulet")?("+"+Math.round((amuletTier().xp-1)*100)+"% XP"):"Nv.8",!unlocked("amulet"))
       +(S.mount?slotImg("assets/iconos/montura.webp","Corcel del Alba",S.mountOn?"Montado · +38% vel.":"En el establo")
-               :slot("🔒","Corcel del Alba","Nv.10",true))
+               :slot("🔒","Corcel del Alba","Nv.9",true))
       +(S.wings?slotImg("assets/equipment/alas-angelicales_s.webp","Alas Angelicales",S.wingsOn?"Desplegadas · +12% vel.":"Guardadas")
-               :slot("🔒","Alas Angelicales","Nv.15",true))
+               :slot("🔒","Alas Angelicales","Nv.11",true))
       +"</div>"
       +'<div class="row"><span>⚔ Ataque</span><b>'+playerAtk()+'</b></div>'
       +'<div class="row"><span>🛡 Defensa</span><b>'+(armorOn()?defenseText():"Sin armadura equipada")+'</b></div>'
@@ -334,7 +344,7 @@ function openPanel(id){
     body.innerHTML='<div class="row"><span>⚔ Arma</span><b>'+(S.weapon?weaponName():"Sin arma")+'</b></div>'
       +'<div class="row"><span>⚔ Ataque actual</span><b>'+playerAtk()+'</b></div>'
       +'<div class="row"><span>🪙 Tu oro</span><b>'+S.gold+'</b></div>'
-      +(S.forge>=10?'<div class="row"><span>🔨 Forja</span><b>+10 · MÁXIMO del demo</b></div>'
+      +(S.forge>=DEMO_FORGE_MAX?'<div class="row"><span>🔨 Forja</span><b>+5 · MÁXIMO del demo</b></div>'
         :'<div class="row"><span>🔨 Próxima forja</span><b>+'+(S.forge+1)+" · "+cost+" 🪙</b></div>"
          +(near?'<button class="act" id="p-forge">Forjar +'+(S.forge+1)+" por "+cost+" 🪙</button>":""))
       +(near?"":"<p>⚒ Estás lejos de la fragua: el catálogo se ve aquí, pero forjar es en la Herrería de Raíz Clara.</p>")
@@ -346,41 +356,41 @@ function openPanel(id){
       +ARMOR_TIERS.map(function(a,t){return t===0?"":'<div class="gear"><b>'+a.name+"</b> (−"+Math.round((1-a.def)*100)+"% daño) · Nv."+a.lv+"<br>"
         +(S.armorsOwned.indexOf(t)>=0?(t===S.armorTier?"Equipada":"Ya la tienes"):((S.level<a.lv)?"🔒 Pide Nv."+a.lv:costText(a.cost)))
         +((S.armorsOwned.indexOf(t)<0)?'<button class="act" data-craft="armor:'+t+'"'+((near&&S.level>=a.lv&&canAfford(a.cost))?"":" disabled")+'>Forjar</button>':"")+"</div>";}).join("")
-      +"<p><b>🔆 Amuletos</b></p>"
+      +"<p><b>🔆 Amuleto del demo:</b> Amuleto del Alba (+10% XP, Nv.8). Los amuletos superiores van en el juego completo.</p>"
+      +'<div class="gear"><b>🔒 En el juego completo</b><br>Doble Curva Dorada · Armadura del Titán · amuletos superiores · Arcano y Cazador · Desierto de Fuego · Montaña Oscura · monturas y alas superiores con efectos. En el demo se ven, no se regalan.</div>'
+      +"<p style=\"display:none\"><b>🔆 Amuletos</b></p>"
       +AMULET_TIERS.map(function(a,t){return t===0?"":'<div class="gear"><b>'+a.name+"</b> (+"+Math.round((a.xp-1)*100)+"% XP) · Nv."+a.lv+"<br>"
         +(S.amuletsOwned.indexOf(t)>=0?(t===S.amuletTier?"Equipado":"Ya lo tienes"):((S.level<a.lv)?"🔒 Pide Nv."+a.lv:costText(a.cost)))
         +((S.amuletsOwned.indexOf(t)<0)?'<button class="act" data-craft="amulet:'+t+'"'+((near&&S.level>=a.lv&&canAfford(a.cost))?"":" disabled")+'>Forjar</button>':"")+"</div>";}).join("");
     var bf=document.getElementById("p-forge");if(bf)bf.onclick=function(){useForge();openPanel("forge");};
     Array.prototype.forEach.call(body.querySelectorAll("[data-craft]"),function(b){b.onclick=function(){
       var parts=b.getAttribute("data-craft").split(":");craftGear(parts[0],+parts[1]);};});
-  }else if(id==="hunt"){
-    title.textContent="📜 Contratos de Caza · Nv."+S.level;
-    if(S.contract){
-      var c=S.contract;
-      body.innerHTML="<p><b>Contrato activo:</b> derrota "+c.need+" "+TYPES[c.type].name+".</p>"
-        +'<div class="row"><span>Progreso</span><b>'+c.done+" / "+c.need+'</b></div>'
-        +'<div class="row"><span>Recompensa</span><b>'+c.gold+" 🪙 · "+c.xp+" XP</b></div>"
-        +'<button class="act" id="p-cancel">Cancelar contrato</button>'
-        +"<p>Contratos completados: "+S.hunts+". Esta es la ciencia del juego: caza → materiales y oro → equipo mejor → jefes más fuertes.</p>";
-      document.getElementById("p-cancel").onclick=function(){S.contract=null;save();syncHud();openPanel("hunt");};
-    }else{
-      body.innerHTML="<p>Acepta un contrato, caza en el mundo y cobra al terminar. Se pueden repetir: así se farmea el equipo bueno.</p>"
-        +CONTRACT_TYPES.map(function(c){
-          var r=contractReward(c.type,c.need),open=S.level>=c.lv;
-          return '<div class="gear"><b>'+TYPES[c.type].name+" ×"+c.need+"</b> · Nv."+c.lv+"<br>Recompensa: "+r.gold+" 🪙 · "+r.xp+" XP"
-            +'<button class="act" data-contract="'+c.type+'"'+(open?"":" disabled")+'>'+(open?"Aceptar":"🔒 Nv."+c.lv)+"</button></div>";
-        }).join("")
-        +"<p>Contratos completados: "+S.hunts+".</p>";
-      Array.prototype.forEach.call(body.querySelectorAll("[data-contract]"),function(b){b.onclick=function(){acceptContract(b.getAttribute("data-contract"));};});
-    }
+  }else if(id==="demo"){
+    var done=S.quest>=13&&S.level>=DEMO_GOAL_LEVEL;
+    title.textContent=done?"🏆 ¡Demo completado!":"🏁 Meta del demo · Nv."+S.level+" / "+DEMO_GOAL_LEVEL;
+    body.innerHTML="<p><b>Esto es una rebanada, no el juego completo:</b> solo el Titán en Bosque Verde, para probar la ciencia — pelear → materiales → forjar → jefe más fuerte.</p>"
+      +'<div class="row"><span>🎯 Meta</span><b>Ent Anciano + Nv.11 con alas</b></div>'
+      +'<div class="row"><span>⭐ Tu nivel</span><b>'+S.level+" / "+DEMO_MAX_LEVEL+" (tope del demo)</b></div>"
+      +'<div class="row"><span>👑 Jefes</span><b>'+Object.keys(S.bossesDead).length+" / 4</b></div>"
+      +'<div class="row"><span>🐴 Corcel · 🪽 Alas</span><b>'+(S.mount?"Corcel sí":"Corcel Nv.9")+" · "+(S.wings?"Alas sí":"Alas Nv.11")+"</b></div>"
+      +"<p><b>🔒 En el juego completo:</b> Arcano y Cazador, Desierto de Fuego, Montaña Oscura, Doble Curva Dorada, Armadura del Titán, monturas y alas superiores con efectos.</p>"
+      +(done?"<p><b>Gracias por probarlo.</b> Cuéntanos: ¿qué te gustó?, ¿qué no se entendió?, ¿seguirías jugando el completo?</p>"
+             :"<p>Sigue la flecha amarilla: esa es toda la ruta del demo. Sin vueltas raras.</p>")
+      +'<button class="act" id="p-feedback">✍️ Copiar plantilla de opinión</button>'
+      +'<button class="act" id="p-share2">📤 Compartir demo con otra persona</button>';
+    document.getElementById("p-share2").onclick=shareDemo;
+    document.getElementById("p-feedback").onclick=function(){
+      var txt="Probé el Demo Titán de Forja Áurea (Nv."+S.level+", jefes "+Object.keys(S.bossesDead).length+"/4).\nLo que me gustó: \nLo que no se entendió: \n¿Seguiría jugando el completo? ";
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){toast("✍️ Plantilla copiada. Pégala y complétala.");},function(){toast(txt);});
+      else toast(txt);};
   }else if(id==="map"){
     title.textContent="🗺️ Mapa completo · Nv."+S.level;
     body.innerHTML="<p>El minimapa marca <b>monstruos</b> (rojo), <b>jefes</b> (rojo grande), <b>cofres</b> (dorado), Raíz Clara, Elian y la Herrería.</p>"
       +'<div class="row"><span>🎁 Cofres por abrir</span><b>'+(5-S.chests.length)+'</b></div>'
       +'<div class="row"><span>⚔ Monstruos derrotados</span><b>'+S.totalKills+'</b></div>'
-      +'<div class="row"><span>📜 Contratos completados</span><b>'+S.hunts+'</b></div>'
+      +'<div class="row"><span>🏁 Meta del demo</span><b>Ent Anciano + Nv.11 con alas</b></div>'
       +'<div class="row"><span>👑 Jefes derrotados</span><b>'+Object.keys(S.bossesDead).length+" / 4</b></div>"
-      +"<p>Jefes: Rey Slime (noreste), Rey Duende (Ruinas de Hierro), Lobo Alfa (norte) y Ent Anciano (noroeste). Reaparecen más fuertes: cazarlos otra vez da materiales raros.</p>";
+      +"<p>Jefes: Rey Slime (noreste), Rey Duende (Ruinas de Hierro), Lobo Alfa (norte) y Ent Anciano (noroeste). Si caen, reaparecen igual a los 3 minutos por si quieres materiales; el demo no te obliga a farmearlos.</p>";
   }
 }
 function closePanel(){document.getElementById("panel").classList.remove("open");}
@@ -394,20 +404,19 @@ var QUESTS=[
  {text:"Forja tu arma +1 en la Herrería de Raíz Clara (40 de oro).",target:function(){return FORGE;}},
  {text:"Derrota 3 Lobos en el bosque del norte.",need:3,type:"lobo",target:function(){return{x:5600,y:2100};}},
  {text:"Derrota al REY SLIME en su guarida del noreste.",target:function(){return BOSS_HOME;}},
- {text:"Derrota 6 Ents en el bosque del oeste y junta Raíz Viva para forjar.",need:6,type:"ent",target:function(){return{x:2800,y:1900};}},
+ {text:"Derrota 4 Ents en el bosque del oeste y junta Raíz Viva para forjar.",need:4,type:"ent",target:function(){return{x:2800,y:1900};}},
  {text:"Derrota al REY DUENDE en las Ruinas de Hierro (este).",target:function(){return REY_DUENDE_HOME;}},
- {text:"Derrota 6 Esqueletos en las Ruinas de Hierro.",need:6,type:"esqueleto",target:function(){return{x:7490,y:4300};}},
+ {text:"Derrota 4 Esqueletos en las Ruinas de Hierro.",need:4,type:"esqueleto",target:function(){return{x:7490,y:4300};}},
  {text:"Derrota al LOBO ALFA en el norte profundo.",target:function(){return LOBO_ALFA_HOME;}},
- {text:"Derrota 6 Murciélagos en el noroeste oscuro.",need:6,type:"murcielago",target:function(){return{x:2050,y:1500};}},
+ {text:"Derrota 4 Murciélagos en el noroeste oscuro.",need:4,type:"murcielago",target:function(){return{x:2050,y:1500};}},
  {text:"Derrota al ENT ANCIANO, jefe final del demo, en el noroeste.",target:function(){return ENT_ANCIANO_HOME;}},
- {text:"¡Demo expandido completado! Contratos de caza 📜, jefes que reaparecen más fuertes y forja hasta +10: sigue hasta las alas en Nv.15.",target:null}
+ {text:"🏆 ¡Demo completado! Abre 🎒 → Meta del demo: ahí ves lo que viene en el juego completo y puedes compartirlo.",target:null}
 ];
 function compass(dx,dy){var a=Math.atan2(-dy,dx)*180/Math.PI;
   var dirs=["este","noreste","norte","noroeste","oeste","suroeste","sur","sureste"];
   return dirs[((Math.round(a/45)%8)+8)%8];}
 function questText(){var q=QUESTS[Math.min(S.quest,QUESTS.length-1)];var t=q.text;
   if(q.need)t+=" ("+Math.min(S.kills,q.need)+"/"+q.need+")";
-  if(S.contract)t+=" · 📜 "+TYPES[S.contract.type].name+" "+S.contract.done+"/"+S.contract.need;
   return t;}
 function advanceQuest(msg){S.quest++;S.kills=0;toast(msg);save();syncHud();}
 
@@ -461,7 +470,7 @@ Object.keys(TYPES).forEach(function(k){img(TYPES[k].img);});
 /* hojas del Titán: carga bajo demanda por dirección */
 /* v54: armas buenas (mazo y hacha) precargadas en las 8 direcciones */
 DIRS.forEach(function(d){
-  ["mazo","hacha","martillo","hoz","garra","dagas","doble-curva-dorada"].forEach(function(w){img("assets/weapons/"+w+"_"+d+".webp");});
+  ["mazo","hacha","martillo","hoz","garra","dagas"].forEach(function(w){img("assets/weapons/"+w+"_"+d+".webp");});
   img("assets/mounts/corcel_"+d+".webp");img("assets/mounts/corcel_walk_"+d+".webp");
   img("assets/equipment/alas-angelicales_"+d+".webp");
   img("assets/characters/titan-arma/titan_arma_idle_"+d+".webp");});
@@ -504,12 +513,12 @@ function toast(msg){var t=document.getElementById("toast");t.innerHTML=msg;
 function syncHud(){
   document.getElementById("hpbar").style.width=clamp(S.hp/S.maxHp*100,0,100)+"%";
   document.getElementById("hptext").textContent=Math.ceil(S.hp)+" / "+S.maxHp;
-  document.getElementById("xpbar").style.width=clamp(S.xp/xpNeed(S.level)*100,0,100)+"%";document.getElementById("xptext").textContent="XP "+Math.floor(S.xp)+" / "+xpNeed(S.level);
+  document.getElementById("xpbar").style.width=clamp(S.xp/xpNeed(S.level)*100,0,100)+"%";document.getElementById("xptext").textContent=S.level>=DEMO_MAX_LEVEL?"XP · TOPE DEL DEMO":"XP "+Math.floor(S.xp)+" / "+xpNeed(S.level);
   document.getElementById("stats").innerHTML=
     "Nv. <b>"+S.level+"</b> · 🪙 "+S.gold+" · 🧪 "+S.potions+
     "<br>"+(S.weapon?("⚔ "+weaponName()+(weaponOn()?"":" (guardada)")):"✊ A puños, sin equipo")+(S.armor?"<br>🛡 "+armorName()+(armorOn()?" ("+defenseText()+")":" (guardada)"):"")+(S.mountOn?"<br>🐴 Corcel":"")+(S.wingsOn?" · 🪽 Alas":"")+
     " · Ataque "+playerAtk()+
-    (function(){var n=nextUnlock();return n?"<br>🔓 Próximo: <b>"+n.icon+" "+n.name+"</b> en Nv."+n.lv:"<br>🔓 Todo desbloqueado";})();
+    (function(){var n=nextUnlock();return n?"<br>🔓 Próximo: <b>"+n.icon+" "+n.name+"</b> en Nv."+n.lv:"<br>🏁 Meta del demo: Ent Anciano + alas";})();
   document.getElementById("quest-text").textContent=questText();
   var _q=QUESTS[Math.min(S.quest,QUESTS.length-1)],_g=document.getElementById("quest-guide");
   if(_g){if(_q&&_q.target){var _t=_q.target(),_d=Math.round(dist(S,_t)/10);
@@ -533,9 +542,9 @@ function talkElian(){
 }
 function useForge(){
   if(!S.weapon){toast("Herrería: primero necesitas un arma.");return;}
-  if(S.forge>=10){toast("🔨 Forja +10: máximo del demo. Tu ataque es "+playerAtk()+".");return;}
+  if(S.forge>=DEMO_FORGE_MAX){toast("🔨 Forja +5: máximo del demo. Tu ataque es "+playerAtk()+". La forja superior va en el juego completo.");return;}
   var cost=40+S.forge*70;
-  if(S.gold<cost){toast("Herrería: forjar +"+(S.forge+1)+" cuesta "+cost+" de oro. Tienes "+S.gold+". Caza o acepta contratos 📜.");return;}
+  if(S.gold<cost){toast("Herrería: forjar +"+(S.forge+1)+" cuesta "+cost+" de oro. Tienes "+S.gold+". Caza monstruos o abre cofres.");return;}
   S.gold-=cost;S.forge++;
   if(S.quest===4){S.armor=1;S.armorTier=0;if(S.armorsOwned.indexOf(0)<0)S.armorsOwned.push(0);
     advanceQuest("¡"+weaponName()+" y 🛡 Armadura de Cuero equipada! Ahora los Lobos del norte.");}
@@ -601,9 +610,10 @@ function kill(m){
     if(m.bossId==="boss")S.bossDead=true;
     var bossQuest={boss:6,reyduende:8,loboalfa:10,entanciano:12}[m.bossId];
     if(S.quest===bossQuest){
-      advanceQuest(m.bossId==="entanciano"?"🏆 ¡ENT ANCIANO DERROTADO! Demo expandido completado: contratos, jefes más fuertes y alas en Nv.15."
+      advanceQuest(m.bossId==="entanciano"?"🏆 ¡ENT ANCIANO DERROTADO! Demo completado: mira la vitrina de lo que viene."
         :"🏆 ¡"+t.name+" DERROTADO! Sigue la flecha amarilla.");
-    }else toast("🏆 ¡"+t.name+" derrotado! Reaparecerá más fuerte en 3 minutos.");
+      if(m.bossId==="entanciano")setTimeout(function(){openPanel("demo");},1600);
+    }else toast("🏆 ¡"+t.name+" derrotado! Reaparecerá igual en 3 minutos.");
   }else if(q.need&&q.type===m.type){
     S.kills++;
     if(S.kills>=q.need){
@@ -619,11 +629,11 @@ function kill(m){
   save();syncHud();
 }
 function gainXp(n){n=Math.round(n*xpMult());S.xp+=n;
-  while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;
+  while(S.level<DEMO_MAX_LEVEL&&S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;
     S.maxHp+=22;S.hp=S.maxHp;
     if(S.level>=8)S.amulet=1;
-    if(S.level>=10)S.mount=1;
-    if(S.level>=15)S.wings=1;
+    if(S.level>=9)S.mount=1;
+    if(S.level>=11)S.wings=1;
     var u=null;UNLOCKS.forEach(function(x){if(x.lv===S.level)u=x;});
     toast("⭐ ¡Nivel "+S.level+"! Vida restaurada. Ataque "+playerAtk());
     if(u)setTimeout(function(){showUnlock(u);},650);}
@@ -1123,7 +1133,6 @@ function loop(now){
     monsters.forEach(function(mo){
       if(mo.dead){if(mo.respawn<1e8){mo.respawn-=dt;
         if(mo.respawn<=0){mo.dead=false;
-          if(mo.isBoss){mo.lv+=1;mo.maxHp=Math.round(mo.maxHp*1.18);mo.atk=Math.round(mo.atk*1.12);}
           mo.hp=mo.maxHp;mo.x=mo.homeX;mo.y=mo.homeY;}}return;}
       mo.flash=Math.max(0,mo.flash-dt);mo.hitCd-=dt;
       var tp=TYPES[mo.type],d=dist(S,mo),inCity=dist(S,CITY)<CITY.r;
@@ -1194,10 +1203,10 @@ wireToggle("tog-map","mapwrap","fa-v55-min-map");
   b.addEventListener("click",function(){apply(!document.body.classList.contains("controls-hidden"));});
 })();
 /* gancho de QA: estado real, sin trampas de juego */
-window.__faV56=window.__faV55=window.__faV54=window.__faV53={get S(){return S;},get monsters(){return monsters;},WORLD:WORLD,
+window.__faV57=window.__faV56=window.__faV55=window.__faV54=window.__faV53={get S(){return S;},get monsters(){return monsters;},WORLD:WORLD,
   get playing(){return playing;},attack:attack,interact:interact,save:save,
   UNLOCKS:UNLOCKS,QUESTS:QUESTS,TYPES:TYPES,WEAPON_TIERS:WEAPON_TIERS,ARMOR_TIERS:ARMOR_TIERS,AMULET_TIERS:AMULET_TIERS,
   unlocked:unlocked,nextUnlock:nextUnlock,openPanel:openPanel,closePanel:closePanel,useSkill:useSkill,
   gainXp:gainXp,playerAtk:playerAtk,weaponOn:weaponOn,armorOn:armorOn,craftGear:craftGear,
-  acceptContract:acceptContract,shareDemo:shareDemo,speedMult:speedMult,weaponName:weaponName};
+  DEMO_GOAL_LEVEL:DEMO_GOAL_LEVEL,DEMO_MAX_LEVEL:DEMO_MAX_LEVEL,DEMO_FORGE_MAX:DEMO_FORGE_MAX,shareDemo:shareDemo,speedMult:speedMult,weaponName:weaponName};
 </script></body></html>
