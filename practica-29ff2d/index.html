@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0a141b"><title>Forja Áurea — Prueba Titán v55</title>
+<meta name="theme-color" content="#0a141b"><title>Forja Áurea — Demo Titán v56</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100dvh;width:100dvw;overflow:hidden;background:#0a141b;position:fixed;inset:0;font-family:system-ui,sans-serif;color:#f3e5bb}
@@ -60,6 +60,13 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 #panel .row{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid rgba(255,217,77,.25);font-size:14px}
 #panel button.act{background:linear-gradient(#e9b949,#a8780e);border:1.5px solid #ffe9a8;color:#241a05;font-weight:800;border-radius:11px;padding:9px 14px;font-size:14px;margin:6px 6px 0 0}
 #panel p{font-size:13.5px;line-height:1.45;margin:6px 0}
+#panel .slot img{width:56px;height:56px;object-fit:contain;display:block;margin:0 auto 2px}
+#panel .slot img.weapon{transform:scale(2.3)}
+#panel button.act:disabled{opacity:.45;filter:grayscale(.6)}
+#panel .gear{border:1px solid rgba(255,217,77,.4);border-radius:12px;padding:8px 10px;margin:8px 0;background:rgba(255,217,77,.05)}
+#panel .gear b{color:#ffe9a8}
+@media (max-width:640px){#dock button{width:42px;height:42px;font-size:17px}#dock{gap:4px}}
+@media (max-height:500px){#start{gap:7px;padding:8px 16px}#start h1{font-size:34px}#start p{font-size:13.5px;line-height:1.35}#start button{font-size:17px;padding:9px 26px}#start .alt{font-size:13px;padding:6px 14px}}
 #unlock-banner{left:50%;top:16%;transform:translateX(-50%) scale(.9);background:linear-gradient(rgba(60,42,4,.96),rgba(14,10,2,.96));border:2.5px solid #ffd94d;border-radius:18px;padding:14px 26px;text-align:center;color:#fff;opacity:0;transition:all .3s;z-index:15;box-shadow:0 0 34px rgba(255,190,40,.55);pointer-events:none;max-width:88vw}
 #unlock-banner.show{opacity:1;transform:translateX(-50%) scale(1)}
 #unlock-banner .big{font-size:24px;font-weight:900;color:#ffd94d}
@@ -67,7 +74,7 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 @media (max-height:500px){#dock button{width:44px;height:44px;font-size:18px}#dock{gap:5px}}{#quest{font-size:11px;max-width:40vw}#top{min-width:168px}#map{width:84px;height:56px}#mapwrap{top:calc(76px + env(safe-area-inset-top))}#joy{width:104px;height:104px}#knob{left:29px;top:29px;width:46px;height:46px}}
 </style></head><body>
 <div id="game"><canvas id="cv"></canvas></div>
-<div class="hud" id="top"><button class="tog" id="tog-top" aria-label="Minimizar panel del Titán">−</button><b>⚔ PRUEBA TITÁN v55</b>
+<div class="hud" id="top"><button class="tog" id="tog-top" aria-label="Minimizar panel del Titán">−</button><b>⚔ DEMO TITÁN v56</b>
 <div class="bar"><i id="hpbar"></i><span id="hptext"></span></div>
 <div class="bar xp"><i id="xpbar"></i><span id="xptext">XP 0 / 60</span></div>
 <div id="stats"></div></div>
@@ -83,10 +90,11 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 <button id="btn-potion">Poción</button><button id="btn-attack">ATACAR</button>
 <button id="btn-act">Hablar</button><span></span></div>
 <div id="start"><h1>FORJA ÁUREA</h1>
-<p><b>Prueba Titán v55</b> — Un solo mundo continuo: Bosque Verde · Costa de Hierro.<br>
-Empiezas sin equipo, a puños. Al subir de nivel desbloqueas Inventario (Nv.2), Equipamiento (Nv.3), Herrería (Nv.4), Golpe Áureo (Nv.5) y más. Sigue la flecha amarilla hasta el Anciano Elian, gana tu primera arma y derrota al Rey Slime.</p>
+<p><b>Demo Titán v56 · Expandido</b> — Bosque Verde · Costa de Hierro.<br>
+Empiezas sin equipo, a puños, y lo ganas todo jugando: 4 armas dobles, 3 armaduras, amuletos, corcel (Nv.10), alas (Nv.15), contratos de caza y 4 jefes. La ciencia es pelear → materiales → forjar equipo mejor → jefes más fuertes. Meta del demo: nivel 15 con alas.</p>
 <button id="btn-continue">▶ Jugar</button>
 <button class="alt" id="btn-new">Empezar partida nueva</button>
+<button class="alt" id="btn-share">📤 Compartir demo con otra persona</button>
 <p style="font-size:13px;opacity:.8">Acércate a Elian y te hablará solo · Joystick para caminar · ATACAR para pelear · Guardado automático</p></div>
 <script>
 "use strict";
@@ -100,6 +108,9 @@ var CITY={x:4800,y:5200,r:620,name:"Raíz Clara"};
 var ELIAN={x:4650,y:5480};
 var FORGE={x:5250,y:5350};
 var BOSS_HOME={x:8000,y:1050};
+var REY_DUENDE_HOME={x:7490,y:3950};
+var LOBO_ALFA_HOME={x:5600,y:1150};
+var ENT_ANCIANO_HOME={x:2050,y:1500};
 var SAVE_KEY="forja-aurea-v50-save";
 var DIRS=["e","se","s","so","o","no","n","ne"];
 function dirName(dx,dy){var a=Math.atan2(dy,dx);var i=Math.round(a/(Math.PI/4));return DIRS[((i%8)+8)%8];}
@@ -107,33 +118,103 @@ function clamp(v,a,b){return v<a?a:v>b?b:v;}
 function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.hypot(dx,dy);}
 function rng(seed){return function(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};}
 
+/* ---------- v56: catalogo de equipamiento (ganado, no regalado) ---------- */
+var WEAPON_TIERS=[
+ {name:"Mazo y Hacha",atk:16,lv:1,icon:"assets/weapons/mazo_s.webp",pair:[{key:"mazo",hand:"R",disp:110},{key:"hacha",hand:"L",disp:116}],cost:null},
+ {name:"Martillo y Hoz del Bosque",atk:30,lv:7,icon:"assets/weapons/martillo_s.webp",pair:[{key:"martillo",hand:"R",disp:118},{key:"hoz",hand:"L",disp:118}],cost:{gold:350,mats:{ent:3,duende:4}}},
+ {name:"Garra y Dagas del Alba",atk:46,lv:11,icon:"assets/weapons/garra_s.webp",pair:[{key:"garra",hand:"R",disp:150},{key:"dagas",hand:"L",disp:130}],cost:{gold:900,mats:{lobo:6,esqueleto:4}}},
+ {name:"Doble Curva Dorada",atk:68,lv:15,icon:"assets/weapons/doble-curva-dorada_s.webp",pair:[{key:"doble-curva-dorada",hand:"R",disp:128},{key:"doble-curva-dorada",hand:"L",disp:128}],cost:{gold:2000,mats:{boss:1,entanciano:1,ent:4}}}
+];
+var ARMOR_TIERS=[
+ {name:"Armadura de Cuero",def:0.75,lv:1,icon:"assets/iconos/pecho.webp",cost:null},
+ {name:"Armadura de Hierro",def:0.62,lv:8,icon:"assets/iconos/escudo.webp",cost:{gold:500,mats:{duende:6,lobo:4}}},
+ {name:"Armadura del Titán",def:0.50,lv:13,icon:"assets/iconos/casco.webp",cost:{gold:1500,mats:{ent:5,esqueleto:5}}}
+];
+var AMULET_TIERS=[
+ {name:"Amuleto del Alba",xp:1.10,lv:8,icon:"assets/iconos/collar.webp",cost:null},
+ {name:"Amuleto del Bosque",xp:1.20,lv:12,icon:"assets/iconos/gema-roja.webp",cost:{gold:800,mats:{ent:4,slime:8}}},
+ {name:"Amuleto de la Corona",xp:1.35,lv:14,icon:"assets/iconos/diamante.webp",cost:{gold:1600,mats:{reyduende:1,slime:12}}}
+];
+function weaponTier(){return WEAPON_TIERS[clamp(S.weaponTier||0,0,WEAPON_TIERS.length-1)];}
+function armorTier(){return ARMOR_TIERS[clamp(S.armorTier||0,0,ARMOR_TIERS.length-1)];}
+function amuletTier(){return AMULET_TIERS[clamp(S.amuletTier||0,0,AMULET_TIERS.length-1)];}
+function weaponName(){return weaponTier().name+(S.forge?" +"+S.forge:"");}
+function armorName(){return armorTier().name;}
+function defenseText(){return "−"+Math.round((1-armorTier().def)*100)+"% daño";}
+function xpMult(){return (typeof unlocked==="function"&&unlocked("amulet"))?amuletTier().xp:1;}
+function speedMult(){return (S.mountOn?1.38:1)*(S.wingsOn?1.12:1);}
+function matName(k){return (typeof MATS!=="undefined"&&MATS[k])?MATS[k][1]:k;}
+function costText(cost){if(!cost)return "—";var parts=[cost.gold+" 🪙"];
+  Object.keys(cost.mats||{}).forEach(function(k){parts.push(matName(k)+" ×"+cost.mats[k]+" (tienes "+(S.materials[k]||0)+")");});
+  return parts.join(" · ");}
+function canAfford(cost){if(!cost)return true;if(S.gold<cost.gold)return false;
+  return Object.keys(cost.mats||{}).every(function(k){return (S.materials[k]||0)>=cost.mats[k];});}
+function payCost(cost){if(!cost)return;S.gold-=cost.gold;
+  Object.keys(cost.mats||{}).forEach(function(k){S.materials[k]-=cost.mats[k];});}
+function craftGear(kind,tier){
+  var cat=kind==="weapon"?WEAPON_TIERS:kind==="armor"?ARMOR_TIERS:AMULET_TIERS;
+  var item=cat[tier];if(!item)return;
+  var owned=kind==="weapon"?S.weaponsOwned:kind==="armor"?S.armorsOwned:S.amuletsOwned;
+  if(owned.indexOf(tier)>=0){toast("Ya tienes "+item.name+".");return;}
+  if(S.level<item.lv){toast("🔒 "+item.name+" pide Nv."+item.lv+". Tú vas en Nv."+S.level+".");return;}
+  if(dist(S,FORGE)>=340){toast("⚒ Acércate a la Herrería de Raíz Clara para forjar "+item.name+".");return;}
+  if(!canAfford(item.cost)){toast("Te falta para "+item.name+": "+costText(item.cost));return;}
+  payCost(item.cost);owned.push(tier);
+  if(kind==="weapon"){S.weapon=1;S.weaponTier=tier;S.eqWeapon=1;}
+  if(kind==="armor"){S.armor=1;S.armorTier=tier;S.eqArmor=1;}
+  if(kind==="amulet"){S.amuletTier=tier;}
+  toast("⚒ ¡"+item.name+" forjado y equipado!");
+  save();syncHud();openPanel("forge");
+}
+function shareDemo(){
+  var url=location.href.split("#")[0];
+  var data={title:"Forja Áurea — Demo Titán",text:"Juega el demo de Forja Áurea: empieza a puños, gana tu equipo, tu corcel y tus alas. Meta: nivel 15.",url:url};
+  if(navigator.share){navigator.share(data).catch(function(){});}
+  else if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(function(){toast("📤 Enlace del demo copiado. Pégalo donde quieras.");},
+      function(){toast("Copia este enlace: "+url);});
+  }else toast("Copia este enlace: "+url);
+}
+
 /* ---------- estado ---------- */
 function freshState(){return{
   x:CITY.x,y:CITY.y+120,dir:"n",level:1,xp:0,gold:0,potions:3,
   hp:120,maxHp:120,weapon:0,forge:0,armor:0,chests:[],quest:0,kills:0,bossDead:false,
   materials:{},eqWeapon:1,eqArmor:1,amulet:0,
+  weaponTier:0,weaponsOwned:[],armorTier:0,armorsOwned:[],amuletTier:0,amuletsOwned:[0],
+  mount:0,mountOn:0,wings:0,wingsOn:0,hunts:0,bossCycle:0,bossesDead:{},contract:null,
   totalKills:0,started:Date.now()
 };}
 var S=freshState();
 function xpNeed(lv){return 60+(lv-1)*70;}
 function weaponOn(){return !!(S.weapon&&S.eqWeapon);}
 function armorOn(){return !!(S.armor&&S.eqArmor);}
-function playerAtk(){return 12+(S.level-1)*4+(weaponOn()?16+S.forge*9:0);}
+function playerAtk(){return 12+(S.level-1)*4+(weaponOn()?weaponTier().atk+S.forge*7:0);}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
 function load(){try{var raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
   var d=JSON.parse(raw);if(!d||typeof d.x!=="number")return false;
-  S=Object.assign(freshState(),d);if(S.forge>0&&!S.armor)S.armor=1;if(!Array.isArray(S.chests))S.chests=[];if(!S.materials||typeof S.materials!=="object")S.materials={};if(S.eqWeapon===undefined)S.eqWeapon=1;if(S.eqArmor===undefined)S.eqArmor=1;if(S.level>=8)S.amulet=1;return true;}catch(e){return false;}}
+  S=Object.assign(freshState(),d);if(S.forge>0&&!S.armor)S.armor=1;if(!Array.isArray(S.chests))S.chests=[];if(!S.materials||typeof S.materials!=="object")S.materials={};if(S.eqWeapon===undefined)S.eqWeapon=1;if(S.eqArmor===undefined)S.eqArmor=1;if(S.level>=8)S.amulet=1;
+  if(!Array.isArray(S.weaponsOwned)||(S.weapon&&!S.weaponsOwned.length))S.weaponsOwned=S.weapon?[S.weaponTier||0]:[];
+  if(!Array.isArray(S.armorsOwned)||(S.armor&&!S.armorsOwned.length))S.armorsOwned=S.armor?[S.armorTier||0]:[];
+  if(!Array.isArray(S.amuletsOwned)||!S.amuletsOwned.length)S.amuletsOwned=[0];
+  if(!S.bossesDead||typeof S.bossesDead!=="object")S.bossesDead={};
+  if(S.bossDead)S.bossesDead.boss=1;
+  if(S.level>=10)S.mount=1;if(S.level>=15)S.wings=1;
+  return true;}catch(e){return false;}}
 var hadSave=load();
 
 /* ---------- v55: desbloqueo por nivel ---------- */
 var UNLOCKS=[
  {id:"inv",lv:2,icon:"🎒",name:"Inventario",short:"Mochila",desc:"Toca 🎒 para ver tu oro, pociones, cofres y materiales de monstruos."},
  {id:"equip",lv:3,icon:"🛡️",name:"Equipamiento",short:"Equipo",desc:"Toca 🛡️ para ver y equipar o quitar tu arma y tu armadura."},
- {id:"forge",lv:4,icon:"🔨",name:"Herrería",short:"Herrería",desc:"Toca 🔨 para ver tu forja y mejorar tu espada en Raíz Clara."},
+ {id:"forge",lv:4,icon:"🔨",name:"Herrería",short:"Herrería",desc:"Toca 🔨 para forjar armas y armaduras mejores con oro y materiales."},
  {id:"skill",lv:5,icon:"✨",name:"Golpe Áureo",short:"Golpe",desc:"Toca ✨ para golpear a todos los enemigos cercanos. Recarga: 8 s."},
  {id:"alchemy",lv:6,icon:"🧪",name:"Alquimia",desc:"Tu poción ahora cura 140 y puedes comprar pociones en el Inventario."},
- {id:"map",lv:7,icon:"🗺️",name:"Mapa completo",short:"Mapa",desc:"El minimapa ahora muestra monstruos y cofres sin abrir."},
- {id:"amulet",lv:8,icon:"🔆",name:"Amuleto del Alba",desc:"Amuleto equipado: +10% de XP en cada victoria."}
+ {id:"map",lv:7,icon:"🗺️",name:"Mapa completo",short:"Mapa",desc:"El minimapa ahora muestra monstruos, jefes y cofres sin abrir."},
+ {id:"amulet",lv:8,icon:"🔆",name:"Amuleto del Alba",desc:"Amuleto equipado: +10% de XP en cada victoria."},
+ {id:"hunt",lv:9,icon:"📜",name:"Contratos de Caza",short:"Caza",desc:"Toca 📜 y acepta contratos repetibles: caza, cobra oro y XP, y forja equipo mejor."},
+ {id:"mount",lv:10,icon:"🐴",name:"Corcel del Alba",desc:"¡Tu corcel! Actívalo en 🛡️ Equipamiento: +38% de velocidad."},
+ {id:"wings",lv:15,icon:"🪽",name:"Alas Angelicales",desc:"¡Alas! Actívalas en 🛡️ Equipamiento: vuelas más rápido y se te ven en el mundo."}
 ];
 function unlockOf(id){for(var i=0;i<UNLOCKS.length;i++)if(UNLOCKS[i].id===id)return UNLOCKS[i];return null;}
 function unlocked(id){var u=unlockOf(id);return !!u&&S.level>=u.lv;}
@@ -151,7 +232,7 @@ function refreshDock(){
   var dock=document.getElementById("dock");if(!dock)return;
   var html="";
   UNLOCKS.forEach(function(u){
-    if(u.id==="alchemy"||u.id==="amulet")return;
+    if(u.id==="alchemy"||u.id==="amulet"||u.id==="mount"||u.id==="wings")return;
     var open=S.level>=u.lv,cd=(u.id==="skill"&&skillCd>0);
     html+='<button data-unlock="'+u.id+'" class="'+(open?"ready":"locked")+(cd?" cd":"")+'" aria-label="'+u.name+(open?"":" bloqueado hasta nivel "+u.lv)+'">'
       +(open?u.icon:"🔒")+"<small>"+(open?(cd?Math.ceil(skillCd)+"s":(u.short||u.name)):"Nv."+u.lv)+"</small></button>";
@@ -178,7 +259,20 @@ function useSkill(){
   toast(hit?("✨ ¡Golpe Áureo! "+hit+" enemigo"+(hit>1?"s":"")+" alcanzado"+(hit>1?"s":"")+"."):"✨ Golpe Áureo: ningún enemigo cerca.");
   refreshDock();save();syncHud();
 }
-var MATS={slime:["🟢","Gel de Slime"],duende:["🦷","Colmillo de Duende"],lobo:["🐺","Piel de Lobo"],ent:["🌿","Raíz Viva"],boss:["👑","Corona del Rey Slime"]};
+var MATS={slime:["🟢","Gel de Slime"],duende:["🦷","Colmillo de Duende"],lobo:["🐺","Piel de Lobo"],ent:["🌿","Raíz Viva"],esqueleto:["💀","Hueso Antiguo"],murcielago:["🦇","Ala de Murciélago"],boss:["👑","Corona del Rey Slime"],reyduende:["👑","Corona Duende"],loboalfa:["🐺","Colmillo Alfa"],entanciano:["🌳","Corazón de Raíz"]};
+function slotImg(src,name,extra,locked){return '<div class="slot'+(locked?" locked":"")+'"><img '+(src.indexOf('assets/weapons/')===0?'class="weapon" ':'')+'src="'+src+'" alt="">'+name+(extra?"<br><b>"+extra+"</b>":"")+"</div>";}
+var CONTRACT_TYPES=[
+ {type:"slime",need:8,lv:9},{type:"duende",need:8,lv:9},{type:"lobo",need:7,lv:10},
+ {type:"ent",need:6,lv:11},{type:"esqueleto",need:7,lv:12},{type:"murcielago",need:7,lv:13}];
+function contractReward(type,need){var t=TYPES[type];return{gold:Math.round(need*(t.gold[0]+t.gold[1])/2*0.8),xp:Math.round(need*t.xp*0.55)};}
+function acceptContract(type){
+  var c=null;CONTRACT_TYPES.forEach(function(x){if(x.type===type)c=x;});if(!c)return;
+  if(S.contract){toast("Ya tienes un contrato activo. Termínalo o cancélalo.");return;}
+  var r=contractReward(type,c.need);
+  S.contract={type:type,need:c.need,done:0,gold:r.gold,xp:r.xp};
+  toast("📜 Contrato aceptado: derrota "+c.need+" "+TYPES[type].name+".");
+  save();syncHud();openPanel("hunt");
+}
 function slot(ic,name,extra,locked){return '<div class="slot'+(locked?" locked":"")+'"><span class="ic">'+ic+"</span>"+name+(extra?"<br><b>"+extra+"</b>":"")+"</div>";}
 function openPanel(id){
   var body=document.getElementById("panel-body"),title=document.getElementById("panel-title");
@@ -190,45 +284,103 @@ function openPanel(id){
     body.innerHTML='<div class="grid">'
       +slot("🪙","Oro",S.gold)+slot("🧪","Poción"+(unlocked("alchemy")?" mayor":""),"×"+S.potions+" · cura "+(unlocked("alchemy")?140:70))
       +slot("🎁","Cofres abiertos",S.chests.length+" / 5")
-      +(S.weapon?slot("⚔️","Mazo y Hacha"+(S.forge?" +"+S.forge:""),weaponOn()?"Equipada":"Guardada"):"")
-      +(S.armor?slot("🛡️","Armadura de Cuero",armorOn()?"Equipada":"Guardada"):"")
+      +(S.weapon?slotImg(weaponTier().icon,weaponName(),weaponOn()?"Equipada":"Guardada"):"")
+      +(S.armor?slotImg(armorTier().icon,armorName(),armorOn()?"Equipada":"Guardada"):"")
+      +(S.mount?slotImg("assets/iconos/montura.webp","Corcel del Alba",S.mountOn?"Montado":"En el establo"):"")
+      +(S.wings?slotImg("assets/equipment/alas-angelicales_s.webp","Alas Angelicales",S.wingsOn?"Desplegadas":"Guardadas"):"")
       +mats+"</div>"
       +'<button class="act" id="p-potion">Usar poción ×'+S.potions+"</button>"
       +(unlocked("alchemy")?'<button class="act" id="p-buy">Comprar poción · 30 🪙</button>'
-        :'<p>🔒 Alquimia en Nv.6: poción mayor y compra de pociones.</p>');
+        :'<p>🔒 Alquimia en Nv.6: poción mayor y compra de pociones.</p>')
+      +'<button class="act" id="p-share">📤 Compartir demo</button>';
     document.getElementById("p-potion").onclick=function(){usePotion();openPanel("inv");};
+    document.getElementById("p-share").onclick=shareDemo;
     var buy=document.getElementById("p-buy");
     if(buy)buy.onclick=function(){if(S.gold<30){toast("Necesitas 30 de oro. Tienes "+S.gold+".");return;}
       S.gold-=30;S.potions++;save();syncHud();openPanel("inv");};
   }else if(id==="equip"){
     title.textContent="🛡️ Equipamiento · Nv."+S.level;
+    var wButtons=S.weaponsOwned.map(function(t){return '<button class="act" data-eqw="'+t+'"'+(t===S.weaponTier?" disabled":"")+'>'+WEAPON_TIERS[t].name+"</button>";}).join("");
+    var aButtons=S.armorsOwned.map(function(t){return '<button class="act" data-eqa="'+t+'"'+(t===S.armorTier?" disabled":"")+'>'+ARMOR_TIERS[t].name+"</button>";}).join("");
     body.innerHTML='<div class="grid">'
-      +slot(S.weapon?"⚔️":"✊",S.weapon?("Mazo y Hacha"+(S.forge?" +"+S.forge:"")):"A puños",S.weapon?(weaponOn()?"Equipada":"Guardada"):"Sin arma aún")
-      +slot(S.armor?"🛡️":"👕",S.armor?"Armadura de Cuero":"Sin armadura",S.armor?(armorOn()?"−25% daño":"Guardada"):"")
-      +slot(unlocked("amulet")?"🔆":"🔒","Amuleto del Alba",unlocked("amulet")?"+10% XP":"Nv.8",!unlocked("amulet"))
+      +(S.weapon?slotImg(weaponTier().icon,weaponName(),weaponOn()?"Equipada":"Guardada"):slot("✊","A puños","Sin arma aún"))
+      +(S.armor?slotImg(armorTier().icon,armorName(),armorOn()?defenseText():"Guardada"):slot("👕","Sin armadura",""))
+      +slotImg(amuletTier().icon,amuletTier().name,unlocked("amulet")?("+"+Math.round((amuletTier().xp-1)*100)+"% XP"):"Nv.8",!unlocked("amulet"))
+      +(S.mount?slotImg("assets/iconos/montura.webp","Corcel del Alba",S.mountOn?"Montado · +38% vel.":"En el establo")
+               :slot("🔒","Corcel del Alba","Nv.10",true))
+      +(S.wings?slotImg("assets/equipment/alas-angelicales_s.webp","Alas Angelicales",S.wingsOn?"Desplegadas · +12% vel.":"Guardadas")
+               :slot("🔒","Alas Angelicales","Nv.15",true))
       +"</div>"
       +'<div class="row"><span>⚔ Ataque</span><b>'+playerAtk()+'</b></div>'
-      +'<div class="row"><span>🛡 Defensa</span><b>'+(armorOn()?"−25% daño recibido":"Sin armadura equipada")+'</b></div>'
+      +'<div class="row"><span>🛡 Defensa</span><b>'+(armorOn()?defenseText():"Sin armadura equipada")+'</b></div>'
+      +'<div class="row"><span>🏃 Velocidad</span><b>'+Math.round(speedMult()*100)+'%</b></div>'
       +'<div class="row"><span>❤ Vida</span><b>'+Math.ceil(S.hp)+" / "+S.maxHp+'</b></div>'
-      +(S.weapon?'<button class="act" id="p-eqw">'+(weaponOn()?"Guardar espada":"Equipar espada")+"</button>":"<p>Completa la misión de Elian para ganar tu primera arma.</p>")
-      +(S.armor?'<button class="act" id="p-eqa">'+(armorOn()?"Quitar armadura":"Equipar armadura")+"</button>":"");
+      +(S.weapon?'<button class="act" id="p-eqw">'+(weaponOn()?"Guardar arma":"Equipar arma")+"</button>":"<p>Completa la misión de Elian para ganar tu primera arma.</p>")
+      +(S.armor?'<button class="act" id="p-eqa">'+(armorOn()?"Quitar armadura":"Equipar armadura")+"</button>":"")
+      +(S.mount?'<button class="act" id="p-mount">'+(S.mountOn?"Bajar del corcel":"🐴 Montar corcel")+"</button>":"")
+      +(S.wings?'<button class="act" id="p-wings">'+(S.wingsOn?"Guardar alas":"🪽 Desplegar alas")+"</button>":"")
+      +(S.weaponsOwned.length>1?"<p><b>Tus armas:</b></p>"+wButtons:"")
+      +(S.armorsOwned.length>1?"<p><b>Tus armaduras:</b></p>"+aButtons:"")
+      +"<p>Armas y armaduras mejores se forjan en 🔨 Herrería con oro y materiales de monstruos.</p>";
     var bw=document.getElementById("p-eqw");if(bw)bw.onclick=function(){S.eqWeapon=weaponOn()?0:1;save();syncHud();openPanel("equip");};
     var ba=document.getElementById("p-eqa");if(ba)ba.onclick=function(){S.eqArmor=armorOn()?0:1;save();syncHud();openPanel("equip");};
+    var bm=document.getElementById("p-mount");if(bm)bm.onclick=function(){S.mountOn=S.mountOn?0:1;save();syncHud();openPanel("equip");};
+    var bg=document.getElementById("p-wings");if(bg)bg.onclick=function(){S.wingsOn=S.wingsOn?0:1;save();syncHud();openPanel("equip");};
+    Array.prototype.forEach.call(body.querySelectorAll("[data-eqw]"),function(b){b.onclick=function(){S.weaponTier=+b.getAttribute("data-eqw");S.eqWeapon=1;save();syncHud();openPanel("equip");};});
+    Array.prototype.forEach.call(body.querySelectorAll("[data-eqa]"),function(b){b.onclick=function(){S.armorTier=+b.getAttribute("data-eqa");S.eqArmor=1;save();syncHud();openPanel("equip");};});
   }else if(id==="forge"){
     title.textContent="🔨 Herrería · Nv."+S.level;
-    var cost=40+S.forge*60,near=dist(S,FORGE)<300;
-    body.innerHTML='<div class="row"><span>⚔ Arma</span><b>'+(S.weapon?("Mazo y Hacha +"+S.forge):"Sin arma")+'</b></div>'
+    var cost=40+S.forge*70,near=dist(S,FORGE)<340;
+    body.innerHTML='<div class="row"><span>⚔ Arma</span><b>'+(S.weapon?weaponName():"Sin arma")+'</b></div>'
       +'<div class="row"><span>⚔ Ataque actual</span><b>'+playerAtk()+'</b></div>'
-      +'<div class="row"><span>🔨 Próxima forja</span><b>+'+(S.forge+1)+" · "+cost+" 🪙</b></div>"
       +'<div class="row"><span>🪙 Tu oro</span><b>'+S.gold+'</b></div>'
-      +(near?'<button class="act" id="p-forge">Forjar +'+(S.forge+1)+" por "+cost+" 🪙</button>"
-            :"<p>La Herrería está en Raíz Clara. Acércate a la fragua para forjar.</p>");
+      +(S.forge>=10?'<div class="row"><span>🔨 Forja</span><b>+10 · MÁXIMO del demo</b></div>'
+        :'<div class="row"><span>🔨 Próxima forja</span><b>+'+(S.forge+1)+" · "+cost+" 🪙</b></div>"
+         +(near?'<button class="act" id="p-forge">Forjar +'+(S.forge+1)+" por "+cost+" 🪙</button>":""))
+      +(near?"":"<p>⚒ Estás lejos de la fragua: el catálogo se ve aquí, pero forjar es en la Herrería de Raíz Clara.</p>")
+      +"<p><b>⚔ Armas dobles</b> (ataque base entre paréntesis)</p>"
+      +WEAPON_TIERS.map(function(w,t){return t===0?"":'<div class="gear"><b>'+w.name+"</b> (+"+w.atk+" ataque) · Nv."+w.lv+"<br>"
+        +(S.weaponsOwned.indexOf(t)>=0?(t===S.weaponTier?"Equipada":"Ya la tienes"):((S.level<w.lv)?"🔒 Pide Nv."+w.lv:costText(w.cost)))
+        +((S.weaponsOwned.indexOf(t)<0)?'<button class="act" data-craft="weapon:'+t+'"'+((near&&S.level>=w.lv&&canAfford(w.cost))?"":" disabled")+'>Forjar</button>':"")+"</div>";}).join("")
+      +"<p><b>🛡 Armaduras</b></p>"
+      +ARMOR_TIERS.map(function(a,t){return t===0?"":'<div class="gear"><b>'+a.name+"</b> (−"+Math.round((1-a.def)*100)+"% daño) · Nv."+a.lv+"<br>"
+        +(S.armorsOwned.indexOf(t)>=0?(t===S.armorTier?"Equipada":"Ya la tienes"):((S.level<a.lv)?"🔒 Pide Nv."+a.lv:costText(a.cost)))
+        +((S.armorsOwned.indexOf(t)<0)?'<button class="act" data-craft="armor:'+t+'"'+((near&&S.level>=a.lv&&canAfford(a.cost))?"":" disabled")+'>Forjar</button>':"")+"</div>";}).join("")
+      +"<p><b>🔆 Amuletos</b></p>"
+      +AMULET_TIERS.map(function(a,t){return t===0?"":'<div class="gear"><b>'+a.name+"</b> (+"+Math.round((a.xp-1)*100)+"% XP) · Nv."+a.lv+"<br>"
+        +(S.amuletsOwned.indexOf(t)>=0?(t===S.amuletTier?"Equipado":"Ya lo tienes"):((S.level<a.lv)?"🔒 Pide Nv."+a.lv:costText(a.cost)))
+        +((S.amuletsOwned.indexOf(t)<0)?'<button class="act" data-craft="amulet:'+t+'"'+((near&&S.level>=a.lv&&canAfford(a.cost))?"":" disabled")+'>Forjar</button>':"")+"</div>";}).join("");
     var bf=document.getElementById("p-forge");if(bf)bf.onclick=function(){useForge();openPanel("forge");};
+    Array.prototype.forEach.call(body.querySelectorAll("[data-craft]"),function(b){b.onclick=function(){
+      var parts=b.getAttribute("data-craft").split(":");craftGear(parts[0],+parts[1]);};});
+  }else if(id==="hunt"){
+    title.textContent="📜 Contratos de Caza · Nv."+S.level;
+    if(S.contract){
+      var c=S.contract;
+      body.innerHTML="<p><b>Contrato activo:</b> derrota "+c.need+" "+TYPES[c.type].name+".</p>"
+        +'<div class="row"><span>Progreso</span><b>'+c.done+" / "+c.need+'</b></div>'
+        +'<div class="row"><span>Recompensa</span><b>'+c.gold+" 🪙 · "+c.xp+" XP</b></div>"
+        +'<button class="act" id="p-cancel">Cancelar contrato</button>'
+        +"<p>Contratos completados: "+S.hunts+". Esta es la ciencia del juego: caza → materiales y oro → equipo mejor → jefes más fuertes.</p>";
+      document.getElementById("p-cancel").onclick=function(){S.contract=null;save();syncHud();openPanel("hunt");};
+    }else{
+      body.innerHTML="<p>Acepta un contrato, caza en el mundo y cobra al terminar. Se pueden repetir: así se farmea el equipo bueno.</p>"
+        +CONTRACT_TYPES.map(function(c){
+          var r=contractReward(c.type,c.need),open=S.level>=c.lv;
+          return '<div class="gear"><b>'+TYPES[c.type].name+" ×"+c.need+"</b> · Nv."+c.lv+"<br>Recompensa: "+r.gold+" 🪙 · "+r.xp+" XP"
+            +'<button class="act" data-contract="'+c.type+'"'+(open?"":" disabled")+'>'+(open?"Aceptar":"🔒 Nv."+c.lv)+"</button></div>";
+        }).join("")
+        +"<p>Contratos completados: "+S.hunts+".</p>";
+      Array.prototype.forEach.call(body.querySelectorAll("[data-contract]"),function(b){b.onclick=function(){acceptContract(b.getAttribute("data-contract"));};});
+    }
   }else if(id==="map"){
     title.textContent="🗺️ Mapa completo · Nv."+S.level;
-    body.innerHTML="<p>El minimapa de la esquina ahora marca <b>monstruos</b> (puntos rojos), <b>cofres sin abrir</b> (puntos dorados), Raíz Clara, Elian, la Herrería y el Rey Slime.</p>"
+    body.innerHTML="<p>El minimapa marca <b>monstruos</b> (rojo), <b>jefes</b> (rojo grande), <b>cofres</b> (dorado), Raíz Clara, Elian y la Herrería.</p>"
       +'<div class="row"><span>🎁 Cofres por abrir</span><b>'+(5-S.chests.length)+'</b></div>'
-      +'<div class="row"><span>⚔ Monstruos derrotados</span><b>'+S.totalKills+'</b></div>';
+      +'<div class="row"><span>⚔ Monstruos derrotados</span><b>'+S.totalKills+'</b></div>'
+      +'<div class="row"><span>📜 Contratos completados</span><b>'+S.hunts+'</b></div>'
+      +'<div class="row"><span>👑 Jefes derrotados</span><b>'+Object.keys(S.bossesDead).length+" / 4</b></div>"
+      +"<p>Jefes: Rey Slime (noreste), Rey Duende (Ruinas de Hierro), Lobo Alfa (norte) y Ent Anciano (noroeste). Reaparecen más fuertes: cazarlos otra vez da materiales raros.</p>";
   }
 }
 function closePanel(){document.getElementById("panel").classList.remove("open");}
@@ -242,13 +394,21 @@ var QUESTS=[
  {text:"Forja tu arma +1 en la Herrería de Raíz Clara (40 de oro).",target:function(){return FORGE;}},
  {text:"Derrota 3 Lobos en el bosque del norte.",need:3,type:"lobo",target:function(){return{x:5600,y:2100};}},
  {text:"Derrota al REY SLIME en su guarida del noreste.",target:function(){return BOSS_HOME;}},
- {text:"¡Prueba completada! Explora el mundo libremente.",target:null}
+ {text:"Derrota 6 Ents en el bosque del oeste y junta Raíz Viva para forjar.",need:6,type:"ent",target:function(){return{x:2800,y:1900};}},
+ {text:"Derrota al REY DUENDE en las Ruinas de Hierro (este).",target:function(){return REY_DUENDE_HOME;}},
+ {text:"Derrota 6 Esqueletos en las Ruinas de Hierro.",need:6,type:"esqueleto",target:function(){return{x:7490,y:4300};}},
+ {text:"Derrota al LOBO ALFA en el norte profundo.",target:function(){return LOBO_ALFA_HOME;}},
+ {text:"Derrota 6 Murciélagos en el noroeste oscuro.",need:6,type:"murcielago",target:function(){return{x:2050,y:1500};}},
+ {text:"Derrota al ENT ANCIANO, jefe final del demo, en el noroeste.",target:function(){return ENT_ANCIANO_HOME;}},
+ {text:"¡Demo expandido completado! Contratos de caza 📜, jefes que reaparecen más fuertes y forja hasta +10: sigue hasta las alas en Nv.15.",target:null}
 ];
 function compass(dx,dy){var a=Math.atan2(-dy,dx)*180/Math.PI;
   var dirs=["este","noreste","norte","noroeste","oeste","suroeste","sur","sureste"];
   return dirs[((Math.round(a/45)%8)+8)%8];}
-function questText(){var q=QUESTS[S.quest];var t=q.text;
-  if(q.need)t+=" ("+Math.min(S.kills,q.need)+"/"+q.need+")";return t;}
+function questText(){var q=QUESTS[Math.min(S.quest,QUESTS.length-1)];var t=q.text;
+  if(q.need)t+=" ("+Math.min(S.kills,q.need)+"/"+q.need+")";
+  if(S.contract)t+=" · 📜 "+TYPES[S.contract.type].name+" "+S.contract.done+"/"+S.contract.need;
+  return t;}
 function advanceQuest(msg){S.quest++;S.kills=0;toast(msg);save();syncHud();}
 
 /* ---------- monstruos ---------- */
@@ -257,21 +417,30 @@ var TYPES={
  duende:{name:"Duende",img:"assets/monsters/duende.webp",hp:78,atk:9,xp:38,gold:[22,42],h:118,speed:130,aggro:340},
  lobo:{name:"Lobo",img:"assets/monsters/lobo.webp",hp:110,atk:13,xp:55,gold:[34,60],h:104,speed:185,aggro:380},
  ent:{name:"Ent",img:"assets/monsters/ent.webp",hp:190,atk:17,xp:90,gold:[60,110],h:190,speed:80,aggro:340},
- boss:{name:"REY SLIME",img:"assets/monsters/slime.webp",hp:620,atk:20,xp:320,gold:[400,400],h:260,speed:105,aggro:520}
+ esqueleto:{name:"Esqueleto",img:"assets/monsters/esqueleto.webp",hp:230,atk:21,xp:120,gold:[80,140],h:150,speed:120,aggro:360},
+ murcielago:{name:"Murciélago",img:"assets/monsters/murcielago.webp",hp:180,atk:19,xp:110,gold:[70,130],h:120,speed:215,aggro:400},
+ boss:{name:"REY SLIME",img:"assets/monsters/slime.webp",hp:620,atk:20,xp:320,gold:[400,400],h:260,speed:105,aggro:520},
+ reyduende:{name:"REY DUENDE",img:"assets/monsters/jefes/rey-duende.webp",hp:950,atk:26,xp:520,gold:[650,650],h:230,speed:125,aggro:540},
+ loboalfa:{name:"LOBO ALFA",img:"assets/monsters/jefes/lobo-alfa.webp",hp:1250,atk:32,xp:700,gold:[850,850],h:240,speed:200,aggro:560},
+ entanciano:{name:"ENT ANCIANO",img:"assets/monsters/jefes/ent-anciano.webp",hp:1700,atk:38,xp:950,gold:[1200,1200],h:280,speed:90,aggro:560}
 };
 var monsters=[];
 function spawn(type,x,y,lv){var t=TYPES[type];var m={type:type,x:x,y:y,homeX:x,homeY:y,
   hp:t.hp+(lv-1)*14,maxHp:t.hp+(lv-1)*14,atk:t.atk+(lv-1)*2,lv:lv,dead:false,
   respawn:0,hitCd:0,flash:0,wob:Math.random()*6.28};monsters.push(m);return m;}
 function buildMonsters(){
-  monsters=[];var r=rng(20261221);var i,x,y;
+  monsters=[];var r=rng(20261221);var i;
   for(i=0;i<16;i++)spawn("slime",4000+r()*1700,3400+r()*1100,1+Math.floor(r()*3));
   for(i=0;i<14;i++)spawn("duende",6000+r()*1800,2900+r()*1500,3+Math.floor(r()*3));
   for(i=0;i<12;i++)spawn("lobo",4400+r()*2400,1500+r()*1300,5+Math.floor(r()*3));
-  for(i=0;i<8;i++)spawn("ent",1800+r()*2200,1200+r()*1800,7+Math.floor(r()*3));
+  for(i=0;i<10;i++)spawn("ent",1800+r()*2200,1200+r()*1800,7+Math.floor(r()*3));
   for(i=0;i<10;i++)spawn("slime",1200+r()*1600,4200+r()*1200,2+Math.floor(r()*3));
-  var b=spawn("boss",BOSS_HOME.x,BOSS_HOME.y,10);b.isBoss=true;
-  if(S.bossDead){b.dead=true;b.respawn=1e9;}
+  for(i=0;i<10;i++)spawn("esqueleto",6900+r()*1200,3900+r()*900,8+Math.floor(r()*4));
+  for(i=0;i<10;i++)spawn("murcielago",1500+r()*1600,1000+r()*1200,9+Math.floor(r()*4));
+  var b=spawn("boss",BOSS_HOME.x,BOSS_HOME.y,10);b.isBoss=true;b.bossId="boss";
+  var b2=spawn("reyduende",REY_DUENDE_HOME.x,REY_DUENDE_HOME.y,12);b2.isBoss=true;b2.bossId="reyduende";
+  var b3=spawn("loboalfa",LOBO_ALFA_HOME.x,LOBO_ALFA_HOME.y,14);b3.isBoss=true;b3.bossId="loboalfa";
+  var b4=spawn("entanciano",ENT_ANCIANO_HOME.x,ENT_ANCIANO_HOME.y,16);b4.isBoss=true;b4.bossId="entanciano";
 }
 buildMonsters();
 
@@ -287,12 +456,14 @@ var decor=[];(function(){var r=rng(777);
 /* ---------- imágenes ---------- */
 var IMG={};
 function img(src){if(!IMG[src]){var im=new Image();im.src=src;IMG[src]=im;}return IMG[src];}
-["slime","duende","lobo","ent"].forEach(function(k){img(TYPES[k].img);});
+Object.keys(TYPES).forEach(function(k){img(TYPES[k].img);});
 ["arbol","pino","mata","roca"].forEach(function(k){img("assets/terrain/"+k+".webp");});
 /* hojas del Titán: carga bajo demanda por dirección */
 /* v54: armas buenas (mazo y hacha) precargadas en las 8 direcciones */
-DIRS.forEach(function(d){img("assets/weapons/mazo_"+d+".webp");
-  img("assets/weapons/hacha_"+d+".webp");
+DIRS.forEach(function(d){
+  ["mazo","hacha","martillo","hoz","garra","dagas","doble-curva-dorada"].forEach(function(w){img("assets/weapons/"+w+"_"+d+".webp");});
+  img("assets/mounts/corcel_"+d+".webp");img("assets/mounts/corcel_walk_"+d+".webp");
+  img("assets/equipment/alas-angelicales_"+d+".webp");
   img("assets/characters/titan-arma/titan_arma_idle_"+d+".webp");});
 
 /* ---------- canvas / cámara ---------- */
@@ -336,11 +507,11 @@ function syncHud(){
   document.getElementById("xpbar").style.width=clamp(S.xp/xpNeed(S.level)*100,0,100)+"%";document.getElementById("xptext").textContent="XP "+Math.floor(S.xp)+" / "+xpNeed(S.level);
   document.getElementById("stats").innerHTML=
     "Nv. <b>"+S.level+"</b> · 🪙 "+S.gold+" · 🧪 "+S.potions+
-    "<br>"+(S.weapon?("⚔ Mazo y Hacha"+(S.forge?" +"+S.forge:"")+(weaponOn()?"":" (guardada)")):"✊ A puños, sin equipo")+(S.armor?"<br>🛡 Armadura de Cuero"+(armorOn()?" (−25% daño)":" (guardada)"):"")+
+    "<br>"+(S.weapon?("⚔ "+weaponName()+(weaponOn()?"":" (guardada)")):"✊ A puños, sin equipo")+(S.armor?"<br>🛡 "+armorName()+(armorOn()?" ("+defenseText()+")":" (guardada)"):"")+(S.mountOn?"<br>🐴 Corcel":"")+(S.wingsOn?" · 🪽 Alas":"")+
     " · Ataque "+playerAtk()+
     (function(){var n=nextUnlock();return n?"<br>🔓 Próximo: <b>"+n.icon+" "+n.name+"</b> en Nv."+n.lv:"<br>🔓 Todo desbloqueado";})();
   document.getElementById("quest-text").textContent=questText();
-  var _q=QUESTS[S.quest],_g=document.getElementById("quest-guide");
+  var _q=QUESTS[Math.min(S.quest,QUESTS.length-1)],_g=document.getElementById("quest-guide");
   if(_g){if(_q&&_q.target){var _t=_q.target(),_d=Math.round(dist(S,_t)/10);
     _g.textContent=_d<=12?"🧭 ¡Ya llegaste al objetivo!":"🧭 Objetivo: "+_d+" m al "+compass(_t.x-S.x,_t.y-S.y);
   }else _g.textContent="";}
@@ -357,20 +528,22 @@ function nearInteract(){
 }
 function talkElian(){
   if(S.quest===0){advanceQuest("Elian: «Los Slimes invaden el norte. Derrota 5 y vuelve.»");return;}
-  if(S.quest===2){S.weapon=1;advanceQuest("¡Primera arma! 🔨 Mazo y Hacha equipados, con buen agarre.");return;}
+  if(S.quest===2){S.weapon=1;S.weaponTier=0;if(S.weaponsOwned.indexOf(0)<0)S.weaponsOwned.push(0);advanceQuest("¡Primera arma! 🔨 Mazo y Hacha equipados, con buen agarre.");return;}
   toast("Elian: «"+questText()+"»");
 }
 function useForge(){
   if(!S.weapon){toast("Herrería: primero necesitas un arma.");return;}
-  var cost=40+S.forge*60;
-  if(S.gold<cost){toast("Herrería: forjar +"+(S.forge+1)+" cuesta "+cost+" de oro. Tienes "+S.gold+".");return;}
+  if(S.forge>=10){toast("🔨 Forja +10: máximo del demo. Tu ataque es "+playerAtk()+".");return;}
+  var cost=40+S.forge*70;
+  if(S.gold<cost){toast("Herrería: forjar +"+(S.forge+1)+" cuesta "+cost+" de oro. Tienes "+S.gold+". Caza o acepta contratos 📜.");return;}
   S.gold-=cost;S.forge++;
-  if(S.quest===4){S.armor=1;advanceQuest("¡Mazo y Hacha forjados +1 y 🛡 Armadura de Cuero equipada! Ahora los Lobos del norte.");}
-  else toast("⚒ Mazo y Hacha forjados +"+S.forge+" · Ataque "+playerAtk());
+  if(S.quest===4){S.armor=1;S.armorTier=0;if(S.armorsOwned.indexOf(0)<0)S.armorsOwned.push(0);
+    advanceQuest("¡"+weaponName()+" y 🛡 Armadura de Cuero equipada! Ahora los Lobos del norte.");}
+  else toast("⚒ "+weaponName()+" · Ataque "+playerAtk());
   save();syncHud();
 }
 function interact(){var n=nearInteract();if(n){n.fn();return;}
-  var q=QUESTS[S.quest];
+  var q=QUESTS[Math.min(S.quest,QUESTS.length-1)];
   if(q&&q.target){var t=q.target();
     toast("🧭 Tu objetivo está a "+Math.round(dist(S,t)/10)+" m al "+compass(t.x-S.x,t.y-S.y)+". Sigue la flecha amarilla.");}
   else toast("Acércate a Elian o a la Herrería en Raíz Clara.");}
@@ -407,40 +580,57 @@ function attack(){
   if(best.hp<=0)kill(best);
 }
 function kill(m){
-  m.dead=true;m.respawn=m.isBoss?1e9:25;S.totalKills++;
+  m.dead=true;m.respawn=m.isBoss?180:25;S.totalKills++;
   var t=TYPES[m.type];
   var gold=t.gold[0]+Math.floor(Math.random()*(t.gold[1]-t.gold[0]+1));
   S.gold+=gold;gainXp(t.xp);
   floaters.push({x:m.x,y:m.y-t.h-26,text:"+"+gold+" 🪙  +"+t.xp+" XP",color:"#9be15d",t:0});
   if(Math.random()<0.18){S.potions++;floaters.push({x:m.x,y:m.y-t.h-52,text:"+1 🧪",color:"#7ee2ff",t:0});}
-  if(unlocked("inv")||m.isBoss){var mk=m.isBoss?"boss":m.type;S.materials[mk]=(S.materials[mk]||0)+1;
+  if(unlocked("inv")||m.isBoss){var mk=m.type;S.materials[mk]=(S.materials[mk]||0)+1;
     if(MATS[mk])floaters.push({x:m.x,y:m.y-t.h-78,text:MATS[mk][0]+" "+MATS[mk][1],color:"#ffe9a8",t:0});}
-  var q=QUESTS[S.quest];
+  if(S.contract&&S.contract.type===m.type&&!m.isBoss){
+    S.contract.done++;
+    if(S.contract.done>=S.contract.need){
+      var c=S.contract;S.contract=null;S.hunts++;S.gold+=c.gold;gainXp(c.xp);
+      toast("📜 ¡Contrato completado! +"+c.gold+" 🪙 · +"+c.xp+" XP. Acepta otro en 📜 Caza.");
+    }
+  }
+  var q=QUESTS[Math.min(S.quest,QUESTS.length-1)];
   if(m.isBoss){
-    S.bossDead=true;
-    if(S.quest===6)advanceQuest("🏆 ¡REY SLIME DERROTADO! Prueba Titán v55 completada.");
-    else toast("🏆 ¡Rey Slime derrotado!");
+    S.bossesDead[m.bossId]=1;S.bossCycle++;
+    if(m.bossId==="boss")S.bossDead=true;
+    var bossQuest={boss:6,reyduende:8,loboalfa:10,entanciano:12}[m.bossId];
+    if(S.quest===bossQuest){
+      advanceQuest(m.bossId==="entanciano"?"🏆 ¡ENT ANCIANO DERROTADO! Demo expandido completado: contratos, jefes más fuertes y alas en Nv.15."
+        :"🏆 ¡"+t.name+" DERROTADO! Sigue la flecha amarilla.");
+    }else toast("🏆 ¡"+t.name+" derrotado! Reaparecerá más fuerte en 3 minutos.");
   }else if(q.need&&q.type===m.type){
     S.kills++;
     if(S.kills>=q.need){
-      if(S.quest===1)advanceQuest("¡5 Slimes derrotados! Vuelve con Elian por tu arma.");
-      else if(S.quest===3)advanceQuest("¡Duendes derrotados! Forja tu mazo y tu hacha en Raíz Clara.");
-      else if(S.quest===5)advanceQuest("¡Lobos derrotados! El Rey Slime te espera al noreste.");
+      var msgs={1:"¡5 Slimes derrotados! Vuelve con Elian por tu arma.",
+        3:"¡Duendes derrotados! Forja tu arma en Raíz Clara.",
+        5:"¡Lobos derrotados! El Rey Slime te espera al noreste.",
+        7:"¡Ents derrotados! Con Raíz Viva puedes forjar el Martillo y Hoz en 🔨.",
+        9:"¡Esqueletos derrotados! El Lobo Alfa caza en el norte.",
+        11:"¡Murciélagos derrotados! El Ent Anciano te espera al noroeste."};
+      advanceQuest(msgs[S.quest]||"¡Misión completada!");
     }
   }
   save();syncHud();
 }
-function gainXp(n){if(unlocked("amulet"))n=Math.round(n*1.1);S.xp+=n;
+function gainXp(n){n=Math.round(n*xpMult());S.xp+=n;
   while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;
     S.maxHp+=22;S.hp=S.maxHp;
     if(S.level>=8)S.amulet=1;
+    if(S.level>=10)S.mount=1;
+    if(S.level>=15)S.wings=1;
     var u=null;UNLOCKS.forEach(function(x){if(x.lv===S.level)u=x;});
     toast("⭐ ¡Nivel "+S.level+"! Vida restaurada. Ataque "+playerAtk());
     if(u)setTimeout(function(){showUnlock(u);},650);}
   refreshDock();syncHud();}
 function hurtPlayer(dmg){
   if(dist(S,CITY)<CITY.r)return;
-  if(armorOn())dmg*=0.75;
+  if(armorOn())dmg*=armorTier().def;
   S.hp-=dmg;hurtFlash=0.25;
   floaters.push({x:S.x,y:S.y-150,text:"-"+Math.round(dmg),color:"#ff8a70",t:0});
   if(S.hp<=0){S.hp=S.maxHp;S.x=CITY.x;S.y=CITY.y+180;
@@ -641,6 +831,9 @@ function drawStatic(t){
   ctx.fillStyle="rgba(60,20,60,.28)";ctx.fill();
   ctx.strokeStyle="rgba(255,90,90,.75)";ctx.lineWidth=4;ctx.stroke();
   label(BOSS_HOME.x,BOSS_HOME.y-470,"👑 Guarida del Rey Slime");
+  label(REY_DUENDE_HOME.x,REY_DUENDE_HOME.y-300,"👑 Rey Duende");
+  label(LOBO_ALFA_HOME.x,LOBO_ALFA_HOME.y-320,"🐺 Lobo Alfa");
+  label(ENT_ANCIANO_HOME.x,ENT_ANCIANO_HOME.y-340,"🌳 Ent Anciano");
 }
 function drawDynamic(t){
   var x0=cam.x-VW/2-80,y0=cam.y-VH/2-80,x1=cam.x+VW/2+80,y1=cam.y+VH/2+80;
@@ -655,7 +848,7 @@ function drawDynamic(t){
   drawables.sort(function(a,b){return a.y-b.y;});
   drawables.forEach(function(d){d.fn();});
   /* marcador de objetivo */
-  var q=QUESTS[S.quest];
+  var q=QUESTS[Math.min(S.quest,QUESTS.length-1)];
   if(q.target){var tg=q.target();var tp=w2s(tg.x,tg.y);
     var bob=Math.sin(t*4)*8,distM=Math.round(Math.hypot(tg.x-S.x,tg.y-S.y)/10);
     if(tp[0]>40&&tp[0]<VW-40&&tp[1]>150&&tp[1]<VH-30){
@@ -743,7 +936,7 @@ var HAND_OFF={s:{R:[34,-72],L:[-34,-72]},n:{R:[-34,-72],L:[34,-72]},
   ne:{R:[-24,-74],L:[36,-70]},no:{R:[24,-74],L:[-36,-70]}};
 /* disp = 0.90*vlen/len de la demo grande, escalado 140/176 al jugador
    de la Prueba: mazo 138.75->110, hacha 145.9->116. gripOy 0.62. */
-var WEAPONS54=[{key:"mazo",hand:"R",disp:110},{key:"hacha",hand:"L",disp:116}];
+function currentWeapons(){return weaponTier().pair;}
 var fistCache54={};
 function fistCanvas54(bodyIm,frame,handPos,hi,key){
   if(fistCache54[key])return fistCache54[key];
@@ -764,7 +957,7 @@ function drawWeapons54(p,size,act,frame,bodyIm,t){
   var filas=(HAND_POS[act]&&HAND_POS[act][dir])||null;
   var handPos=filas?filas[Math.min(frame,filas.length-1)]:null;
   var offs=HAND_OFF[dir]||HAND_OFF.s;
-  var draws=WEAPONS54.map(function(w){
+  var draws=currentWeapons().map(function(w){
     var hi=w.hand==="R"?0:3;
     var o=offs[w.hand],sgn=o[0]>=0?1:-1;
     var px,py,rot;
@@ -822,18 +1015,39 @@ function drawPlayer(t){
   var frame=Math.floor(t*fps)%frames;
   if(act!=="idle"&&atkAnim>0)frame=Math.min(frames-1,Math.floor((0.32-atkAnim)/0.32*frames));
   var im=img(base+act+"_"+S.dir+".webp");
-  var p=w2s(S.x,S.y);var size=140;p[0]=Math.round(p[0]);p[1]=Math.round(p[1]);var ag=ctx.createRadialGradient(p[0],p[1]-72,8,p[0],p[1]-72,104);ag.addColorStop(0,"rgba(255,217,77,"+(0.26+Math.sin(t*2.4)*0.07)+")");ag.addColorStop(1,"rgba(255,217,77,0)");ctx.fillStyle=ag;ctx.beginPath();ctx.arc(p[0],p[1]-72,104,0,6.29);ctx.fill();ctx.strokeStyle="rgba(255,217,77,.75)";ctx.lineWidth=2.4;ctx.beginPath();ctx.ellipse(p[0],p[1]+2,50,14,0,0,6.29);ctx.stroke();
+  var p=w2s(S.x,S.y);var size=140;p[0]=Math.round(p[0]);p[1]=Math.round(p[1]);
+  var lift=S.mountOn?58:(S.wingsOn?26+Math.sin(t*3.2)*7:0);
+  var pp=[p[0],p[1]-lift];
+  var ag=ctx.createRadialGradient(pp[0],pp[1]-72,8,pp[0],pp[1]-72,104);ag.addColorStop(0,"rgba(255,217,77,"+(0.26+Math.sin(t*2.4)*0.07)+")");ag.addColorStop(1,"rgba(255,217,77,0)");ctx.fillStyle=ag;ctx.beginPath();ctx.arc(pp[0],pp[1]-72,104,0,6.29);ctx.fill();ctx.strokeStyle="rgba(255,217,77,.75)";ctx.lineWidth=2.4;ctx.beginPath();ctx.ellipse(p[0],p[1]+2,S.mountOn?86:50,14,0,0,6.29);ctx.stroke();
   ctx.fillStyle="rgba(0,0,0,.34)";ctx.beginPath();
-  ctx.ellipse(p[0],p[1],44,13,0,0,6.29);ctx.fill();
+  ctx.ellipse(p[0],p[1],S.mountOn?82:44,13,0,0,6.29);ctx.fill();
   var back54=(S.dir==="n"||S.dir==="ne"||S.dir==="no");
-  if(back54&&weaponOn())drawWeapons54(p,size,act,frame,im,t);
+  function drawWings(){
+    if(!S.wingsOn)return;
+    var wim=img("assets/equipment/alas-angelicales_"+S.dir+".webp");
+    if(!wim.complete||!wim.naturalWidth)return;
+    var ws=238,flap=1+Math.sin(t*6)*0.045;
+    ctx.save();ctx.translate(pp[0],pp[1]-86);ctx.scale(1,flap);
+    ctx.drawImage(wim,-ws/2,-ws/2,ws,ws);ctx.restore();
+  }
+  if(S.mountOn){
+    var mim=moving?img("assets/mounts/corcel_walk_"+S.dir+".webp"):img("assets/mounts/corcel_"+S.dir+".webp");
+    if(mim.complete&&mim.naturalWidth){
+      var ms=196,mf=moving?Math.floor(t*10)%8:0;
+      if(moving)ctx.drawImage(mim,mf*192,0,192,192,p[0]-ms/2,p[1]-ms+34,ms,ms);
+      else ctx.drawImage(mim,p[0]-ms/2,p[1]-ms+34,ms,ms);
+    }
+  }
+  if(back54&&weaponOn())drawWeapons54(pp,size,act,frame,im,t);
+  if(!back54)drawWings();
   if(im.complete&&im.naturalWidth){
     if(hurtFlash>0){ctx.save();ctx.globalCompositeOperation="lighter";}
-    ctx.drawImage(im,frame*192,0,192,192,p[0]-size/2,p[1]-size+16,size,size);
+    ctx.drawImage(im,frame*192,0,192,192,pp[0]-size/2,pp[1]-size+16,size,size);
     if(hurtFlash>0)ctx.restore();
-  }else{ctx.fillStyle="#c0392b";ctx.beginPath();ctx.arc(p[0],p[1]-70,42,0,6.29);ctx.fill();}
-  if(!back54&&weaponOn())drawWeapons54(p,size,act,frame,im,t);
-  label(S.x,S.y-size-6,"Titán · Nv."+S.level);
+  }else{ctx.fillStyle="#c0392b";ctx.beginPath();ctx.arc(pp[0],pp[1]-70,42,0,6.29);ctx.fill();}
+  if(back54)drawWings();
+  if(!back54&&weaponOn())drawWeapons54(pp,size,act,frame,im,t);
+  label(S.x,S.y-size-6-lift,"Titán · Nv."+S.level);
 }
 var mapCv=document.getElementById("map"),mapCtx=mapCv.getContext("2d");
 function drawMinimap(){
@@ -848,7 +1062,8 @@ function drawMinimap(){
   if(unlocked("map")){monsters.forEach(function(m){if(!m.dead&&!m.isBoss)dot(m.x,m.y,2.6,"#ff5040");});
     CHESTS.forEach(function(c){if(S.chests.indexOf(c.id)<0)dot(c.x,c.y,3.4,"#ffd94d");});}
   dot(CITY.x,CITY.y,6,"#ffd94d");dot(ELIAN.x,ELIAN.y,4,"#7ee2ff");
-  dot(FORGE.x,FORGE.y,4,"#ff8a3c");dot(BOSS_HOME.x,BOSS_HOME.y,6,"#ff5040");
+  dot(FORGE.x,FORGE.y,4,"#ff8a3c");
+  monsters.forEach(function(m){if(m.isBoss&&!m.dead)dot(m.x,m.y,6,"#ff5040");});
   var q=QUESTS[S.quest];
   if(q&&q.target){var tg=q.target(),px=tg.x*sx,py=tg.y*sy;
     var pulse=7+Math.sin(performance.now()/220)*2.5;
@@ -894,7 +1109,7 @@ function loop(now){
     if(keys["s"]||keys["arrowdown"])dy+=1;
     var m=Math.hypot(dx,dy);moving=m>0.18;
     if(moving){dx/=Math.max(1,m);dy/=Math.max(1,m);
-      var speed=330;
+      var speed=330*speedMult();
       var nx=clamp(S.x+dx*speed*dt,180,WORLD.w-180);
       var ny=clamp(S.y+dy*speed*dt,180,WORLD.h-180);
       if(nx<1080)nx=1080; /* no caminar sobre el mar */
@@ -907,7 +1122,9 @@ function loop(now){
     /* monstruos */
     monsters.forEach(function(mo){
       if(mo.dead){if(mo.respawn<1e8){mo.respawn-=dt;
-        if(mo.respawn<=0){mo.dead=false;mo.hp=mo.maxHp;mo.x=mo.homeX;mo.y=mo.homeY;}}return;}
+        if(mo.respawn<=0){mo.dead=false;
+          if(mo.isBoss){mo.lv+=1;mo.maxHp=Math.round(mo.maxHp*1.18);mo.atk=Math.round(mo.atk*1.12);}
+          mo.hp=mo.maxHp;mo.x=mo.homeX;mo.y=mo.homeY;}}return;}
       mo.flash=Math.max(0,mo.flash-dt);mo.hitCd-=dt;
       var tp=TYPES[mo.type],d=dist(S,mo),inCity=dist(S,CITY)<CITY.r;
       if(d<tp.aggro&&!inCity){
@@ -948,6 +1165,7 @@ function startGame(fresh){
 }
 document.getElementById("btn-continue").addEventListener("click",function(){startGame(false);});
 document.getElementById("btn-new").addEventListener("click",function(){startGame(true);});
+document.getElementById("btn-share").addEventListener("click",shareDemo);
 window.addEventListener("beforeunload",save);
 document.addEventListener("visibilitychange",function(){if(document.hidden)save();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
@@ -976,8 +1194,10 @@ wireToggle("tog-map","mapwrap","fa-v55-min-map");
   b.addEventListener("click",function(){apply(!document.body.classList.contains("controls-hidden"));});
 })();
 /* gancho de QA: estado real, sin trampas de juego */
-window.__faV55=window.__faV54=window.__faV53={get S(){return S;},get monsters(){return monsters;},WORLD:WORLD,
+window.__faV56=window.__faV55=window.__faV54=window.__faV53={get S(){return S;},get monsters(){return monsters;},WORLD:WORLD,
   get playing(){return playing;},attack:attack,interact:interact,save:save,
-  UNLOCKS:UNLOCKS,unlocked:unlocked,nextUnlock:nextUnlock,openPanel:openPanel,
-  closePanel:closePanel,useSkill:useSkill,gainXp:gainXp,playerAtk:playerAtk,weaponOn:weaponOn,armorOn:armorOn};
+  UNLOCKS:UNLOCKS,QUESTS:QUESTS,TYPES:TYPES,WEAPON_TIERS:WEAPON_TIERS,ARMOR_TIERS:ARMOR_TIERS,AMULET_TIERS:AMULET_TIERS,
+  unlocked:unlocked,nextUnlock:nextUnlock,openPanel:openPanel,closePanel:closePanel,useSkill:useSkill,
+  gainXp:gainXp,playerAtk:playerAtk,weaponOn:weaponOn,armorOn:armorOn,craftGear:craftGear,
+  acceptContract:acceptContract,shareDemo:shareDemo,speedMult:speedMult,weaponName:weaponName};
 </script></body></html>
