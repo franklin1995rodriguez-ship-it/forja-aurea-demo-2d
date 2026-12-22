@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0a141b"><title>Forja Áurea — Prueba Titán v53</title>
+<meta name="theme-color" content="#0a141b"><title>Forja Áurea — Prueba Titán v54</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100dvh;width:100dvw;overflow:hidden;background:#0a141b;position:fixed;inset:0;font-family:system-ui,sans-serif;color:#f3e5bb}
@@ -44,7 +44,7 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 @media (max-height:500px){#quest{font-size:11px;max-width:40vw}#top{min-width:168px}#map{width:84px;height:56px}#mapwrap{top:calc(76px + env(safe-area-inset-top))}#joy{width:104px;height:104px}#knob{left:29px;top:29px;width:46px;height:46px}}
 </style></head><body>
 <div id="game"><canvas id="cv"></canvas></div>
-<div class="hud" id="top"><button class="tog" id="tog-top" aria-label="Minimizar panel del Titán">−</button><b>⚔ PRUEBA TITÁN v53</b>
+<div class="hud" id="top"><button class="tog" id="tog-top" aria-label="Minimizar panel del Titán">−</button><b>⚔ PRUEBA TITÁN v54</b>
 <div class="bar"><i id="hpbar"></i><span id="hptext"></span></div>
 <div class="bar xp"><i id="xpbar"></i><span id="xptext">XP 0 / 60</span></div>
 <div id="stats"></div></div>
@@ -57,7 +57,7 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 <button id="btn-potion">Poción</button><button id="btn-attack">ATACAR</button>
 <button id="btn-act">Hablar</button><span></span></div>
 <div id="start"><h1>FORJA ÁUREA</h1>
-<p><b>Prueba Titán v53</b> — Un solo mundo continuo: Bosque Verde · Costa de Hierro.<br>
+<p><b>Prueba Titán v54</b> — Un solo mundo continuo: Bosque Verde · Costa de Hierro.<br>
 Empiezas sin equipo, a puños. Sigue la flecha amarilla hasta el Anciano Elian en Raíz Clara, gana tu primera arma y tu armadura, abre cofres y derrota al Rey Slime.</p>
 <button id="btn-continue">▶ Jugar</button>
 <button class="alt" id="btn-new">Empezar partida nueva</button>
@@ -153,6 +153,10 @@ function img(src){if(!IMG[src]){var im=new Image();im.src=src;IMG[src]=im;}retur
 ["slime","duende","lobo","ent"].forEach(function(k){img(TYPES[k].img);});
 ["arbol","pino","mata","roca"].forEach(function(k){img("assets/terrain/"+k+".webp");});
 /* hojas del Titán: carga bajo demanda por dirección */
+/* v54: armas buenas (mazo y hacha) precargadas en las 8 direcciones */
+DIRS.forEach(function(d){img("assets/weapons/mazo_"+d+".webp");
+  img("assets/weapons/hacha_"+d+".webp");
+  img("assets/characters/titan-arma/titan_arma_idle_"+d+".webp");});
 
 /* ---------- canvas / cámara ---------- */
 var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
@@ -195,7 +199,7 @@ function syncHud(){
   document.getElementById("xpbar").style.width=clamp(S.xp/xpNeed(S.level)*100,0,100)+"%";document.getElementById("xptext").textContent="XP "+Math.floor(S.xp)+" / "+xpNeed(S.level);
   document.getElementById("stats").innerHTML=
     "Nv. <b>"+S.level+"</b> · 🪙 "+S.gold+" · 🧪 "+S.potions+
-    "<br>"+(S.weapon?("⚔ Espada de Hierro"+(S.forge?" +"+S.forge:"")):"✊ A puños, sin equipo")+(S.armor?"<br>🛡 Armadura de Cuero (−25% daño)":"")+
+    "<br>"+(S.weapon?("🔨 Mazo y Hacha"+(S.forge?" +"+S.forge:"")):"✊ A puños, sin equipo")+(S.armor?"<br>🛡 Armadura de Cuero (−25% daño)":"")+
     " · Ataque "+playerAtk();
   document.getElementById("quest-text").textContent=questText();
   var _q=QUESTS[S.quest],_g=document.getElementById("quest-guide");
@@ -214,7 +218,7 @@ function nearInteract(){
 }
 function talkElian(){
   if(S.quest===0){advanceQuest("Elian: «Los Slimes invaden el norte. Derrota 5 y vuelve.»");return;}
-  if(S.quest===2){S.weapon=1;advanceQuest("¡Primera arma! ⚔ Espada de Hierro equipada.");return;}
+  if(S.quest===2){S.weapon=1;advanceQuest("¡Primera arma! 🔨 Mazo y Hacha equipados, con buen agarre.");return;}
   toast("Elian: «"+questText()+"»");
 }
 function useForge(){
@@ -222,8 +226,8 @@ function useForge(){
   var cost=40+S.forge*60;
   if(S.gold<cost){toast("Herrería: forjar +"+(S.forge+1)+" cuesta "+cost+" de oro. Tienes "+S.gold+".");return;}
   S.gold-=cost;S.forge++;
-  if(S.quest===4){S.armor=1;advanceQuest("¡Espada forjada +1 y 🛡 Armadura de Cuero equipada! Ahora los Lobos del norte.");}
-  else toast("⚒ Espada forjada +"+S.forge+" · Ataque "+playerAtk());
+  if(S.quest===4){S.armor=1;advanceQuest("¡Mazo y Hacha forjados +1 y 🛡 Armadura de Cuero equipada! Ahora los Lobos del norte.");}
+  else toast("⚒ Mazo y Hacha forjados +"+S.forge+" · Ataque "+playerAtk());
   save();syncHud();
 }
 function interact(){var n=nearInteract();if(n){n.fn();return;}
@@ -231,7 +235,7 @@ function interact(){var n=nearInteract();if(n){n.fn();return;}
   if(q&&q.target){var t=q.target();
     toast("🧭 Tu objetivo está a "+Math.round(dist(S,t)/10)+" m al "+compass(t.x-S.x,t.y-S.y)+". Sigue la flecha amarilla.");}
   else toast("Acércate a Elian o a la Herrería en Raíz Clara.");}
-/* v53: dialogo automatico con Elian + toque directo en el mundo */
+/* v54: dialogo automatico con Elian + toque directo en el mundo */
 var elianAutoArmed=true;
 function checkElianAuto(){
   var d=dist(S,ELIAN);
@@ -273,13 +277,13 @@ function kill(m){
   var q=QUESTS[S.quest];
   if(m.isBoss){
     S.bossDead=true;
-    if(S.quest===6)advanceQuest("🏆 ¡REY SLIME DERROTADO! Prueba Titán v53 completada.");
+    if(S.quest===6)advanceQuest("🏆 ¡REY SLIME DERROTADO! Prueba Titán v54 completada.");
     else toast("🏆 ¡Rey Slime derrotado!");
   }else if(q.need&&q.type===m.type){
     S.kills++;
     if(S.kills>=q.need){
       if(S.quest===1)advanceQuest("¡5 Slimes derrotados! Vuelve con Elian por tu arma.");
-      else if(S.quest===3)advanceQuest("¡Duendes derrotados! Forja tu espada en Raíz Clara.");
+      else if(S.quest===3)advanceQuest("¡Duendes derrotados! Forja tu mazo y tu hacha en Raíz Clara.");
       else if(S.quest===5)advanceQuest("¡Lobos derrotados! El Rey Slime te espera al noreste.");
     }
   }
@@ -305,7 +309,7 @@ function pressFx(id,fn){var b=document.getElementById(id);
 pressFx("btn-attack",attack);pressFx("btn-act",interact);pressFx("btn-potion",usePotion);
 
 
-/* ===== v53: mundo vivo (ChatGPT) + Raíz Clara poblada + cofres ===== */
+/* ===== v54: mundo vivo (ChatGPT) + Raíz Clara poblada + cofres ===== */
 var NPCS=[
  {name:"Marta",x:4420,y:5480,c:"#a8487a",ph:0},
  {name:"Bruno",x:5120,y:5480,c:"#6a5a3a",ph:2},
@@ -581,8 +585,90 @@ function drawElian(t){var p=w2s(ELIAN.x,ELIAN.y);var eg=ctx.createRadialGradient
   ctx.moveTo(p[0]+34,p[1]);ctx.lineTo(p[0]+40,p[1]-132);ctx.stroke();
   ctx.fillStyle="#7ee2ff";ctx.beginPath();ctx.arc(p[0]+41,p[1]-140,9+Math.sin(t*3)*2,0,6.29);ctx.fill();label(ELIAN.x,ELIAN.y-162,"⭐ Anciano Elian");}
 var walkCycle=0,moving=false;
+
+/* ---------- v54: mazo y hacha con el agarre bueno ----------
+   Mismo sistema que la demo grande: cuerpo sin espadas horneadas,
+   arma separada anclada a la mano real de cada fotograma. */
+var HAND_POS = {"idle":{"s":[[58.9,103.0,90.9,130.8,98.4,89.9],[58.7,103.1,91.0,131.3,99.1,89.4],[58.7,103.1,91.0,131.3,99.2,89.3],[58.9,103.0,90.9,130.8,98.4,89.9],[59.2,102.8,90.7,130.3,97.6,90.5],[59.2,102.9,90.7,130.4,97.7,90.4]],"se":[[82.8,113.4,63.6,120.6,86.1,80.3],[83.7,113.4,62.4,122.0,86.4,78.6],[83.8,113.4,62.3,122.2,86.4,78.3],[82.8,113.4,63.6,120.6,86.1,80.3],[81.9,113.4,64.9,119.0,85.7,82.4],[82.0,113.4,64.7,119.2,85.8,82.1]],"e":[[114.4,112.3,46.1,96.0,81.0,75.3],[115.8,111.8,44.1,97.6,80.7,73.0],[116.1,111.8,43.8,97.8,80.6,72.6],[114.4,112.3,46.1,96.0,81.0,75.3],[112.8,112.8,48.4,94.2,81.3,78.0],[113.0,112.8,48.1,94.4,81.3,77.6]],"ne":[[135.2,100.4,43.3,71.4,86.1,78.6],[136.4,99.4,40.2,72.2,85.3,76.9],[136.6,99.2,39.7,72.3,85.2,76.7],[135.2,100.4,43.3,71.4,86.1,78.6],[133.9,101.5,46.9,70.5,87.0,80.3],[134.1,101.4,46.4,70.6,86.9,80.1]],"n":[[133.1,84.6,87.4,61.2,98.4,90.1],[133.3,83.3,86.8,60.7,97.5,90.8],[133.3,83.1,86.7,60.7,97.4,90.9],[133.1,84.6,87.4,61.2,98.4,90.1],[132.8,86.0,88.1,61.7,99.4,89.4],[132.8,85.8,88.0,61.6,99.3,89.5]],"no":[[109.2,74.2,136.0,71.4,110.7,101.6],[108.3,73.0,139.2,70.0,110.2,104.0],[108.2,72.8,139.7,69.8,110.1,104.4],[109.2,74.2,136.0,71.4,110.7,101.6],[110.1,75.5,132.5,73.0,111.2,98.9],[110.0,75.3,133.0,72.8,111.2,99.2]],"o":[[77.6,75.3,134.6,96.0,115.8,104.6],[76.2,74.6,136.6,94.4,115.9,106.8],[75.9,74.4,137.0,94.2,115.9,107.1],[77.6,75.3,134.6,96.0,115.8,104.6],[79.2,76.0,132.1,97.8,115.6,102.1],[79.0,75.9,132.4,97.6,115.7,102.5]],"so":[[56.8,87.2,117.8,120.6,110.7,99.5],[55.6,87.0,119.1,119.8,111.3,100.5],[55.4,87.0,119.3,119.7,111.4,100.7],[56.8,87.2,117.8,120.6,110.7,99.5],[58.1,87.4,116.3,121.5,110.0,98.4],[57.9,87.4,116.5,121.4,110.1,98.5]]},"walk":{"s":[[57.8,99.4,87.5,124.8,86.1,90.2],[57.4,101.8,89.5,127.3,91.5,88.9],[58.3,104.8,92.2,132.3,102.7,86.8],[61.3,100.4,93.2,135.6,106.7,86.2],[63.0,95.4,93.2,136.3,105.1,86.2],[61.3,98.9,93.2,135.6,105.2,86.2],[58.3,104.8,92.2,132.3,102.7,86.8],[57.4,103.3,89.5,127.3,93.0,88.9]],"se":[[98.7,106.8,40.5,102.8,78.7,88.2],[94.9,110.0,45.9,109.4,82.2,82.4],[85.3,114.8,57.6,125.3,89.1,70.5],[75.8,111.7,67.6,139.8,89.4,60.7],[72.1,107.2,71.5,145.0,86.6,57.0],[75.8,110.2,67.6,139.8,87.9,60.7],[85.3,114.8,57.6,125.3,89.1,70.5],[94.9,111.5,45.9,109.4,83.7,82.4]],"e":[[138.1,97.5,14.8,76.9,81.3,87.1],[133.1,102.6,20.9,83.6,82.0,79.9],[118.6,112.4,35.5,101.1,82.0,62.2],[102.1,114.7,50.6,118.4,75.7,45.7],[95.3,112.3,57.0,125.0,70.4,39.3],[102.1,113.2,50.6,118.4,74.2,45.7],[118.6,112.4,35.5,101.1,82.0,62.2],[133.1,104.1,20.9,83.6,83.5,79.9]],"ne":[[152.8,77.0,-7.0,62.1,92.2,87.8],[149.5,83.8,2.3,65.2,91.0,83.3],[138.6,98.9,25.5,73.9,85.5,68.7],[124.9,107.4,47.7,83.8,73.6,47.3],[118.8,107.7,56.2,88.0,66.1,36.7],[124.9,105.9,47.7,83.8,72.1,47.3],[138.6,98.9,25.5,73.9,85.5,68.7],[149.5,85.3,2.3,65.2,92.5,83.3]],"n":[[134.2,57.4,-98.7,67.2,105.2,89.8],[134.6,64.7,-93.9,64.7,103.8,91.3],[133.7,82.2,76.2,59.7,97.6,95.3],[130.7,94.2,82.1,56.4,84.3,100.4],[129.0,96.2,83.6,55.7,76.1,103.8],[130.7,92.7,82.1,56.4,82.8,100.4],[133.7,82.2,76.2,59.7,97.6,95.3],[134.6,66.2,-93.9,64.7,105.3,91.3]],"no":[[93.3,50.0,-175.3,89.2,112.6,91.9],[97.1,56.5,177.3,82.6,113.1,98.4],[106.7,72.2,154.6,66.7,111.2,115.8],[116.2,82.8,129.3,52.2,101.6,135.8],[119.9,84.4,119.9,47.0,94.5,144.9],[116.2,81.3,129.3,52.2,100.1,135.8],[106.7,72.2,154.6,66.7,111.2,115.8],[97.1,58.0,177.3,82.6,114.6,98.4]],"o":[[53.9,59.3,163.4,115.1,110.0,92.9],[58.9,64.0,158.8,108.4,113.3,99.9],[73.4,74.6,146.3,90.9,118.3,116.2],[89.9,79.9,131.7,73.6,115.3,131.5],[96.7,79.3,124.9,67.0,110.7,137.7],[89.9,78.4,131.7,73.6,113.8,131.5],[73.4,74.6,146.3,90.9,118.3,116.2],[58.9,65.5,158.8,108.4,114.8,99.9]],"so":[[39.2,79.7,136.6,129.9,99.0,92.2],[42.5,82.7,133.4,126.8,104.4,95.9],[53.4,88.1,125.8,118.1,114.8,104.5],[67.1,87.2,117.4,108.2,117.4,113.3],[73.2,83.9,113.6,104.0,115.1,117.3],[67.1,85.7,117.4,108.2,115.9,113.3],[53.4,88.1,125.8,118.1,114.8,104.5],[42.5,84.2,133.4,126.8,105.9,95.9]]},"attack":{"s":[[60.9,98.8,82.1,128.3,96.4,91.4],[60.9,98.8,82.1,128.3,96.4,91.4],[60.5,93.7,78.8,127.0,93.7,92.2],[64.9,108.0,82.5,130.0,99.5,90.6],[72.9,98.9,63.5,127.0,93.8,92.4],[55.8,95.2,90.7,132.5,103.6,89.0],[54.9,95.6,94.0,130.4,108.4,93.0],[84.4,48.1,-179.1,62.8,109.5,113.7],[149.4,85.8,4.9,96.8,80.3,63.7],[63.7,99.8,79.2,133.1,104.4,88.5],[60.3,103.7,86.2,128.4,96.6,91.7],[60.9,98.8,82.1,128.3,96.4,91.4]],"se":[[102.0,104.9,30.0,113.0,86.2,86.3],[102.0,104.9,30.0,113.0,86.2,86.3],[105.0,99.1,23.8,109.1,84.6,89.4],[88.5,116.0,62.9,118.0,87.9,82.8],[112.8,100.2,23.1,109.2,84.7,89.8],[101.3,102.5,39.1,126.5,89.7,75.5],[94.7,104.4,44.0,132.8,93.7,76.2],[48.4,60.4,159.9,86.6,118.4,115.1],[147.7,64.0,-26.8,69.2,85.7,74.6],[106.1,104.4,35.8,128.8,90.0,73.2],[98.1,110.6,43.1,113.2,86.3,86.9],[102.0,104.9,30.0,113.0,86.2,86.3]],"e":[[139.6,94.6,4.4,87.6,84.4,83.2],[139.6,94.6,4.4,87.6,84.4,83.2],[144.2,87.3,-1.4,83.5,84.5,86.9],[116.5,113.3,53.5,93.1,84.0,78.6],[142.8,87.0,0.0,83.7,84.5,87.3],[143.7,91.5,12.3,102.6,82.0,68.4],[135.3,96.5,16.8,113.6,82.4,65.2],[40.3,81.7,130.0,115.8,116.2,104.5],[115.7,49.3,-154.5,57.4,99.2,101.2],[142.6,92.7,12.0,105.3,81.3,65.0],[134.6,102.2,18.7,87.9,84.4,83.7],[139.6,94.6,4.4,87.6,84.4,83.2]],"ne":[[151.6,74.1,-22.2,67.2,92.1,83.9],[151.6,74.1,-22.2,67.2,92.1,83.9],[155.1,65.1,-29.8,65.3,93.4,86.2],[132.5,101.5,63.2,69.9,89.9,80.7],[145.4,67.1,-32.8,65.3,93.4,86.3],[158.1,68.8,-10.9,74.9,85.0,73.0],[152.9,76.6,-4.6,84.2,81.2,65.8],[64.8,99.7,77.3,133.5,104.3,87.9],[72.2,50.1,174.7,68.1,113.0,115.8],[151.8,71.5,-11.2,76.3,83.4,69.9],[148.5,83.4,-0.5,67.3,92.1,84.1],[151.6,74.1,-22.2,67.2,92.1,83.9]],"n":[[131.1,55.3,-102.8,63.7,104.8,88.4],[131.1,55.3,-102.8,63.7,104.8,88.4],[131.5,45.5,-102.6,65.0,106.2,87.7],[127.1,87.5,104.8,62.0,102.4,89.2],[119.1,52.0,-134.8,65.0,106.2,87.5],[136.2,47.6,-88.3,59.5,97.0,91.6],[137.1,56.3,-76.6,61.6,90.8,85.2],[107.6,103.8,34.4,129.2,89.7,72.2],[42.6,66.1,153.0,95.2,119.0,113.0],[128.3,53.2,-125.3,58.9,95.2,92.4],[131.7,65.1,-113.9,63.6,104.7,88.1],[131.1,55.3,-102.8,63.7,104.8,88.4]],"no":[[90.0,49.3,-165.2,79.0,115.0,94.1],[90.0,49.3,-165.2,79.0,115.0,94.1],[87.0,40.0,-159.8,82.9,115.3,90.7],[103.5,79.5,126.2,74.0,114.0,98.4],[79.2,50.7,-175.7,82.8,115.3,90.2],[90.7,40.4,-168.5,65.5,110.8,108.6],[97.3,47.5,-171.7,59.2,105.5,109.9],[143.6,91.5,10.8,105.4,80.9,63.8],[44.3,87.9,117.0,122.8,113.6,100.1],[85.9,48.6,-179.1,63.2,109.7,112.3],[93.9,58.1,177.3,78.8,115.0,93.5],[90.0,49.3,-165.2,79.0,115.0,94.1]],"o":[[52.4,59.5,170.7,104.4,116.8,97.0],[52.4,59.5,170.7,104.4,116.8,97.0],[47.8,51.8,175.3,108.5,115.5,93.2],[75.5,82.2,121.9,98.9,118.0,101.6],[49.2,63.9,161.6,108.3,115.5,92.8],[48.3,51.3,168.2,89.4,118.5,111.2],[56.7,55.4,166.1,78.4,116.8,116.3],[151.7,70.1,-13.2,76.2,83.0,69.3],[76.3,102.6,62.0,134.6,100.0,82.9],[49.4,60.4,160.1,86.7,118.4,114.3],[57.4,66.6,158.3,104.1,116.9,96.5],[52.4,59.5,170.7,104.4,116.8,97.0]],"so":[[40.4,80.1,142.0,124.8,109.1,95.7],[40.4,80.1,142.0,124.8,109.1,95.7],[36.9,74.1,146.4,126.7,106.5,93.8],[59.5,94.0,105.2,122.1,112.0,98.1],[46.6,83.9,126.6,126.7,106.6,93.7],[33.9,74.1,141.7,117.1,115.5,102.9],[39.1,75.3,140.7,107.8,118.0,108.5],[127.2,52.2,-128.4,58.5,94.9,93.4],[119.8,101.8,26.5,123.9,86.2,68.7],[40.2,81.6,130.9,115.7,116.2,104.4],[43.5,85.4,131.9,124.7,109.2,95.6],[40.4,80.1,142.0,124.8,109.1,95.7]]},"hit":{"s":[[59.3,105.6,90.1,130.0,99.7,91.6],[63.7,98.9,82.9,129.0,106.0,90.4],[61.3,104.7,88.1,130.1,106.2,89.8],[60.0,106.1,89.6,130.3,103.1,90.5]],"se":[[81.5,116.2,66.5,118.2,88.1,85.5],[100.8,104.6,27.1,139.1,90.3,51.8],[93.5,112.4,47.1,131.0,91.8,65.7],[86.6,115.5,59.1,123.6,90.3,76.9]],"e":[[112.2,115.8,51.6,93.4,84.0,81.7],[135.2,95.4,1.3,124.0,75.5,28.4],[127.2,106.5,23.1,111.4,81.4,50.7],[118.7,112.8,39.9,100.8,83.6,69.0]],"ne":[[133.4,104.7,52.0,70.1,89.9,82.5],[146.6,76.8,-26.0,92.5,70.5,14.6],[142.6,90.3,6.4,82.8,80.9,51.0],[137.6,99.4,34.6,75.2,86.9,72.1]],"n":[[132.7,89.4,89.7,62.0,102.3,88.1],[128.3,59.7,-98.9,63.0,78.0,90.0],[130.7,73.5,-118.8,61.9,90.7,90.4],[132.0,83.4,91.4,61.7,98.4,89.2]],"no":[[110.5,78.8,127.9,73.8,114.0,95.1],[91.2,54.0,-160.3,52.9,93.8,165.6],[98.5,65.8,172.2,61.0,105.0,129.2],[105.4,74.0,145.6,68.4,111.2,107.1]],"o":[[79.8,79.1,128.5,98.6,118.0,98.5],[56.8,63.1,174.7,68.0,108.5,152.0],[64.8,71.7,155.4,80.6,115.5,129.2],[73.3,76.7,139.8,91.2,117.9,111.2]],"so":[[58.6,90.2,113.8,121.9,112.1,96.9],[45.4,81.7,146.5,99.5,113.6,128.8],[49.4,87.8,130.3,109.2,116.0,114.0],[54.4,90.0,120.4,116.8,114.6,103.9]]},"die":{"s":[[59.3,130.6,90.1,130.0,124.8,91.6],[59.2,129.1,90.2,130.3,124.2,91.3],[58.7,125.6,90.5,131.2,123.1,90.3],[58.1,116.8,90.7,132.6,119.7,89.0],[57.5,104.0,90.7,134.1,114.7,87.3],[57.4,95.5,76.9,135.6,112.7,83.1],[58.2,91.5,-83.2,136.5,110.5,21.1],[60.3,86.0,-80.7,136.3,103.4,-84.1]],"se":[[128.6,139.7,66.5,165.3,111.6,85.5],[127.5,138.5,64.7,164.7,111.1,83.2],[125.1,135.6,60.2,163.8,110.0,77.2],[116.6,128.7,49.9,158.6,107.4,65.8],[99.9,119.5,29.7,147.9,104.3,48.7],[78.6,115.4,-7.8,134.6,104.7,23.7],[60.2,115.0,-50.4,122.4,104.9,-10.8],[47.9,111.7,-73.7,111.9,100.0,-45.1]],"e":[[185.6,115.8,51.6,166.9,84.0,81.7],[184.2,115.2,48.6,165.6,83.9,78.4],[181.2,113.3,41.0,163.5,83.4,69.7],[169.9,110.5,25.6,154.8,83.7,51.7],[146.8,109.6,2.8,138.1,86.2,25.7],[116.8,116.1,-24.4,117.8,93.6,-1.9],[90.1,125.0,-52.4,99.6,100.2,-26.9],[70.5,128.3,-76.6,85.1,100.4,-48.1]],"ne":[[192.2,75.3,52.0,128.9,60.5,82.5],[191.3,75.2,47.7,127.8,60.9,80.0],[189.5,74.3,35.8,125.6,61.3,73.0],[182.0,75.4,9.8,118.6,64.8,53.2],[166.0,82.5,-23.3,105.7,73.5,11.3],[144.8,99.6,-49.1,90.2,88.3,-29.6],[125.4,118.2,-68.5,76.7,101.4,-52.4],[110.1,128.7,-86.0,66.6,106.7,-65.5]],"n":[[132.7,52.7,89.7,62.0,65.6,88.1],[132.8,52.6,89.4,61.7,66.3,88.4],[133.3,52.0,88.3,60.8,67.3,89.5],[133.9,54.6,90.0,59.4,72.5,92.2],[134.5,64.9,-89.1,57.9,84.2,90.0],[134.6,86.4,-90.7,56.4,102.6,-96.8],[133.8,109.1,-92.9,55.5,118.7,-94.2],[131.7,123.2,-97.2,55.7,126.0,-92.2]],"no":[[51.7,49.4,127.9,15.0,84.6,95.1],[52.9,49.1,132.1,15.6,85.2,98.0],[55.3,47.9,144.0,16.5,86.2,106.5],[63.7,48.6,170.7,21.7,90.7,127.8],[80.5,55.3,-156.1,32.4,100.5,167.2],[101.7,72.4,-131.9,45.7,116.4,-155.9],[120.1,91.4,-116.1,58.0,130.1,-133.4],[132.4,103.5,-105.2,68.4,135.2,-117.9]],"o":[[6.4,79.1,128.5,25.1,118.0,98.5],[7.8,78.3,131.5,26.4,118.3,101.9],[10.8,76.0,139.3,28.5,118.7,110.4],[22.1,72.6,155.0,37.2,120.2,127.7],[45.2,71.1,177.6,53.9,124.4,152.1],[75.2,77.5,-156.2,74.2,133.3,178.5],[101.9,87.2,-129.6,92.4,140.7,-156.4],[121.5,92.6,-105.4,106.9,140.7,-133.5]],"so":[[11.5,113.8,113.8,74.8,135.7,96.9],[12.4,112.5,115.6,75.9,135.4,98.8],[14.2,109.2,120.5,78.0,134.9,103.3],[21.7,101.8,131.0,85.1,133.2,112.7],[37.7,92.2,150.9,98.0,131.3,127.6],[58.8,88.1,-172.7,113.5,132.7,150.8],[78.3,88.2,-126.6,127.0,133.6,-171.9],[93.6,86.4,-95.3,137.1,128.5,-133.1]]}};
+var HAND_OFF={s:{R:[34,-72],L:[-34,-72]},n:{R:[-34,-72],L:[34,-72]},
+  e:{R:[30,-70],L:[-16,-74]},o:{R:[-30,-70],L:[16,-74]},
+  se:{R:[36,-70],L:[-24,-74]},so:{R:[-36,-70],L:[24,-74]},
+  ne:{R:[-24,-74],L:[36,-70]},no:{R:[24,-74],L:[-36,-70]}};
+/* disp = 0.90*vlen/len de la demo grande, escalado 140/176 al jugador
+   de la Prueba: mazo 138.75->110, hacha 145.9->116. gripOy 0.62. */
+var WEAPONS54=[{key:"mazo",hand:"R",disp:110},{key:"hacha",hand:"L",disp:116}];
+var fistCache54={};
+function fistCanvas54(bodyIm,frame,handPos,hi,key){
+  if(fistCache54[key])return fistCache54[key];
+  try{
+    var c=document.createElement("canvas");c.width=36;c.height=36;
+    var g=c.getContext("2d");
+    g.drawImage(bodyIm,frame*192+handPos[hi]-18,handPos[hi+1]-18,36,36,0,0,36,36);
+    g.globalCompositeOperation="destination-in";
+    var grad=g.createRadialGradient(18,18,7,18,18,18);
+    grad.addColorStop(0,"rgba(0,0,0,1)");grad.addColorStop(0.72,"rgba(0,0,0,1)");
+    grad.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=grad;g.fillRect(0,0,36,36);
+    fistCache54[key]=c;return c;
+  }catch(e){return null;}
+}
+function drawWeapons54(p,size,act,frame,bodyIm,t){
+  if(!S.weapon)return;
+  var scale=size/192,dir=S.dir;
+  var filas=(HAND_POS[act]&&HAND_POS[act][dir])||null;
+  var handPos=filas?filas[Math.min(frame,filas.length-1)]:null;
+  var offs=HAND_OFF[dir]||HAND_OFF.s;
+  var draws=WEAPONS54.map(function(w){
+    var hi=w.hand==="R"?0:3;
+    var o=offs[w.hand],sgn=o[0]>=0?1:-1;
+    var px,py,rot;
+    if(handPos){
+      px=p[0]+(handPos[hi]-96)*scale;
+      py=p[1]-size+16+handPos[hi+1]*scale;
+      var carryRot=-0.30*sgn; /* porte: cabeza arriba junto al hombro */
+      var handRot=(handPos[hi+2]+90)*Math.PI/180;
+      while(handRot>Math.PI)handRot-=Math.PI*2;
+      while(handRot<-Math.PI)handRot+=Math.PI*2;
+      if(atkAnim>0){
+        var pw=1-atkAnim/0.32;
+        var blend=pw<0.25?pw/0.25:pw>0.85?(1-pw)/0.15:1;
+        rot=carryRot+(handRot-carryRot)*Math.max(0,Math.min(1,blend));
+        /* muneca pesada: mazo y hacha preparan y recuperan mas */
+        var wrist=0;
+        if(pw<0.30)wrist=-0.34*(pw/0.30);
+        else if(pw<0.72)wrist=-0.34+0.78*((pw-0.30)/0.42);
+        else if(pw<0.82)wrist=0.44;
+        else wrist=0.44*(1-(pw-0.82)/0.18);
+        rot+=wrist*sgn;
+      }else rot=carryRot;
+      if(moving)rot+=Math.sin(t*10+(w.hand==="R"?0:Math.PI))*0.07*sgn;
+    }else{
+      px=p[0]+o[0]*scale*1.4;py=p[1]+o[1]*scale*1.4;rot=0.18*sgn;
+    }
+    return {w:w,hi:hi,px:px,py:py,rot:rot};
+  });
+  draws.sort(function(a,b){return a.py-b.py;}); /* mano lejana primero */
+  draws.forEach(function(d){
+    var w=d.w,px=d.px,py=d.py;
+    var wim=img("assets/weapons/"+w.key+"_"+dir+".webp");
+    if(S.forge>=1){ /* forja +1: brillo dorado tras el arma */
+      var gg=ctx.createRadialGradient(px,py-w.disp*0.2,4,px,py-w.disp*0.2,w.disp*0.55);
+      gg.addColorStop(0,"rgba(255,190,60,.40)");gg.addColorStop(1,"rgba(255,190,60,0)");
+      ctx.fillStyle=gg;ctx.beginPath();ctx.arc(px,py-w.disp*0.2,w.disp*0.55,0,6.29);ctx.fill();
+    }
+    if(wim.complete&&wim.naturalWidth){
+      ctx.save();ctx.translate(px,py);ctx.rotate(d.rot);
+      ctx.drawImage(wim,-w.disp/2,-w.disp*0.62,w.disp,w.disp);
+      ctx.restore();
+    }
+    /* el puno cerrado SOBRE el mango: el mango pasa por la mano */
+    if(handPos&&bodyIm&&bodyIm.complete&&bodyIm.naturalWidth){
+      var fc=fistCanvas54(bodyIm,frame,handPos,d.hi,act+"-"+dir+"-"+frame+"-"+w.hand);
+      if(fc){var fs=30*scale;ctx.drawImage(fc,px-fs/2,py-fs/2,fs,fs);}
+    }
+  });
+}
 function drawPlayer(t){
-  var base=S.weapon?"assets/characters/titan-espada/titan_espada_":"assets/characters/titan/titan_";
+  var base=S.weapon?"assets/characters/titan-arma/titan_arma_":"assets/characters/titan/titan_";
   var act=atkAnim>0?(S.weapon?"attack":"punch"):(moving?"walk":"idle");
   var frames=act==="attack"?12:(act==="idle"?6:8);
   var fps=act==="idle"?6:(act==="walk"?11:22);
@@ -592,11 +678,14 @@ function drawPlayer(t){
   var p=w2s(S.x,S.y);var size=140;p[0]=Math.round(p[0]);p[1]=Math.round(p[1]);var ag=ctx.createRadialGradient(p[0],p[1]-72,8,p[0],p[1]-72,104);ag.addColorStop(0,"rgba(255,217,77,"+(0.26+Math.sin(t*2.4)*0.07)+")");ag.addColorStop(1,"rgba(255,217,77,0)");ctx.fillStyle=ag;ctx.beginPath();ctx.arc(p[0],p[1]-72,104,0,6.29);ctx.fill();ctx.strokeStyle="rgba(255,217,77,.75)";ctx.lineWidth=2.4;ctx.beginPath();ctx.ellipse(p[0],p[1]+2,50,14,0,0,6.29);ctx.stroke();
   ctx.fillStyle="rgba(0,0,0,.34)";ctx.beginPath();
   ctx.ellipse(p[0],p[1],44,13,0,0,6.29);ctx.fill();
+  var back54=(S.dir==="n"||S.dir==="ne"||S.dir==="no");
+  if(back54)drawWeapons54(p,size,act,frame,im,t);
   if(im.complete&&im.naturalWidth){
     if(hurtFlash>0){ctx.save();ctx.globalCompositeOperation="lighter";}
     ctx.drawImage(im,frame*192,0,192,192,p[0]-size/2,p[1]-size+16,size,size);
     if(hurtFlash>0)ctx.restore();
   }else{ctx.fillStyle="#c0392b";ctx.beginPath();ctx.arc(p[0],p[1]-70,42,0,6.29);ctx.fill();}
+  if(!back54)drawWeapons54(p,size,act,frame,im,t);
   label(S.x,S.y-size-6,"Titán · Nv."+S.level);
 }
 var mapCv=document.getElementById("map"),mapCtx=mapCv.getContext("2d");
@@ -621,7 +710,7 @@ function drawMinimap(){
   mapCtx.fillStyle="#fff";mapCtx.strokeStyle="#000";mapCtx.lineWidth=2.5;
   mapCtx.beginPath();mapCtx.arc(S.x*sx,S.y*sy,6,0,6.29);mapCtx.fill();mapCtx.stroke();
 }
-/* ---------- v53: colisiones reales ---------- */
+/* ---------- v54: colisiones reales ---------- */
 var SOLIDS_R=[]; /* rects {x,y,w,h} esquina superior */
 [[4300,4900],[5300,4900],[4400,5550],[5200,5600],[4800,5750]].forEach(function(pt){
   SOLIDS_R.push({x:pt[0]-72,y:pt[1]-58,w:144,h:108});});
@@ -712,7 +801,7 @@ document.getElementById("btn-new").addEventListener("click",function(){startGame
 window.addEventListener("beforeunload",save);
 document.addEventListener("visibilitychange",function(){if(document.hidden)save();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
-/* ---------- paneles minimizables (v53) ---------- */
+/* ---------- paneles minimizables (v54) ---------- */
 function wireToggle(btnId,panelId,key){
   var btn=document.getElementById(btnId),panel=document.getElementById(panelId);
   function apply(min){panel.classList.toggle("collapsed",min);
@@ -725,18 +814,18 @@ function wireToggle(btnId,panelId,key){
     apply(!panel.classList.contains("collapsed"));});
   btn.addEventListener("pointerdown",function(e){e.stopPropagation();});
 }
-wireToggle("tog-top","top","fa-v53-min-top");
-wireToggle("tog-quest","quest","fa-v53-min-quest");
-wireToggle("tog-map","mapwrap","fa-v53-min-map");
+wireToggle("tog-top","top","fa-v54-min-top");
+wireToggle("tog-quest","quest","fa-v54-min-quest");
+wireToggle("tog-map","mapwrap","fa-v54-min-map");
 (function(){var b=document.getElementById("tog-controls");
   function apply(hide){document.body.classList.toggle("controls-hidden",hide);
     b.textContent=hide?"Mostrar controles":"Ocultar controles";
-    try{localStorage.setItem("fa-v53-hide-controls",hide?"1":"0");}catch(e){}}
-  var saved=false;try{saved=localStorage.getItem("fa-v53-hide-controls")==="1";}catch(e){}
+    try{localStorage.setItem("fa-v54-hide-controls",hide?"1":"0");}catch(e){}}
+  var saved=false;try{saved=localStorage.getItem("fa-v54-hide-controls")==="1";}catch(e){}
   apply(saved);
   b.addEventListener("click",function(){apply(!document.body.classList.contains("controls-hidden"));});
 })();
 /* gancho de QA: estado real, sin trampas de juego */
-window.__faV53=window.__faV51=window.__faV50={get S(){return S;},monsters:monsters,WORLD:WORLD,
+window.__faV54=window.__faV53=window.__faV51=window.__faV50={get S(){return S;},monsters:monsters,WORLD:WORLD,
   get playing(){return playing;},attack:attack,interact:interact,save:save};
 </script></body></html>
