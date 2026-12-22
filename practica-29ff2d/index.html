@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0a141b"><title>Forja Áurea — Demo Titán v59</title>
+<meta name="theme-color" content="#0a141b"><title>Forja Áurea — Demo Titán v60</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100dvh;width:100dvw;overflow:hidden;background:#0a141b;position:fixed;inset:0;font-family:system-ui,sans-serif;color:#f3e5bb}
@@ -74,7 +74,7 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 @media (max-height:500px){#dock button{width:44px;height:44px;font-size:18px}#dock{gap:5px}}{#quest{font-size:11px;max-width:40vw}#top{min-width:168px}#map{width:84px;height:56px}#mapwrap{top:calc(76px + env(safe-area-inset-top))}#joy{width:104px;height:104px}#knob{left:29px;top:29px;width:46px;height:46px}}
 </style></head><body>
 <div id="game"><canvas id="cv"></canvas></div>
-<div class="hud" id="top"><button class="tog" id="tog-top" aria-label="Minimizar panel del Titán">−</button><b>⚔ DEMO TITÁN v59</b>
+<div class="hud" id="top"><button class="tog" id="tog-top" aria-label="Minimizar panel del Titán">−</button><b>⚔ DEMO TITÁN v60</b>
 <div class="bar"><i id="hpbar"></i><span id="hptext"></span></div>
 <div class="bar xp"><i id="xpbar"></i><span id="xptext">XP 0 / 60</span></div>
 <div id="stats"></div></div>
@@ -90,7 +90,7 @@ body.controls-hidden #joy,body.controls-hidden .btns{display:none}
 <button id="btn-potion">Poción</button><button id="btn-attack">ATACAR</button>
 <button id="btn-act">Hablar</button><span></span></div>
 <div id="start"><h1>FORJA ÁUREA</h1>
-<p><b>Demo Titán v59 · Para probar</b> — solo el Titán, en un Bosque Verde grande de verdad: cruzar a pie hasta la guarida lejana toma varios minutos, con caminos, campamentos y altares de descanso en el viaje.<br>
+<p><b>Demo Titán v60 · Para probar</b> — solo el Titán, en un Bosque Verde grande de verdad: cruzar a pie hasta la guarida lejana toma varios minutos, con caminos, campamentos y altares de descanso en el viaje.<br>
 Empiezas a puños y lo ganas jugando: armas dobles, armaduras, la <b>prueba de la Cazadora</b> para tu corcel y la <b>prueba del Arcano</b> para tus alas. Después, modo libre: contratos, Arena y la Grieta sobre Raíz Clara.</p>
 <p style="font-size:13px;opacity:.92">🧭 Sigue la flecha amarilla · 🔥 Los altares descubiertos te dejan viajar y descansar · 🐴 Corcel y 🪽 alas se ganan en misión, no por nivel</p>
 <button id="btn-continue">▶ Jugar</button>
@@ -1954,13 +1954,30 @@ function drawPlayer(t){
   var fps=act==="idle"?6:(act==="walk"?11:22);
   var frame=Math.floor(t*fps)%frames;
   if(act!=="idle"&&atkAnim>0)frame=Math.min(frames-1,Math.floor((0.32-atkAnim)/0.32*frames));
+  /* v60 montado: torso en reposo (no camina sobre el caballo); ataque igual */
+  if(S.mountOn&&act==="walk"){act="idle";frames=6;fps=6;frame=Math.floor(t*fps)%frames;}
   var im=img(base+act+"_"+S.dir+".webp");
   var p=w2s(S.x,S.y);var size=140;p[0]=Math.round(p[0]);p[1]=Math.round(p[1]);
   var lift=S.mountOn?58:(S.wingsOn?26+Math.sin(t*3.2)*7:0);
   var pp=[p[0],p[1]-lift];
-  var ag=ctx.createRadialGradient(pp[0],pp[1]-72,8,pp[0],pp[1]-72,104);ag.addColorStop(0,"rgba(255,217,77,"+(0.26+Math.sin(t*2.4)*0.07)+")");ag.addColorStop(1,"rgba(255,217,77,0)");ctx.fillStyle=ag;ctx.beginPath();ctx.arc(pp[0],pp[1]-72,104,0,6.29);ctx.fill();ctx.strokeStyle="rgba(255,217,77,.75)";ctx.lineWidth=2.4;ctx.beginPath();ctx.ellipse(p[0],p[1]+2,S.mountOn?86:50,14,0,0,6.29);ctx.stroke();
+  /* v60: geometria de la silla por direccion (coords del sprite 192 del corcel) */
+  var SADDLE60={n:[96,80],ne:[90,78],e:[86,74],se:[86,80],s:[96,70],so:[106,80],o:[106,74],no:[102,78]};
+  var HEAD60={n:[96,34],ne:[138,52],e:[150,66],se:[136,84],s:[96,84],so:[56,84],o:[42,66],no:[54,52]};
+  var ms60=252,k60=ms60/192;
+  var bob60=S.mountOn?(moving?Math.sin(t*10)*3.2:Math.sin(t*2)*1.1):0;
+  var horseTop60=p[1]-ms60+44+bob60*0.55;
+  var saddle60=[p[0]+(SADDLE60[S.dir][0]-96)*k60,horseTop60+SADDLE60[S.dir][1]*k60];
+  var head60=[p[0]+(HEAD60[S.dir][0]-96)*k60,horseTop60+HEAD60[S.dir][1]*k60];
+  if(S.mountOn){
+    size=140; /* jinete proporcionado al corcel, ni gigante ni enano */
+    var hipY60=saddle60[1]+9+bob60*0.45; /* cadera sobre el lomo, sin flotar */
+    var torsoTop60=hipY60-112*size/192;
+    pp=[saddle60[0],torsoTop60+size-16]; /* ancla virtual: manos/armas alineadas al torso */
+    lift=p[1]-pp[1];
+  }
+  var ag=ctx.createRadialGradient(pp[0],pp[1]-72,8,pp[0],pp[1]-72,104);ag.addColorStop(0,"rgba(255,217,77,"+(0.26+Math.sin(t*2.4)*0.07)+")");ag.addColorStop(1,"rgba(255,217,77,0)");ctx.fillStyle=ag;ctx.beginPath();ctx.arc(pp[0],pp[1]-72,104,0,6.29);ctx.fill();ctx.strokeStyle="rgba(255,217,77,.75)";ctx.lineWidth=2.4;ctx.beginPath();ctx.ellipse(p[0],p[1]+2,S.mountOn?108:50,15,0,0,6.29);ctx.stroke();
   ctx.fillStyle="rgba(0,0,0,.34)";ctx.beginPath();
-  ctx.ellipse(p[0],p[1],S.mountOn?82:44,13,0,0,6.29);ctx.fill();
+  ctx.ellipse(p[0],p[1],S.mountOn?104:44,15,0,0,6.29);ctx.fill(); /* sombra conjunta caballo+jinete */
   var back54=(S.dir==="n"||S.dir==="ne"||S.dir==="no");
   function drawWings(){
     if(!S.wingsOn)return;
@@ -1970,19 +1987,67 @@ function drawPlayer(t){
     ctx.save();ctx.translate(pp[0],pp[1]-86);ctx.scale(1,flap);
     ctx.drawImage(wim,-ws/2,-ws/2,ws,ws);ctx.restore();
   }
+  /* v60: piernas del jinete recortadas del propio sprite, a los lados del corcel */
+  function leg60(side,far){
+    if(!im.complete||!im.naturalWidth)return;
+    var sc=size/192,swing=moving?Math.sin(t*10+(side>0?0.6:0))*0.055:0;
+    ctx.save();
+    if(far){ctx.globalAlpha=0.62;ctx.filter="brightness(0.72)";}
+    if(S.dir==="e"||S.dir==="o"){
+      var fwd=S.dir==="e"?1:-1;
+      var hipX=pp[0]+(far?-fwd*9:0),hipY=pp[1]-size+16+106*sc;
+      /* muslo hacia adelante sobre el flanco */
+      ctx.save();ctx.translate(hipX,hipY);ctx.rotate(-fwd*1.18+swing);
+      ctx.drawImage(im,frame*192+70,102,52,46,-26*sc,-4,52*sc,46*sc);ctx.restore();
+      /* pantorrilla cayendo desde la rodilla, bota en el estribo */
+      var kneeX=hipX+fwd*33,kneeY=hipY+11;
+      ctx.save();ctx.translate(kneeX,kneeY);ctx.rotate(fwd*0.10+swing);
+      ctx.drawImage(im,frame*192+74,138,44,54,-22*sc,-6,44*sc,54*sc);ctx.restore();
+    }else{
+      var hipX2=pp[0]+side*16,hipY2=pp[1]-size+16+104*sc;
+      ctx.save();ctx.translate(hipX2,hipY2);ctx.rotate(-side*0.34+swing);
+      ctx.drawImage(im,frame*192+(side<0?56:100),102,38,88,-19*sc,-4,38*sc,88*sc);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   if(S.mountOn){
     var mim=moving?img("assets/mounts/corcel_walk_"+S.dir+".webp"):img("assets/mounts/corcel_"+S.dir+".webp");
+    if(S.dir==="e"||S.dir==="o")leg60(-1,true); /* pierna lejana tras el corcel */
     if(mim.complete&&mim.naturalWidth){
-      var ms=196,mf=moving?Math.floor(t*10)%8:0;
-      if(moving)ctx.drawImage(mim,mf*192,0,192,192,p[0]-ms/2,p[1]-ms+34,ms,ms);
-      else ctx.drawImage(mim,p[0]-ms/2,p[1]-ms+34,ms,ms);
+      var mf=moving?Math.floor(t*10)%8:0;
+      if(moving)ctx.drawImage(mim,mf*192,0,192,192,p[0]-ms60/2,horseTop60,ms60,ms60);
+      else ctx.drawImage(mim,p[0]-ms60/2,horseTop60,ms60,ms60);
     }
+    /* manta y silla bajo la cadera */
+    ctx.save();ctx.translate(saddle60[0],saddle60[1]+7+bob60*0.45);
+    ctx.fillStyle="#7a2e22";ctx.beginPath();ctx.ellipse(0,0,25,9,0,0,6.29);ctx.fill();
+    ctx.strokeStyle="#d8a94e";ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle="#4a2c17";ctx.beginPath();ctx.ellipse(0,-3,17,6.5,0,0,6.29);ctx.fill();
+    ctx.restore();
+    /* riendas de la mano a la cabeza del corcel */
+    if(S.dir!=="n"){
+      ctx.save();ctx.strokeStyle="rgba(52,32,18,.85)";ctx.lineWidth=2.2;
+      ctx.beginPath();
+      var handX60=pp[0]+(head60[0]>=pp[0]?17:-17),handY60=pp[1]-size+16+104*size/192;
+      ctx.moveTo(handX60,handY60);
+      ctx.quadraticCurveTo((handX60+head60[0])/2,Math.max(handY60,head60[1])+14,head60[0],head60[1]);
+      ctx.stroke();ctx.restore();
+    }
+    leg60(1,false); /* pierna cercana sobre el flanco */
+    if(S.dir!=="e"&&S.dir!=="o")leg60(-1,false);
   }
   if(back54&&weaponOn())drawWeapons54(pp,size,act,frame,im,t);
   if(!back54)drawWings();
   if(im.complete&&im.naturalWidth){
     if(hurtFlash>0){ctx.save();ctx.globalCompositeOperation="lighter";}
-    ctx.drawImage(im,frame*192,0,192,192,pp[0]-size/2,pp[1]-size+16,size,size);
+    if(S.mountOn){
+      ctx.save();
+      ctx.translate(pp[0],pp[1]-size+16+112*size/192);
+      ctx.rotate(moving?Math.sin(t*10+0.5)*0.022:0); /* balanceo del galope, sincronizado */
+      ctx.drawImage(im,frame*192,0,192,116,-size/2,-112*size/192,size,116*size/192);
+      ctx.restore();
+    }else ctx.drawImage(im,frame*192,0,192,192,pp[0]-size/2,pp[1]-size+16,size,size);
     if(hurtFlash>0)ctx.restore();
   }else{ctx.fillStyle="#c0392b";ctx.beginPath();ctx.arc(pp[0],pp[1]-70,42,0,6.29);ctx.fill();}
   if(back54)drawWings();
@@ -2109,8 +2174,12 @@ function loop(now){
     saveTimer+=dt;if(saveTimer>4){saveTimer=0;save();}
     if(Math.floor(t*2)!==Math.floor((t-dt)*2))syncHud();
   }
-  cam.x+=(S.x-cam.x)*Math.min(1,dt*7);
-  cam.y+=(S.y-cam.y)*Math.min(1,dt*7);
+  /* v60: montado, la camara baja el encuadre y sigue mas firme para que
+     cabeza y alas del jinete nunca se recorten por arriba */
+  var camTy=S.y-(S.mountOn?(S.wingsOn?54:46):0);
+  var camK=S.mountOn?10:7;
+  cam.x+=(S.x-cam.x)*Math.min(1,dt*camK);
+  cam.y+=(camTy-cam.y)*Math.min(1,dt*camK);
   cam.x=clamp(cam.x,VW/2-200,WORLD.w-VW/2+200);
   if(shakeT>0){var shk=Math.min(6,shakeT*34);
     cam.x+=(Math.random()-0.5)*2*shk;cam.y+=(Math.random()-0.5)*2*shk;}
